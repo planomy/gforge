@@ -1,0 +1,2357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Granny Boom — Galaga Lab</title>
+<style>
+  :root {
+    --bg-0: #0a0710;
+    --bg-1: #140d20;
+    --text: #fff4e8;
+    --muted: #b09cbf;
+    --accent: #ff8a3d;
+    --accent-2: #ffc24a;
+    --good: #4ade80;
+    --bad: #ff5a7a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background:
+      radial-gradient(900px 600px at 10% -10%, #4a1810 0%, transparent 55%),
+      radial-gradient(800px 500px at 110% 0%, #2d0f3a 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg-0), var(--bg-1));
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100%; padding: 12px 12px 24px;
+  }
+  header {
+    width: min(480px, 100%);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 10px;
+  }
+  header h1 {
+    margin: 0; font-size: 18px; letter-spacing: 0.02em;
+  }
+  header p {
+    margin: 2px 0 0; color: var(--muted); font-size: 12px;
+  }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .links a, .links button {
+    appearance: none; border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06); color: var(--text);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px;
+    text-decoration: none; cursor: pointer;
+  }
+  .links a:hover, .links button:hover { border-color: var(--accent); }
+  .stage {
+    position: relative;
+    width: min(480px, 100%);
+    aspect-ratio: 3 / 4;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.12);
+    background: #05030a;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hud {
+    position: absolute; inset: 0 0 auto 0;
+    display: flex; justify-content: space-between; gap: 8px;
+    padding: 10px 12px; pointer-events: none;
+    font-size: 13px; text-shadow: 0 1px 3px #000;
+  }
+  .hud strong { color: var(--accent-2); }
+  .special-btn {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 76px;
+    height: 76px;
+    border: 2px solid #ffc24a;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff7554, #861526 68%, #27040b);
+    color: #fff4e8;
+    font-weight: 900;
+    font-size: 11px;
+    line-height: 1.05;
+    text-shadow: 0 2px 3px #000;
+    box-shadow: 0 0 0 4px rgba(255,194,74,0.12), 0 0 26px rgba(255,70,30,0.65);
+    cursor: pointer;
+    z-index: 4;
+    animation: specialPulse 0.8s ease-in-out infinite alternate;
+  }
+  .special-btn.hidden { display: none; }
+  @keyframes specialPulse {
+    from { transform: scale(0.96); }
+    to { transform: scale(1.05); }
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 24px; text-align: center;
+    background: rgba(5,3,10,0.72); backdrop-filter: blur(4px);
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { margin: 0; font-size: 28px; }
+  .overlay p { margin: 0; color: var(--muted); font-size: 14px; max-width: 28ch; line-height: 1.4; }
+  .overlay button {
+    margin-top: 8px; appearance: none; border: 0; cursor: pointer;
+    background: linear-gradient(180deg, var(--accent-2), var(--accent));
+    color: #1a0c08; font-weight: 700; border-radius: 999px;
+    padding: 12px 22px; font-size: 15px;
+  }
+  .hint {
+    width: min(480px, 100%); margin-top: 12px;
+    color: var(--muted); font-size: 12px; line-height: 1.45;
+  }
+  .hint code {
+    color: var(--accent-2);
+    background: rgba(255,255,255,0.06);
+    padding: 1px 6px; border-radius: 6px;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Galaga Lab</h1>
+      <p>Prototype clone — power-ups, construction site and horde turret.</p>
+    </div>
+    <div class="links">
+      <a href="index.html">← Granny Boom</a>
+      <button type="button" id="btnMute">Sound: off</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <canvas id="game" width="360" height="480"></canvas>
+    <div class="hud">
+      <div>SCORE <strong id="hudScore">0</strong></div>
+      <div>WAVE <strong id="hudWave">1</strong></div>
+      <div>LIVES <strong id="hudLives">3</strong></div>
+      <div>PWR <strong id="hudPower">W1</strong></div>
+    </div>
+    <button class="special-btn hidden" type="button" id="btnSpecial" aria-label="Activate stored special weapon">
+      MEGA<br />CUPCAKE<br />(B)
+    </button>
+    <div class="overlay" id="overlay">
+      <h2>Galaga Lab</h2>
+      <p>Move with arrows / A D / touch-drag. Fire with Space / tap. Classic formation → dive patterns.</p>
+      <button type="button" id="btnStart">Start</button>
+    </div>
+  </div>
+
+  <p class="hint">
+    Waves 1–2: lighter enemy fire. Fire ramps from wave 3.
+    Gold-package aliens drop medkits, weapon upgrades, armor or rapid fire.
+    Rare packages add slime bombs, cluster ammunition and bubble shields.
+    Store a thermonuclear cupcake and trigger it with <code>B</code> for BOOM BOOM or the SPECIAL button.
+    <strong>Ship capture:</strong> from wave 3 a mothership opens a tractor beam —
+    sit under it to get caught (lose a life); destroy that boss later to free a
+    <code>DUAL FIGHTER</code>. Dodge sideways to escape the beam.
+    Clear three waves to build the central turret, then survive Horde Mode.
+    Dev mode: <code>5</code> advances construction; <code>6</code> starts the turret;
+    <code>7</code> forces a tractor beam after formation settles; <code>8</code> starts Grand-Daddy;
+    <code>9</code> deals 40 boss test damage; <code>0</code> starts the Slime Queen;
+    <code>M</code> starts Mothership Matron.
+  </p>
+
+<script>
+(() => {
+  const W = 360, H = 480;
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const btnStart = document.getElementById('btnStart');
+  const btnMute = document.getElementById('btnMute');
+  const btnSpecial = document.getElementById('btnSpecial');
+  const hudScore = document.getElementById('hudScore');
+  const hudWave = document.getElementById('hudWave');
+  const hudLives = document.getElementById('hudLives');
+  const hudPower = document.getElementById('hudPower');
+
+  const ASSETS = {
+    granny: 'ships/granny.png',
+    turret: 'assets/turret/granny-horde-turret.png',
+    boss: 'monsters/granddaddy.png',
+    slimeBoss: 'assets/bosses/slime-queen.png',
+    matronBoss: 'assets/bosses/mothership-matron.png',
+    monsters: [
+      'monsters/monster1.png',
+      'monsters/monster2.png',
+      'monsters/monster3.png',
+      'monsters/monster4.png',
+      'monsters/monster5.png'
+    ],
+    mother: 'monsters/mothership.png',
+    cupcake: 'projectiles/cupcake_nuke.png',
+    pickups: {
+      medkit: 'pickups/medkit.png',
+      weapon: 'pickups/triple_shot.png',
+      armor: 'pickups/armor.png',
+      rapid: 'pickups/rapid_fire.png',
+      shield: 'pickups/bubble_shield.png',
+      cluster: 'pickups/cluster_cupcake.png',
+      slime: 'pickups/slime_bomb.png',
+      mega: 'pickups/thermonuclear_cupcake.png'
+    }
+  };
+
+  const DEV_MODE = new URLSearchParams(location.search).has('dev');
+
+  const imgs = {};
+  function loadImg(src) {
+    return new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+  }
+
+  let muted = true;
+  btnMute.onclick = () => {
+    muted = !muted;
+    btnMute.textContent = muted ? 'Sound: off' : 'Sound: on';
+  };
+
+  // Tiny WebAudio blips — no asset files needed
+  let audioCtx = null;
+  function beep(freq, dur, type = 'square', gain = 0.03) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.value = gain;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  const keys = Object.create(null);
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Space' && state.running) fire();
+    if (e.code === 'KeyB' && state.running) activateSpecial();
+    if (DEV_MODE && state.running) {
+      const devDrops = { Digit1: 'slime', Digit2: 'cluster', Digit3: 'shield', Digit4: 'mega' };
+      if (devDrops[e.code]) spawnDevPickup(devDrops[e.code]);
+      if (e.code === 'Digit5') devAdvanceConstruction();
+      if (e.code === 'Digit6') startHordeMode();
+      if (e.code === 'Digit7') {
+        const boss = state.enemies.find(enemy => enemy.canTractor && enemy.mode === 'form');
+        if (boss) beginTractor(boss);
+      }
+      if (e.code === 'Digit8') startBossFight();
+      if (e.code === 'Digit9' && state.boss) damageBoss(40);
+      if (e.code === 'Digit0') startBossFight('slime');
+      if (e.code === 'KeyM') startBossFight('matron');
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  let pointerX = null;
+  let pointerDown = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    pointerDown = true;
+    pointerX = (e.clientX - canvas.getBoundingClientRect().left) * (W / canvas.getBoundingClientRect().width);
+    if (state.running) fire();
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointerDown) return;
+    pointerX = (e.clientX - canvas.getBoundingClientRect().left) * (W / canvas.getBoundingClientRect().width);
+  });
+  canvas.addEventListener('pointerup', () => { pointerDown = false; });
+  canvas.addEventListener('pointercancel', () => { pointerDown = false; });
+
+  const state = {
+    running: false,
+    over: false,
+    score: 0,
+    lives: 3,
+    wave: 1,
+    player: null,
+    dual: false,          // freed captured fighter → twin shot
+    captured: false,      // a fighter was sucked into a boss
+    bullets: [],
+    enemyBullets: [],
+    enemies: [],
+    pickups: [],
+    particles: [],
+    stars: [],
+    diveCooldown: 0,
+    entryDone: false,
+    invuln: 0,
+    weaponLevel: 1,
+    armor: 0,
+    rapidTimer: 0,
+    clusterTimer: 0,
+    special: null,
+    nuke: null,
+    blastRings: [],
+    shake: 0,
+    enemyFireLock: 0,
+    capturePull: 0,
+    buildStage: 0,
+    buildSequence: null,
+    turretMode: false,
+    turretArmor: 0,
+    hordeTimer: 0,
+    hordeIntro: 0,
+    hordeSpawnTimer: 0,
+    hordeKills: 0,
+    boss: null,
+    bossTransition: 0,
+    bossesDefeated: 0,
+    slimePuddles: [],
+    reverseBeam: null,
+    tractor: null,        // { enemy, t, phase }
+    tractorForced: false, // lab: guarantee one beam so the feature is visible
+    message: null,
+    messageT: 0
+  };
+
+  const PICKUP_LABELS = {
+    medkit: 'MED KIT +1 LIFE',
+    weapon: 'WEAPON UPGRADE',
+    armor: 'ARMOR ONLINE',
+    rapid: 'RAPID FIRE',
+    shield: 'BUBBLE SHIELD — 3 HITS',
+    cluster: 'CLUSTER CUPCAKES',
+    slime: 'SLIME BOMB!',
+    mega: 'THERMONUCLEAR CUPCAKE READY'
+  };
+
+  const PICKUP_DEFS = {
+    medkit: { rarity: 'common', weight: 23 },
+    weapon: { rarity: 'common', weight: 20 },
+    rapid:  { rarity: 'common', weight: 15 },
+    shield: { rarity: 'rare',   weight: 16 },
+    cluster:{ rarity: 'rare',   weight: 13 },
+    slime:  { rarity: 'rare',   weight: 10 },
+    mega:   { rarity: 'mega',   weight: 3 }
+  };
+
+  function rollPickupType() {
+    let roll = Math.random() * 100;
+    for (const [type, def] of Object.entries(PICKUP_DEFS)) {
+      roll -= def.weight;
+      if (roll < 0) return type;
+    }
+    return 'medkit';
+  }
+
+  function updatePowerHud() {
+    const armor = state.armor ? ` S${state.armor}` : '';
+    const rapid = state.rapidTimer > 0 ? ` R${Math.ceil(state.rapidTimer)}` : '';
+    const cluster = state.clusterTimer > 0 ? ` C${Math.ceil(state.clusterTimer)}` : '';
+    const build = state.turretMode
+      ? ` T${state.turretArmor}`
+      : state.buildStage > 0 ? ` B${state.buildStage}/3` : '';
+    hudPower.textContent = `W${state.weaponLevel}${armor}${rapid}${cluster}${build}`;
+  }
+
+  function updateSpecialUI() {
+    btnSpecial.classList.toggle('hidden', !state.special || !state.running);
+    if (state.special === 'super_slime') {
+      btnSpecial.innerHTML = 'SUPER<br />SLIME<br />(B)';
+      btnSpecial.style.background = 'radial-gradient(circle at 35% 30%, #9cff49, #178c2d 68%, #031d0a)';
+    } else if (state.special === 'reverse_tractor') {
+      btnSpecial.innerHTML = 'REVERSE<br />BEAM<br />(B)';
+      btnSpecial.style.background = 'radial-gradient(circle at 35% 30%, #77edff, #4b28ac 68%, #10052d)';
+    } else {
+      btnSpecial.innerHTML = 'MEGA<br />CUPCAKE<br />(B)';
+      btnSpecial.style.background = '';
+    }
+  }
+
+  btnSpecial.addEventListener('click', activateSpecial);
+
+  // Global fire governor: individual probability reduction was not enough
+  // because 30+ aliens could still fire independently. Early waves now have
+  // both a hard on-screen bullet cap and a minimum gap between enemy shots.
+  function enemyBulletCap() {
+    if (state.wave === 1) return 4;
+    if (state.wave === 2) return 6;
+    return Math.min(18, 6 + (state.wave - 2) * 2);
+  }
+  function enemyFireInterval() {
+    if (state.wave === 1) return 0.82;
+    if (state.wave === 2) return 0.62;
+    return Math.max(0.2, 0.54 - (state.wave - 2) * 0.045);
+  }
+  function canEnemyFire() {
+    return state.enemyFireLock <= 0 && state.enemyBullets.length < enemyBulletCap();
+  }
+  function commitEnemyFire() {
+    state.enemyFireLock = enemyFireInterval();
+  }
+  function formShootCooldown() {
+    const base = 1.4 + Math.random() * 1.6;
+    return state.wave <= 2 ? base * 1.5 : base * Math.max(0.7, 1.15 - state.wave * 0.04);
+  }
+  function diveShootCooldown() {
+    const base = 0.55;
+    return state.wave <= 2 ? base * 2.4 : Math.max(0.28, base - state.wave * 0.02);
+  }
+
+  function resetPlayer() {
+    state.player = {
+      x: W / 2,
+      y: H - 42,
+      w: 44,
+      h: 52,
+      cooldown: 0
+    };
+    state.capturePull = 0;
+    state.invuln = 1.5;
+  }
+
+  function starfield() {
+    state.stars = Array.from({ length: 48 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      s: 0.4 + Math.random() * 1.6,
+      v: 20 + Math.random() * 60
+    }));
+  }
+
+  function formationSlots(wave) {
+    // Classic-ish: 5 rows × up to 8 cols, top rows tougher
+    const rows = [
+      { kind: 'boss', count: Math.min(4, 2 + Math.floor(wave / 2)), rank: 4, hp: 3, score: 400 },
+      { kind: 'mid', count: 6, rank: 3, hp: 2, score: 80 },
+      { kind: 'mid', count: 8, rank: 2, hp: 1, score: 60 },
+      { kind: 'bee', count: 8, rank: 1, hp: 1, score: 50 },
+      { kind: 'bee', count: 10, rank: 0, hp: 1, score: 40 }
+    ];
+    const slots = [];
+    const top = 70;
+    const rowGap = 38;
+    rows.forEach((row, ri) => {
+      const count = row.count;
+      const gap = Math.min(36, (W - 40) / count);
+      const startX = (W - (count - 1) * gap) / 2;
+      for (let i = 0; i < count; i++) {
+        slots.push({
+          fx: startX + i * gap,
+          fy: top + ri * rowGap,
+          rank: row.rank,
+          hp: row.hp,
+          score: row.score,
+          canTractor: row.kind === 'boss',
+          enterDelay: ri * 0.18 + i * 0.04
+        });
+      }
+    });
+    return slots;
+  }
+
+  function spawnWave() {
+    state.enemies = [];
+    state.bullets = [];
+    state.enemyBullets = [];
+    state.pickups = [];
+    state.enemyFireLock = 1.1;
+    state.tractor = null;
+    state.tractorForced = false;
+    state.entryDone = false;
+    state.diveCooldown = 2.2;
+    const slots = formationSlots(state.wave);
+    // One package carrier immediately, increasing to three in later waves.
+    const carrierCount = Math.min(3, 1 + Math.floor((state.wave - 1) / 2));
+    const carrierIndexes = slots
+      .map((s, i) => ({ s, i }))
+      .filter(({ s }) => !s.canTractor)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, carrierCount)
+      .map(({ i }) => i);
+    slots.forEach((s, idx) => {
+      const side = idx % 2 === 0 ? -40 : W + 40;
+      state.enemies.push({
+        id: idx + '_' + state.wave,
+        x: side,
+        y: -30,
+        fx: s.fx,
+        fy: s.fy,
+        rank: s.rank,
+        hp: s.hp,
+        maxHp: s.hp,
+        score: s.score,
+        carrying: carrierIndexes.includes(idx)
+          ? rollPickupType()
+          : null,
+        canTractor: s.canTractor,
+        enterDelay: s.enterDelay,
+        mode: 'enter', // enter | form | dive | return | tractor
+        t: 0,
+        dive: null,
+        angle: 0,
+        shootT: 0.8 + Math.random()
+      });
+    });
+    flashMsg('WAVE ' + state.wave);
+    beep(220, 0.08); beep(330, 0.1);
+  }
+
+  function advanceWave() {
+    state.wave += 1;
+    hudWave.textContent = String(state.wave);
+    state.score += 500;
+    hudScore.textContent = String(state.score);
+    spawnWave();
+  }
+
+  function beginConstructionStage(stage) {
+    if (state.buildSequence || state.turretMode || stage < 1 || stage > 3) return;
+    state.enemies = [];
+    state.enemyBullets = [];
+    state.bullets = [];
+    state.pickups = [];
+    state.entryDone = false;
+    state.buildSequence = { stage, t: 0, duration: 2.35 };
+    state.invuln = 3;
+    const labels = ['FOUNDATION INCOMING', 'CHASSIS ASSEMBLY', 'CANNON + CORE'];
+    flashMsg(labels[stage - 1]);
+    beep(190 + stage * 55, 0.16, 'square', 0.04);
+  }
+
+  function finishConstructionStage() {
+    if (!state.buildSequence) return;
+    const stage = state.buildSequence.stage;
+    state.buildStage = Math.max(state.buildStage, stage);
+    state.buildSequence = null;
+    updatePowerHud();
+    state.shake = stage === 1 ? 0.35 : 0.18;
+    if (stage >= 3) startHordeMode();
+    else advanceWave();
+  }
+
+  function devAdvanceConstruction() {
+    if (state.turretMode) return;
+    beginConstructionStage(Math.min(3, state.buildStage + 1));
+  }
+
+  function spawnHordeGroup() {
+    const count = 4 + Math.floor(Math.random() * 4);
+    const baseX = 28 + Math.random() * (W - 56);
+    for (let i = 0; i < count; i++) {
+      const rank = Math.floor(Math.random() * 5);
+      state.enemies.push({
+        id: `horde_${performance.now()}_${i}`,
+        x: Math.max(20, Math.min(W - 20, baseX + (i - count / 2) * 25)),
+        y: -25 - i * 18,
+        fx: 0,
+        fy: 0,
+        rank,
+        hp: rank >= 3 ? 2 : 1,
+        maxHp: rank >= 3 ? 2 : 1,
+        score: 80 + rank * 30,
+        carrying: Math.random() < 0.08 ? rollPickupType() : null,
+        canTractor: false,
+        mode: 'horde',
+        t: 0,
+        angle: 0,
+        hordeSpeed: 82 + Math.random() * 72,
+        sway: 30 + Math.random() * 55,
+        swaySeed: Math.random() * Math.PI * 2,
+        shootT: 0.5 + Math.random()
+      });
+    }
+  }
+
+  function startHordeMode() {
+    if (!state.running || state.turretMode) return;
+    state.buildSequence = null;
+    state.buildStage = 3;
+    state.turretMode = true;
+    state.turretArmor = 12;
+    state.hordeTimer = 20;
+    state.hordeIntro = 1.4;
+    state.hordeSpawnTimer = 1.55;
+    state.hordeKills = 0;
+    state.enemies = [];
+    state.enemyBullets = [];
+    state.bullets = [];
+    state.pickups = [];
+    state.tractor = null;
+    state.entryDone = false;
+    state.player.x = W / 2;
+    state.player.y = H - 55;
+    state.invuln = 2;
+    updatePowerHud();
+    flashMsg('GRANNY—GET IN THE TURRET!');
+    beep(330, 0.12); beep(440, 0.12); beep(660, 0.2);
+  }
+
+  function endHordeMode() {
+    if (!state.turretMode) return;
+    const bonus = 1000 + state.hordeKills * 25;
+    state.score += bonus;
+    hudScore.textContent = String(state.score);
+    state.turretMode = false;
+    state.turretArmor = 0;
+    state.buildStage = 0;
+    state.enemies = [];
+    state.enemyBullets = [];
+    state.bullets = [];
+    updatePowerHud();
+    startBossFight();
+    flashMsg(`HORDE CLEARED +${bonus} — BOSS INCOMING!`);
+  }
+
+  function startBossFight(forceType = null) {
+    if (!state.running || state.boss) return;
+    state.turretMode = false;
+    state.turretArmor = 0;
+    state.buildStage = 0;
+    state.buildSequence = null;
+    state.enemies = [];
+    state.enemyBullets = [];
+    state.bullets = [];
+    state.pickups = [];
+    state.tractor = null;
+    state.entryDone = false;
+    state.bossTransition = 0;
+    state.slimePuddles = [];
+    const bossOrder = ['granddaddy', 'slime', 'matron'];
+    const type = forceType || bossOrder[state.bossesDefeated % bossOrder.length];
+    const baseHp = type === 'slime' ? 125 : type === 'matron' ? 145 : 100;
+    const maxHp = baseHp + state.bossesDefeated * 35;
+    state.boss = {
+      type,
+      x: W / 2,
+      y: -80,
+      hp: maxHp,
+      maxHp,
+      phase: 1,
+      t: 0,
+      shootT: 1.6,
+      entered: false,
+      hitFlash: 0,
+      flooded: false,
+      slimeStunned: 0,
+      reactorOpen: type !== 'matron',
+      beamActive: false,
+      beams: [],
+      beamHold: 0,
+      escortT: 3.5
+    };
+    resetPlayer();
+    state.invuln = 2.5;
+    updatePowerHud();
+    flashMsg(type === 'slime'
+      ? '⚠ THE SLIME QUEEN OOZES IN ⚠'
+      : type === 'matron' ? '⚠ MOTHERSHIP MATRON ARRIVES ⚠' : '⚠ GRAND-DADDY INCOMING ⚠');
+    beep(95, 0.35, 'sawtooth', 0.07);
+  }
+
+  function bossHitPositions(boss) {
+    if (boss.type === 'slime' && boss.phase >= 2) {
+      return [-70, 0, 70].map((ox, i) => ({
+        x: boss.x + ox,
+        y: boss.y + (i === 1 ? -5 : 8)
+      }));
+    }
+    return [{ x: boss.x, y: boss.y }];
+  }
+
+  function fireBossVolley(boss) {
+    const spreads = boss.phase === 1
+      ? [-55, 0, 55]
+      : boss.phase === 2
+        ? [-105, -52, 0, 52, 105]
+        : [-150, -100, -50, 0, 50, 100, 150];
+    const speed = boss.phase === 1 ? 145 : boss.phase === 2 ? 175 : 210;
+    const cap = boss.phase === 1 ? 8 : boss.phase === 2 ? 12 : 18;
+    for (const vx of spreads) {
+      if (state.enemyBullets.length >= cap) break;
+      state.enemyBullets.push({
+        x: boss.x + vx * 0.08,
+        y: boss.y + 42,
+        vx,
+        vy: speed,
+        bossShot: true
+      });
+    }
+    state.shake = Math.max(state.shake, 0.1);
+    beep(75 + boss.phase * 20, 0.09, 'sawtooth', 0.045);
+  }
+
+  function splatSlime(x, width = 58, life = 8) {
+    const clampedX = Math.max(width / 2, Math.min(W - width / 2, x));
+    const existing = state.slimePuddles.find(puddle =>
+      puddle.life < 900 && Math.abs(puddle.x - clampedX) < Math.max(width, puddle.width) * 0.42
+    );
+    if (existing) {
+      existing.x = (existing.x + clampedX) / 2;
+      existing.width = Math.max(existing.width, width);
+      existing.life = Math.max(existing.life, life);
+    } else {
+      state.slimePuddles.push({
+        x: clampedX,
+        width,
+        life,
+        pulse: Math.random() * Math.PI * 2
+      });
+      const temporary = state.slimePuddles.filter(puddle => puddle.life < 900);
+      if (temporary.length > 5) {
+        const oldest = temporary[0];
+        state.slimePuddles.splice(state.slimePuddles.indexOf(oldest), 1);
+      }
+    }
+    state.blastRings.push({ type: 'slime', x, y: H - 24, r: 8, life: 0.42 });
+  }
+
+  function fireSlimeVolley(boss) {
+    const origins = boss.phase === 1
+      ? [{ x: boss.x, y: boss.y }]
+      : bossHitPositions(boss);
+    for (const origin of origins) {
+      if (state.enemyBullets.length >= (boss.phase === 3 ? 12 : 8)) break;
+      const aim = (state.player.x - origin.x) * (boss.phase === 3 ? 0.32 : 0.22);
+      state.enemyBullets.push({
+        x: origin.x,
+        y: origin.y + 35,
+        vx: aim,
+        vy: boss.phase === 1 ? 120 : boss.phase === 2 ? 145 : 175,
+        slimeShot: true,
+        split: boss.phase >= 2
+      });
+    }
+    beep(105, 0.14, 'sawtooth', 0.05);
+  }
+
+  function updateSlimeQueen(boss, dt) {
+    if (boss.slimeStunned > 0) {
+      boss.slimeStunned = Math.max(0, boss.slimeStunned - dt);
+      return;
+    }
+    const speed = boss.phase === 1 ? 0.58 : boss.phase === 2 ? 0.85 : 1.15;
+    const width = boss.phase === 1 ? 90 : boss.phase === 2 ? 68 : 45;
+    boss.x = W / 2 + Math.sin(boss.t * speed) * width;
+    boss.y = 105 + Math.sin(boss.t * 1.8) * 7;
+    if (boss.phase === 3 && !boss.flooded) {
+      boss.flooded = true;
+      splatSlime(48, 96, 999);
+      splatSlime(W - 48, 96, 999);
+      flashMsg('SLIME FLOOD — HOLD THE CENTRE!');
+    }
+    boss.shootT -= dt;
+    if (boss.shootT <= 0) {
+      fireSlimeVolley(boss);
+      boss.shootT = boss.phase === 1 ? 1.4 : boss.phase === 2 ? 1.0 : 0.68;
+    }
+  }
+
+  function spawnMatronEscorts(boss) {
+    for (const ox of [-58, 0, 58]) {
+      state.enemies.push({
+        id: `matron_escort_${performance.now()}_${ox}`,
+        x: boss.x + ox,
+        y: boss.y + 24,
+        fx: 0,
+        fy: 0,
+        rank: 3,
+        hp: 2,
+        maxHp: 2,
+        score: 220,
+        carrying: null,
+        canTractor: false,
+        mode: 'bossEscort',
+        t: 0,
+        angle: 0,
+        escortBaseX: boss.x + ox,
+        shootT: 0.8 + Math.random()
+      });
+    }
+    flashMsg('MATRON RELEASES ESCORTS!');
+  }
+
+  function fireMatronVolley(boss) {
+    const count = boss.phase === 1 ? 3 : boss.phase === 2 ? 4 : 5;
+    for (let i = 0; i < count; i++) {
+      if (state.enemyBullets.length >= (boss.phase === 3 ? 14 : 10)) break;
+      const spread = (i - (count - 1) / 2) * 55;
+      state.enemyBullets.push({
+        x: boss.x + spread * 0.18,
+        y: boss.y + 38,
+        vx: (state.player.x - boss.x) * 0.18 + spread,
+        vy: 160 + boss.phase * 18,
+        matronShot: true
+      });
+    }
+    beep(125, 0.1, 'triangle', 0.045);
+  }
+
+  function updateMatron(boss, dt) {
+    if (boss.slimeStunned > 0) {
+      boss.slimeStunned = Math.max(0, boss.slimeStunned - dt);
+      boss.beamActive = false;
+      boss.beams = [];
+      boss.reactorOpen = true;
+      return;
+    }
+
+    boss.x = W / 2 + Math.sin(boss.t * (0.5 + boss.phase * 0.12)) * (boss.phase === 3 ? 32 : 70);
+    boss.y = 96 + Math.sin(boss.t * 1.3) * 5;
+    const cycleLength = boss.phase === 1 ? 5.8 : boss.phase === 2 ? 5.0 : 4.3;
+    const cycle = boss.t % cycleLength;
+    const activeStart = boss.phase === 3 ? 0.65 : 1.05;
+    const activeEnd = boss.phase === 1 ? 4.0 : boss.phase === 2 ? 3.55 : 3.35;
+    boss.beamActive = cycle >= activeStart && cycle <= activeEnd;
+    boss.reactorOpen = !boss.beamActive;
+
+    if (boss.beamActive) {
+      const u = (cycle - activeStart) / (activeEnd - activeStart);
+      if (boss.phase < 3) {
+        const pass = Math.floor(boss.t / cycleLength) % 2;
+        const sweep = pass ? 1 - u : u;
+        boss.beams = [48 + sweep * (W - 96)];
+      } else {
+        const sway = Math.sin(u * Math.PI * 2) * 22;
+        boss.beams = [72 + sway, W / 2 - sway * 0.35, W - 72 + sway];
+      }
+
+      const nearest = boss.beams.reduce((best, x) =>
+        Math.abs(state.player.x - x) < Math.abs(state.player.x - best) ? x : best,
+      boss.beams[0]);
+      if (Math.abs(state.player.x - nearest) < 27) {
+        boss.beamHold += dt;
+        state.player.x += (nearest - state.player.x) * Math.min(1, dt * 5);
+        state.player.y = Math.max(H - 125, state.player.y - 42 * dt);
+        if (boss.beamHold >= 0.9) {
+          boss.beamHold = 0;
+          if (state.dual) {
+            state.dual = false;
+            flashMsg('MATRON STOLE THE DUAL FIGHTER!');
+          } else if (state.weaponLevel > 1) {
+            state.weaponLevel -= 1;
+            flashMsg('MATRON STOLE A WEAPON LEVEL!');
+          } else {
+            hitPlayer();
+          }
+          resetPlayer();
+          updatePowerHud();
+        }
+      } else {
+        boss.beamHold = Math.max(0, boss.beamHold - dt * 2);
+        state.player.y += (H - 42 - state.player.y) * Math.min(1, dt * 3);
+      }
+    } else {
+      boss.beams = [];
+      boss.beamHold = 0;
+      state.player.y += (H - 42 - state.player.y) * Math.min(1, dt * 3);
+      boss.shootT -= dt;
+      if (boss.shootT <= 0) {
+        fireMatronVolley(boss);
+        boss.shootT = boss.phase === 1 ? 1.25 : boss.phase === 2 ? 0.95 : 0.7;
+      }
+    }
+
+    if (boss.phase >= 2) {
+      boss.escortT -= dt;
+      if (boss.escortT <= 0) {
+        spawnMatronEscorts(boss);
+        boss.escortT = boss.phase === 2 ? 4.6 : 3.4;
+      }
+    }
+  }
+
+  function updateBoss(dt) {
+    if (state.bossTransition > 0) {
+      state.bossTransition = Math.max(0, state.bossTransition - dt);
+      if (state.bossTransition === 0) advanceWave();
+      return;
+    }
+    const boss = state.boss;
+    if (!boss) return;
+    boss.t += dt;
+    if (boss.hitFlash > 0) boss.hitFlash -= dt;
+    if (!boss.entered) {
+      boss.y += 72 * dt;
+      if (boss.y >= 102) {
+        boss.y = 102;
+        boss.entered = true;
+        flashMsg(boss.type === 'slime'
+          ? 'SLIME QUEEN — PHASE 1'
+          : boss.type === 'matron' ? 'MATRON — REACTOR SHIELDED' : 'GRAND-DADDY — PHASE 1');
+      }
+      return;
+    }
+
+    const ratio = boss.hp / boss.maxHp;
+    const nextPhase = ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3;
+    if (nextPhase !== boss.phase) {
+      boss.phase = nextPhase;
+      boss.shootT = 0.8;
+      state.enemyBullets = [];
+      if (boss.type === 'slime') {
+        flashMsg(nextPhase === 2 ? 'SHE SPLITS INTO THREE!' : 'THE SLIME FLOOD BEGINS!');
+      } else if (boss.type === 'matron') {
+        flashMsg(nextPhase === 2 ? 'HANGAR BAYS OPEN!' : 'TRIPLE TRACTOR BEAMS!');
+      } else {
+        flashMsg(nextPhase === 2 ? 'GRAND-DADDY IS ANGRY!' : 'GRAND-DADDY RAGE MODE!');
+      }
+      state.shake = 0.55;
+      beep(nextPhase === 2 ? 110 : 75, 0.35, 'sawtooth', 0.075);
+    }
+
+    if (boss.type === 'slime') {
+      updateSlimeQueen(boss, dt);
+      return;
+    }
+    if (boss.type === 'matron') {
+      updateMatron(boss, dt);
+      return;
+    }
+
+    const speed = boss.phase === 1 ? 0.72 : boss.phase === 2 ? 1.05 : 1.45;
+    const width = boss.phase === 1 ? 88 : boss.phase === 2 ? 122 : 145;
+    boss.x = W / 2 + Math.sin(boss.t * speed) * width;
+    boss.y = 102 + Math.sin(boss.t * (boss.phase + 1)) * (boss.phase * 3);
+    boss.shootT -= dt;
+    const cap = boss.phase === 1 ? 8 : boss.phase === 2 ? 12 : 18;
+    if (boss.shootT <= 0 && state.enemyBullets.length < cap) {
+      fireBossVolley(boss);
+      boss.shootT = boss.phase === 1 ? 1.35 : boss.phase === 2 ? 0.92 : 0.58;
+    }
+  }
+
+  function damageBoss(amount) {
+    const boss = state.boss;
+    if (!boss || !boss.entered) return;
+    boss.hp = Math.max(0, boss.hp - amount);
+    boss.hitFlash = 0.08;
+    state.score += 10 * amount;
+    hudScore.textContent = String(state.score);
+    if (boss.hp <= 0) defeatBoss();
+  }
+
+  function defeatBoss() {
+    const boss = state.boss;
+    if (!boss) return;
+    const x = boss.x, y = boss.y;
+    state.boss = null;
+    state.enemies = [];
+    state.enemyBullets = [];
+    state.bullets = [];
+    const defeatedType = boss.type;
+    state.bossesDefeated += 1;
+    state.score += 5000;
+    state.lives = Math.min(5, state.lives + 1);
+    hudScore.textContent = String(state.score);
+    hudLives.textContent = String(state.lives);
+    state.special = defeatedType === 'slime'
+      ? 'super_slime'
+      : defeatedType === 'matron' ? 'reverse_tractor' : 'mega';
+    updateSpecialUI();
+    state.bossTransition = 2.7;
+    state.blastRings.push({ type: 'nuke', x, y, r: 12, life: 1.4 });
+    for (let i = 0; i < 180; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 50 + Math.random() * 280;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.6 + Math.random() * 1.4,
+        c: ['#fff4e8', '#ffc24a', '#ff5a3d', '#4bd8ff'][i % 4]
+      });
+    }
+    state.shake = 1.4;
+    state.slimePuddles = [];
+    flashMsg(defeatedType === 'slime'
+      ? 'SLIME QUEEN DISSOLVED! +5000'
+      : defeatedType === 'matron' ? 'MATRON DISMANTLED! +5000' : 'GRAND-DADDY DEFEATED! +5000');
+    beep(55, 0.9, 'sawtooth', 0.09);
+  }
+
+  function flashMsg(text) {
+    state.message = text;
+    state.messageT = 1.4;
+  }
+
+  function spawnDevPickup(type) {
+    if (!state.player) return;
+    state.pickups.push({
+      type,
+      x: state.player.x,
+      y: state.player.y - 100,
+      vy: 76,
+      spin: 0
+    });
+    flashMsg('DEV DROP: ' + type.toUpperCase());
+  }
+
+  function triggerSlimeBomb() {
+    if (!state.enemies.length) return;
+    let target = state.enemies[0];
+    let bestCount = -1;
+    for (const candidate of state.enemies) {
+      const count = state.enemies.filter(e => Math.hypot(e.x - candidate.x, e.y - candidate.y) <= 82).length;
+      if (count > bestCount) {
+        target = candidate;
+        bestCount = count;
+      }
+    }
+    let stuck = 0;
+    for (const e of state.enemies) {
+      if (Math.hypot(e.x - target.x, e.y - target.y) <= 82) {
+        e.slimed = 5;
+        stuck += 1;
+      }
+    }
+    state.blastRings.push({ type: 'slime', x: target.x, y: target.y, r: 12, life: 0.75 });
+    flashMsg(`SLIMED ${stuck} ALIENS — 5 SECONDS!`);
+    beep(125, 0.18, 'sawtooth', 0.05);
+  }
+
+  function activateSpecial() {
+    if (!state.running || !state.special || state.nuke) return;
+    if (state.special === 'reverse_tractor') {
+      if (!state.boss && state.enemies.length === 0) {
+        flashMsg('SAVE THE REVERSE BEAM FOR THE NEXT WAVE!');
+        return;
+      }
+      state.special = null;
+      state.reverseBeam = { t: 0, detonated: false };
+      state.enemyBullets = [];
+      updateSpecialUI();
+      flashMsg('REVERSE TRACTOR BEAM!');
+      beep(150, 0.3, 'sine', 0.065);
+      return;
+    }
+    if (state.special === 'super_slime') {
+      if (!state.boss && state.enemies.length === 0) {
+        flashMsg('SAVE SUPER SLIME FOR THE NEXT WAVE!');
+        return;
+      }
+      state.special = null;
+      state.enemyBullets = [];
+      for (const e of state.enemies) e.slimed = 8;
+      if (state.boss) state.boss.slimeStunned = 4;
+      state.blastRings.push({ type: 'slime', x: W / 2, y: H * 0.38, r: 12, life: 1.1 });
+      updateSpecialUI();
+      flashMsg('SUPER SLIME — EVERYTHING STUCK!');
+      beep(95, 0.42, 'sawtooth', 0.07);
+      return;
+    }
+    if (state.special !== 'mega') return;
+    state.special = null;
+    state.nuke = { t: 0, detonated: false };
+    updateSpecialUI();
+    flashMsg('THERMONUCLEAR CUPCAKE ARMED!');
+    beep(180, 0.18, 'square', 0.05);
+    setTimeout(() => beep(150, 0.22, 'square', 0.05), 260);
+  }
+
+  function fire() {
+    const p = state.player;
+    if (!p || p.cooldown > 0 || state.over || !state.running) return;
+    if (state.turretMode) {
+      if (state.hordeIntro > 0) return;
+      p.cooldown = 0.075;
+      const spreads = [-72, -36, 0, 36, 72];
+      for (let i = 0; i < spreads.length; i++) {
+        state.bullets.push({
+          x: p.x + (i - 2) * 7,
+          y: p.y - 100,
+          vy: -520,
+          vx: spreads[i],
+          r: 5,
+          damage: 2,
+          cluster: i === 2
+        });
+      }
+      beep(110, 0.035, 'sawtooth', 0.035);
+      return;
+    }
+    const rapidMul = state.rapidTimer > 0 ? 0.52 : 1;
+    p.cooldown = (state.dual ? 0.18 : 0.22) * rapidMul;
+    const mk = (ox, vx = 0) => ({
+      x: p.x + ox,
+      y: p.y - 24,
+      vy: -420,
+      vx,
+      r: 4,
+      from: 'player',
+      cluster: state.clusterTimer > 0
+    });
+    const clusters = state.dual ? [-12, 12] : [0];
+    for (const center of clusters) {
+      if (state.weaponLevel === 1) state.bullets.push(mk(center));
+      else if (state.weaponLevel === 2) {
+        state.bullets.push(mk(center - 4, -26), mk(center + 4, 26));
+      } else {
+        state.bullets.push(mk(center - 7, -42), mk(center), mk(center + 7, 42));
+      }
+    }
+    beep(660, 0.04, 'square', 0.025);
+  }
+
+  function killEnemy(e, award = true, allowDrop = true) {
+    if (award) {
+      state.score += e.score * (e.mode === 'dive' ? 2 : 1);
+      hudScore.textContent = String(state.score);
+    }
+    burst(e.x, e.y, e.rank);
+    beep(140 + e.rank * 40, 0.07, 'sawtooth', 0.04);
+    if (allowDrop && e.carrying) {
+      state.pickups.push({
+        type: e.carrying,
+        x: e.x,
+        y: e.y,
+        vy: 76,
+        spin: Math.random() * Math.PI * 2
+      });
+    }
+    const i = state.enemies.indexOf(e);
+    if (i >= 0) state.enemies.splice(i, 1);
+    if (state.tractor && state.tractor.enemy === e) {
+      state.tractor = null;
+      state.capturePull = 0;
+    }
+  }
+
+  function damageEnemy(e, amount = 1, allowDrop = true) {
+    if (!state.enemies.includes(e)) return;
+    e.hp -= amount;
+    if (e.hp <= 0) {
+      if (e.mode === 'horde') state.hordeKills += 1;
+      const wasBossWithCapture = e.canTractor && state.captured && !state.dual;
+      killEnemy(e, true, allowDrop);
+      if (wasBossWithCapture) {
+        state.dual = true;
+        state.captured = false;
+        flashMsg('DUAL FIGHTER!');
+        beep(520, 0.08); beep(780, 0.1);
+      }
+    } else {
+      burst(e.x, e.y, e.rank);
+    }
+  }
+
+  function burst(x, y, rank) {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 120;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.35 + Math.random() * 0.35,
+        c: rank >= 3 ? '#ff8a3d' : '#ffc24a'
+      });
+    }
+  }
+
+  function detonateThermonuclearCupcake() {
+    if (!state.nuke || state.nuke.detonated) return;
+    state.nuke.detonated = true;
+    state.enemyBullets = [];
+    if (state.boss) damageBoss(Math.ceil(state.boss.maxHp * 0.3));
+    for (const e of [...state.enemies]) damageEnemy(e, 99, false);
+    state.blastRings.push({ type: 'nuke', x: W / 2, y: H * 0.42, r: 12, life: 1.25 });
+    for (let i = 0; i < 140; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 50 + Math.random() * 300;
+      state.particles.push({
+        x: W / 2,
+        y: H * 0.42,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.5 + Math.random() * 1.2,
+        c: ['#fff4e8', '#ffc24a', '#ff5a3d'][i % 3]
+      });
+    }
+    state.shake = 1.2;
+    flashMsg('FORMATION OBLITERATED!');
+    beep(65, 0.8, 'sawtooth', 0.08);
+  }
+
+  function hitPlayer() {
+    if (state.invuln > 0) return;
+    if (state.turretMode) {
+      state.turretArmor = Math.max(0, state.turretArmor - 1);
+      state.invuln = 0.22;
+      state.shake = 0.16;
+      flashMsg(state.turretArmor > 0 ? `TURRET ARMOR ${state.turretArmor}` : 'TURRET CRITICAL!');
+      updatePowerHud();
+      if (state.turretArmor <= 0) endHordeMode();
+      return;
+    }
+    if (state.armor > 0) {
+      state.armor -= 1;
+      state.invuln = 0.9;
+      burst(state.player.x, state.player.y, 3);
+      flashMsg('ARMOR BLOCKED IT!');
+      beep(240, 0.12, 'triangle', 0.05);
+      updatePowerHud();
+      return;
+    }
+    state.lives -= 1;
+    hudLives.textContent = String(state.lives);
+    burst(state.player.x, state.player.y, 4);
+    beep(90, 0.2, 'triangle', 0.06);
+    state.dual = false;
+    state.weaponLevel = Math.max(1, state.weaponLevel - 1);
+    state.rapidTimer = 0;
+    updatePowerHud();
+    if (state.lives <= 0) {
+      gameOver();
+      return;
+    }
+    resetPlayer();
+    flashMsg('HIT!');
+  }
+
+  function collectPickup(drop) {
+    if (drop.type === 'medkit') {
+      state.lives = Math.min(5, state.lives + 1);
+      hudLives.textContent = String(state.lives);
+    } else if (drop.type === 'weapon') {
+      if (state.weaponLevel < 3) state.weaponLevel += 1;
+      else state.score += 500;
+    } else if (drop.type === 'armor') {
+      state.armor = Math.min(3, state.armor + 1);
+    } else if (drop.type === 'rapid') {
+      state.rapidTimer = Math.max(state.rapidTimer, 12);
+    } else if (drop.type === 'shield') {
+      state.armor = 3;
+    } else if (drop.type === 'cluster') {
+      state.clusterTimer = Math.max(state.clusterTimer, 12);
+    } else if (drop.type === 'slime') {
+      triggerSlimeBomb();
+    } else if (drop.type === 'mega') {
+      state.special = 'mega';
+      updateSpecialUI();
+    }
+    flashMsg(PICKUP_LABELS[drop.type]);
+    beep(440, 0.07, 'square', 0.04);
+    beep(660, 0.1, 'square', 0.04);
+    updatePowerHud();
+  }
+
+  function gameOver() {
+    state.running = false;
+    state.over = true;
+    updateSpecialUI();
+    overlay.classList.remove('hidden');
+    overlay.querySelector('h2').textContent = 'Wave crashed';
+    overlay.querySelector('p').textContent = 'Score ' + state.score + ' · reached wave ' + state.wave + '.';
+    btnStart.textContent = 'Retry';
+  }
+
+  function beginTractor(e) {
+    if (!e || e.mode === 'tractor') return false;
+    if (state.tractor || state.dual) return false;
+    e.mode = 'tractor';
+    e.t = 0;
+    e.dive = null;
+    state.capturePull = 0;
+    state.tractor = { enemy: e, phase: 'down', t: 0, captureT: 0 };
+    flashMsg('TRACTOR BEAM!');
+    beep(180, 0.15); beep(120, 0.2);
+    return true;
+  }
+
+  function startDive(e, opts = {}) {
+    if (e.mode !== 'form') return;
+    e.mode = 'dive';
+    e.t = 0;
+    const toward = state.player ? state.player.x : W / 2;
+    e.dive = {
+      path: Math.random() < 0.5 ? 'loop' : 'swoop',
+      targetX: toward + (Math.random() * 80 - 40),
+      spin: (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random())
+    };
+    // Capture beam: mothership bosses only. Guaranteed once from wave 3
+    // (see dive scheduler); after that ~50% of boss dives can try it
+    // until a ship is already captured or dual is active.
+    const wantTractor = opts.forceTractor || (
+      e.canTractor && !state.captured && !state.dual && state.wave >= 3 && Math.random() < 0.5
+    );
+    if (wantTractor && beginTractor(e)) return;
+  }
+
+  function update(dt) {
+    // stars
+    for (const s of state.stars) {
+      s.y += s.v * dt;
+      if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+    }
+
+    if (state.messageT > 0) state.messageT -= dt;
+
+    if (!state.running) return;
+
+    const p = state.player;
+    if (state.shake > 0) {
+      state.shake = Math.max(0, state.shake - dt);
+      const power = state.shake * 7;
+      canvas.style.transform = `translate(${(Math.random() - 0.5) * power}px, ${(Math.random() - 0.5) * power}px)`;
+    } else {
+      canvas.style.transform = '';
+    }
+    if (state.enemyFireLock > 0) state.enemyFireLock -= dt;
+    if (state.invuln > 0) state.invuln -= dt;
+    if (p.cooldown > 0) p.cooldown -= dt;
+    if (state.rapidTimer > 0) {
+      state.rapidTimer = Math.max(0, state.rapidTimer - dt);
+      updatePowerHud();
+    }
+    if (state.clusterTimer > 0) {
+      state.clusterTimer = Math.max(0, state.clusterTimer - dt);
+      updatePowerHud();
+    }
+    if (state.nuke) {
+      state.nuke.t += dt;
+      if (!state.nuke.detonated && state.nuke.t >= 1.15) detonateThermonuclearCupcake();
+      if (state.nuke.t >= 2.45) state.nuke = null;
+    }
+    if (state.reverseBeam) {
+      state.reverseBeam.t += dt;
+      const centreY = H * 0.38;
+      for (const e of state.enemies) {
+        e.x += (W / 2 - e.x) * Math.min(1, dt * 4.5);
+        e.y += (centreY - e.y) * Math.min(1, dt * 4.5);
+      }
+      if (state.boss) {
+        state.boss.x += (W / 2 - state.boss.x) * Math.min(1, dt * 2.5);
+      }
+      if (!state.reverseBeam.detonated && state.reverseBeam.t >= 1.15) {
+        state.reverseBeam.detonated = true;
+        for (const e of [...state.enemies]) damageEnemy(e, 99, false);
+        if (state.boss) damageBoss(Math.ceil(state.boss.maxHp * 0.25));
+        state.blastRings.push({ type: 'tractor', x: W / 2, y: centreY, r: 10, life: 1.05 });
+        state.shake = 0.9;
+        beep(75, 0.55, 'sawtooth', 0.075);
+      }
+      if (state.reverseBeam.t >= 2) state.reverseBeam = null;
+    }
+    updateBoss(dt);
+    if (state.buildSequence) {
+      state.buildSequence.t += dt;
+      p.x += (W / 2 - p.x) * Math.min(1, dt * 2.5);
+      p.y += (H - 42 - p.y) * Math.min(1, dt * 3);
+      state.enemyBullets = [];
+      if (state.buildSequence.t >= state.buildSequence.duration) finishConstructionStage();
+      return;
+    }
+    if (state.turretMode) {
+      if (state.hordeIntro > 0) state.hordeIntro = Math.max(0, state.hordeIntro - dt);
+      state.hordeTimer = Math.max(0, state.hordeTimer - dt);
+      state.hordeSpawnTimer -= dt;
+      if (state.hordeIntro <= 0 && state.hordeSpawnTimer <= 0) {
+        spawnHordeGroup();
+        state.hordeSpawnTimer = Math.max(0.32, 0.62 - (20 - state.hordeTimer) * 0.012);
+      }
+      if (state.hordeTimer <= 0) {
+        endHordeMode();
+        return;
+      }
+    }
+
+    for (const puddle of state.slimePuddles) puddle.life -= dt;
+    state.slimePuddles = state.slimePuddles.filter(puddle => puddle.life > 0);
+    const standingInSlime = state.slimePuddles.some(puddle =>
+      Math.abs(p.x - puddle.x) < puddle.width / 2
+    );
+    const moveSpeed = standingInSlime ? 78 : 220;
+
+    // move
+    let vx = 0;
+    if (keys.ArrowLeft || keys.KeyA) vx -= 1;
+    if (keys.ArrowRight || keys.KeyD) vx += 1;
+    if (pointerDown && pointerX != null) {
+      const dx = pointerX - p.x;
+      p.x += Math.max(-moveSpeed, Math.min(moveSpeed, dx * 8)) * dt * 60 / 60;
+      // smoother chase
+      p.x += dx * Math.min(1, dt * (standingInSlime ? 3.2 : 12));
+    } else {
+      p.x += vx * moveSpeed * dt;
+    }
+    p.x = Math.max(24, Math.min(W - 24, p.x));
+
+    // Horde turret fires continuously; Granny's normal weapon still requires input.
+    if (state.turretMode || keys.Space || pointerDown) fire();
+
+    // bullets
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+      b.y += b.vy * dt;
+      b.x += (b.vx || 0) * dt;
+      if (b.y < -20) state.bullets.splice(i, 1);
+    }
+    for (let i = state.enemyBullets.length - 1; i >= 0; i--) {
+      const b = state.enemyBullets[i];
+      b.y += b.vy * dt;
+      b.x += (b.vx || 0) * dt;
+      if (b.y > H + 20) {
+        if (b.slimeShot) {
+          splatSlime(b.x);
+          if (b.split) {
+            splatSlime(b.x - 30, 42, 6);
+            splatSlime(b.x + 30, 42, 6);
+          }
+        }
+        state.enemyBullets.splice(i, 1);
+      }
+      else if (Math.hypot(b.x - p.x, b.y - p.y) < 16) {
+        if (b.slimeShot) {
+          splatSlime(b.x);
+          if (b.split) {
+            splatSlime(b.x - 30, 42, 6);
+            splatSlime(b.x + 30, 42, 6);
+          }
+        }
+        state.enemyBullets.splice(i, 1);
+        hitPlayer();
+      }
+    }
+
+    // Package rewards fall straight down and disappear if Granny misses them.
+    for (let i = state.pickups.length - 1; i >= 0; i--) {
+      const drop = state.pickups[i];
+      drop.y += drop.vy * dt;
+      drop.spin += dt * 2.4;
+      if (Math.hypot(drop.x - p.x, drop.y - p.y) < 27) {
+        collectPickup(drop);
+        state.pickups.splice(i, 1);
+      } else if (drop.y > H + 24) {
+        state.pickups.splice(i, 1);
+      }
+    }
+
+    // particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const q = state.particles[i];
+      q.life -= dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      if (q.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.blastRings.length - 1; i >= 0; i--) {
+      const ring = state.blastRings[i];
+      ring.life -= dt;
+      ring.r += (ring.type === 'nuke' ? 310 : 120) * dt;
+      if (ring.life <= 0) state.blastRings.splice(i, 1);
+    }
+
+    // enemies
+    let allInForm = true;
+    for (const e of state.enemies) {
+      e.t += dt;
+      if (e.slimed > 0) {
+        e.slimed = Math.max(0, e.slimed - dt);
+        if (e.mode !== 'form') allInForm = false;
+        continue;
+      }
+      if (e.mode === 'enter') {
+        allInForm = false;
+        if (e.t < e.enterDelay) continue;
+        const u = Math.min(1, (e.t - e.enterDelay) / 1.1);
+        const ease = 1 - Math.pow(1 - u, 3);
+        const fromX = e.fx < W / 2 ? -40 : W + 40;
+        e.x = fromX + (e.fx - fromX) * ease;
+        e.y = -30 + (e.fy + 30) * ease;
+        e.angle = Math.sin(u * Math.PI * 2) * 0.4;
+        if (u >= 1) { e.mode = 'form'; e.x = e.fx; e.y = e.fy; e.angle = 0; }
+      } else if (e.mode === 'form') {
+        // gentle bob in formation
+        e.x = e.fx + Math.sin(performance.now() / 700 + e.fy) * 4;
+        e.y = e.fy + Math.sin(performance.now() / 900 + e.fx) * 2;
+        e.shootT -= dt;
+        if (e.shootT <= 0 && canEnemyFire()) {
+          e.shootT = formShootCooldown();
+          state.enemyBullets.push({
+            x: e.x, y: e.y + 12,
+            vy: 140 + state.wave * 8,
+            vx: (p.x - e.x) * 0.15
+          });
+          commitEnemyFire();
+        }
+      } else if (e.mode === 'dive') {
+        allInForm = false;
+        const d = e.dive;
+        if (d.path === 'loop') {
+          e.angle += d.spin * dt;
+          e.x += Math.cos(e.angle) * (90 + state.wave * 6) * dt;
+          e.y += 70 * dt + Math.sin(e.angle) * 40 * dt;
+        } else {
+          e.y += (130 + state.wave * 10) * dt;
+          e.x += (d.targetX - e.x) * dt * 1.8;
+          e.angle = Math.atan2(1, (d.targetX - e.x) * 0.01);
+        }
+        e.shootT -= dt;
+        if (e.shootT <= 0 && canEnemyFire()) {
+          e.shootT = diveShootCooldown();
+          state.enemyBullets.push({ x: e.x, y: e.y + 10, vy: 180, vx: (p.x - e.x) * 0.2 });
+          commitEnemyFire();
+        }
+        if (Math.hypot(e.x - p.x, e.y - p.y) < 26) hitPlayer();
+        if (e.y > H + 40) {
+          // return to formation from top
+          e.mode = 'return';
+          e.t = 0;
+          e.x = e.fx;
+          e.y = -30;
+        }
+      } else if (e.mode === 'return') {
+        allInForm = false;
+        const u = Math.min(1, e.t / 0.9);
+        e.y = -30 + (e.fy + 30) * u;
+        e.x = e.fx;
+        e.angle = 0;
+        if (u >= 1) e.mode = 'form';
+      } else if (e.mode === 'horde') {
+        allInForm = false;
+        e.y += e.hordeSpeed * dt;
+        e.x += Math.sin(e.t * 3.2 + e.swaySeed) * e.sway * dt;
+        e.x = Math.max(16, Math.min(W - 16, e.x));
+        e.angle = Math.sin(e.t * 4 + e.swaySeed) * 0.3;
+        e.shootT -= dt;
+        if (e.shootT <= 0 && canEnemyFire()) {
+          e.shootT = 0.8 + Math.random() * 0.8;
+          state.enemyBullets.push({
+            x: e.x,
+            y: e.y + 10,
+            vy: 205,
+            vx: (p.x - e.x) * 0.18
+          });
+          commitEnemyFire();
+        }
+        if (Math.hypot(e.x - p.x, e.y - p.y) < 28) {
+          e.mode = 'spent';
+          hitPlayer();
+        } else if (e.y > H + 24) {
+          e.mode = 'spent';
+          hitPlayer();
+        }
+      } else if (e.mode === 'bossEscort') {
+        allInForm = false;
+        e.y += 82 * dt;
+        e.x = e.escortBaseX + Math.sin(e.t * 3.4 + e.escortBaseX) * 55;
+        e.x = Math.max(18, Math.min(W - 18, e.x));
+        e.angle = Math.sin(e.t * 4) * 0.35;
+        e.shootT -= dt;
+        if (e.shootT <= 0 && canEnemyFire()) {
+          e.shootT = 1.2 + Math.random();
+          state.enemyBullets.push({
+            x: e.x,
+            y: e.y + 10,
+            vy: 170,
+            vx: (p.x - e.x) * 0.15
+          });
+          commitEnemyFire();
+        }
+        if (Math.hypot(e.x - p.x, e.y - p.y) < 25) {
+          hitPlayer();
+          e.y = -25;
+        } else if (e.y > H + 25) {
+          e.y = -25;
+          e.escortBaseX = 45 + Math.random() * (W - 90);
+        }
+      } else if (e.mode === 'tractor') {
+        allInForm = false;
+        // Descend to mid, beam player, capture or abort
+        const tr = state.tractor;
+        if (!tr || tr.enemy !== e) { e.mode = 'return'; e.t = 0; continue; }
+        tr.t += dt;
+        if (tr.phase === 'down') {
+          e.y += 70 * dt;
+          e.x += (W / 2 - e.x) * dt * 2;
+          if (e.y >= H * 0.42) { tr.phase = 'beam'; tr.t = 0; }
+        } else if (tr.phase === 'beam') {
+          // beam active ~2s
+          if (Math.abs(p.x - e.x) < 28 && p.y > e.y) {
+            // Pull Granny fully into the emitter. The old target stopped 36px
+            // below the boss, making her vanish before the ascent completed.
+            tr.captureT = (tr.captureT || 0) + dt;
+            state.capturePull = Math.min(1, tr.captureT / 1.25);
+            p.x += (e.x - p.x) * dt * 4.2;
+            p.y += (e.y + 2 - p.y) * dt * 3.2;
+            if (state.capturePull >= 1 && Math.hypot(p.x - e.x, p.y - (e.y + 2)) < 8) {
+              state.captured = true;
+              state.lives = Math.max(0, state.lives); // keep life count; ship stolen
+              flashMsg('SHIP CAPTURED!');
+              beep(100, 0.25);
+              // player respawns if lives remain
+              state.lives -= 1;
+              hudLives.textContent = String(state.lives);
+              if (state.lives <= 0) { gameOver(); return; }
+              resetPlayer();
+              tr.phase = 'up';
+              tr.t = 0;
+            }
+          } else {
+            tr.captureT = Math.max(0, (tr.captureT || 0) - dt * 2);
+            state.capturePull = Math.max(0, state.capturePull - dt * 2);
+          }
+          if (tr.t > 2.8) {
+            tr.phase = 'up';
+            tr.t = 0;
+            state.capturePull = 0;
+          }
+        } else if (tr.phase === 'up') {
+          e.y -= 90 * dt;
+          if (e.y <= e.fy) {
+            e.y = e.fy; e.x = e.fx;
+            e.mode = 'form';
+            state.tractor = null;
+            state.capturePull = 0;
+          }
+        }
+      }
+    }
+    if (state.turretMode) state.enemies = state.enemies.filter(e => e.mode !== 'spent');
+    if (allInForm && state.enemies.length) state.entryDone = true;
+
+    // dive scheduler
+    if (state.entryDone && state.enemies.length) {
+      // Wave 3+: guarantee one tractor demo if the player hasn't seen capture yet
+      if (state.wave >= 3 && !state.tractorForced && !state.captured && !state.dual && !state.tractor) {
+        const boss = state.enemies.find(e => e.canTractor && e.mode === 'form');
+        if (boss) {
+          state.tractorForced = true;
+          flashMsg('BOSS TRACTOR — dodge or get caught!');
+          beginTractor(boss);
+        }
+      }
+      state.diveCooldown -= dt;
+      if (state.diveCooldown <= 0) {
+        const candidates = state.enemies.filter(e => e.mode === 'form');
+        if (candidates.length) {
+          const n = Math.min(candidates.length, 1 + Math.floor(Math.random() * Math.min(3, 1 + state.wave / 2)));
+          for (let i = 0; i < n; i++) {
+            const pick = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
+            if (pick) startDive(pick);
+          }
+        }
+        state.diveCooldown = Math.max(0.7, 2.4 - state.wave * 0.12) + Math.random() * 0.6;
+      }
+    }
+
+    // bullet vs enemy
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+      const bossHit = state.boss && state.boss.entered
+        ? bossHitPositions(state.boss).find(pos =>
+          Math.abs(b.x - pos.x) < (state.boss.type === 'slime' && state.boss.phase >= 2 ? 40 : 60)
+          && Math.abs(b.y - pos.y) < 48
+        )
+        : null;
+      if (bossHit) {
+        if (state.boss.type === 'matron' && !state.boss.reactorOpen) {
+          state.blastRings.push({ type: 'tractor', x: b.x, y: b.y, r: 3, life: 0.18 });
+          beep(260, 0.035, 'square', 0.018);
+          state.bullets.splice(i, 1);
+          continue;
+        }
+        damageBoss(b.damage || 1);
+        state.blastRings.push({ type: 'cluster', x: b.x, y: b.y, r: 3, life: 0.16 });
+        state.bullets.splice(i, 1);
+        continue;
+      }
+      let hit = false;
+      for (const e of state.enemies) {
+        if (Math.hypot(b.x - e.x, b.y - e.y) < 18) {
+          hit = true;
+          if (b.cluster) {
+            const targets = state.enemies.filter(target =>
+              Math.hypot(target.x - e.x, target.y - e.y) <= 58
+            );
+            state.blastRings.push({ type: 'cluster', x: e.x, y: e.y, r: 8, life: 0.42 });
+            for (const target of targets) damageEnemy(target, b.damage || 1);
+            beep(95, 0.11, 'sawtooth', 0.05);
+          } else {
+            damageEnemy(e, b.damage || 1);
+          }
+          break;
+        }
+      }
+      if (hit) state.bullets.splice(i, 1);
+    }
+
+    // wave clear
+    if (state.entryDone && state.enemies.length === 0 && !state.nuke && !state.reverseBeam && !state.turretMode && !state.buildSequence) {
+      if (state.buildStage < 3) beginConstructionStage(state.buildStage + 1);
+      else advanceWave();
+    }
+  }
+
+  function drawImg(img, x, y, w, h, angle = 0, alpha = 1) {
+    if (!img) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#ff8a3d';
+      ctx.beginPath();
+      ctx.arc(x, y, w * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    if (angle) ctx.rotate(angle);
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  function drawConstructionSite() {
+    const seq = state.buildSequence;
+    const active = !!seq || state.turretMode;
+    const baseAlpha = state.turretMode ? 0.42 : active ? 0.34 : 0.2;
+    const cx = W / 2;
+    const groundY = H - 25;
+
+    ctx.save();
+    ctx.globalAlpha = baseAlpha;
+
+    // Central fenced worksite and horizontal rail. Entire layer is visual only.
+    ctx.fillStyle = '#17131f';
+    ctx.fillRect(66, H - 74, W - 132, 58);
+    ctx.strokeStyle = '#ffc24a';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.strokeRect(70, H - 70, W - 140, 50);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#737080';
+    ctx.fillRect(30, groundY, W - 60, 5);
+    ctx.fillStyle = '#ffc24a';
+    for (let x = 36; x < W - 32; x += 24) ctx.fillRect(x, groundY + 1, 12, 3);
+
+    // Two genuinely on-site cranes, framing the turret without collision.
+    const cranes = [
+      { x: 92, dir: 1 },
+      { x: W - 92, dir: -1 }
+    ];
+    for (const crane of cranes) {
+      const topY = 292;
+      ctx.strokeStyle = '#b7a26a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(crane.x, groundY);
+      ctx.lineTo(crane.x, topY);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      for (let y = topY + 12; y < groundY; y += 16) {
+        ctx.beginPath();
+        ctx.moveTo(crane.x - 8, y);
+        ctx.lineTo(crane.x + 8, y + 12);
+        ctx.moveTo(crane.x + 8, y);
+        ctx.lineTo(crane.x - 8, y + 12);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(crane.x, topY);
+      ctx.lineTo(cx + crane.dir * 15, topY - 18);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#d8d0bc';
+      ctx.beginPath();
+      ctx.moveTo(crane.x, topY);
+      ctx.lineTo(cx, groundY - 10);
+      ctx.stroke();
+    }
+
+    // Guy wires converge on the growing central structure.
+    ctx.strokeStyle = '#8fa3b8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(82, 306); ctx.lineTo(cx - 28, groundY - 24);
+    ctx.moveTo(W - 82, 306); ctx.lineTo(cx + 28, groundY - 24);
+    ctx.stroke();
+
+    // Ghost blueprint previews the finished shape before any parts arrive.
+    ctx.globalAlpha *= 0.7;
+    ctx.strokeStyle = '#57d8ff';
+    ctx.setLineDash([3, 4]);
+    ctx.strokeRect(cx - 34, groundY - 39, 68, 34);
+    ctx.beginPath();
+    ctx.moveTo(cx - 18, groundY - 39);
+    ctx.lineTo(cx - 18, groundY - 67);
+    ctx.lineTo(cx + 25, groundY - 67);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = baseAlpha;
+
+    // Permanently installed pieces.
+    if (state.buildStage >= 1) {
+      ctx.fillStyle = '#6f7078';
+      ctx.fillRect(cx - 46, groundY - 12, 92, 12);
+      ctx.fillStyle = '#9b9da7';
+      ctx.fillRect(cx - 38, groundY - 16, 76, 5);
+    }
+    if (state.buildStage >= 2) {
+      ctx.fillStyle = '#323747';
+      ctx.fillRect(cx - 34, groundY - 45, 68, 31);
+      ctx.strokeStyle = '#ff8a3d';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 34, groundY - 45, 68, 31);
+      ctx.fillStyle = '#4bd8ff';
+      ctx.beginPath();
+      ctx.arc(cx, groundY - 29, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (state.buildStage >= 3 && !state.turretMode) {
+      ctx.fillStyle = '#555b6d';
+      ctx.fillRect(cx - 18, groundY - 68, 36, 24);
+      ctx.fillStyle = '#ff8a3d';
+      ctx.fillRect(cx - 25, groundY - 76, 10, 32);
+      ctx.fillRect(cx - 5, groundY - 79, 10, 35);
+      ctx.fillRect(cx + 15, groundY - 76, 10, 32);
+    }
+
+    // Current crane delivery descends into the middle of the site.
+    if (seq) {
+      const u = Math.min(1, seq.t / (seq.duration * 0.72));
+      const eased = 1 - Math.pow(1 - u, 3);
+      const targetY = seq.stage === 1 ? groundY - 10 : seq.stage === 2 ? groundY - 31 : groundY - 62;
+      const partY = 270 + (targetY - 270) * eased;
+      const hookX = seq.stage % 2 ? cx - 8 : cx + 8;
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = '#e8e1cf';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(seq.stage % 2 ? 110 : W - 110, 278);
+      ctx.lineTo(hookX, partY - 14);
+      ctx.stroke();
+      ctx.fillStyle = seq.stage === 1 ? '#9b9da7' : seq.stage === 2 ? '#3d4353' : '#ff8a3d';
+      if (seq.stage === 1) ctx.fillRect(cx - 45, partY - 7, 90, 14);
+      else if (seq.stage === 2) ctx.fillRect(cx - 33, partY - 17, 66, 34);
+      else {
+        ctx.fillRect(cx - 26, partY - 8, 52, 16);
+        ctx.fillRect(cx - 20, partY - 26, 9, 28);
+        ctx.fillRect(cx - 4, partY - 30, 9, 32);
+        ctx.fillRect(cx + 12, partY - 26, 9, 28);
+      }
+      // Welding sparks intensify near touchdown.
+      if (u > 0.62) {
+        ctx.fillStyle = '#ffc24a';
+        for (let i = 0; i < 12; i++) {
+          const a = i * 2.4 + performance.now() / 80;
+          const rr = 8 + (i % 4) * 4;
+          ctx.fillRect(cx + Math.cos(a) * rr, targetY + Math.sin(a) * rr, 2, 2);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawTurretRig(x, y) {
+    if (imgs.turret) {
+      const intro = state.hordeIntro > 0 ? state.hordeIntro / 1.4 : 0;
+      const rise = intro * 34;
+      ctx.save();
+      ctx.shadowColor = '#ff8a3d';
+      ctx.shadowBlur = 20;
+      drawImg(imgs.turret, x, y - 34 + rise, 142, 142, 0, 1);
+      ctx.restore();
+      return;
+    }
+
+    // Procedural fallback while the generated sprite is unavailable.
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowColor = '#ff8a3d';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#252b39';
+    ctx.fillRect(-42, -20, 84, 30);
+    ctx.fillStyle = '#767d8d';
+    ctx.fillRect(-48, 7, 96, 10);
+    ctx.fillStyle = '#4bd8ff';
+    ctx.beginPath();
+    ctx.arc(0, -6, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffc24a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-42, -20, 84, 30);
+    ctx.fillStyle = '#ff8a3d';
+    ctx.fillRect(-30, -54, 11, 39);
+    ctx.fillRect(-5, -61, 11, 46);
+    ctx.fillRect(20, -54, 11, 39);
+    ctx.restore();
+
+    const hop = state.hordeIntro > 0 ? Math.min(1, 1 - state.hordeIntro / 1.4) : 1;
+    const grannyY = y + 12 - hop * 42;
+    drawImg(imgs.granny, x, grannyY, 38, 45, 0, 1);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    // space
+    ctx.fillStyle = '#05030a';
+    ctx.fillRect(0, 0, W, H);
+    for (const s of state.stars) {
+      ctx.fillStyle = 'rgba(255,244,232,' + (0.25 + s.s * 0.25) + ')';
+      ctx.fillRect(s.x, s.y, s.s, s.s);
+    }
+
+    drawConstructionSite();
+
+    // Slime Queen's puddles sit on Granny's movement rail and slow traversal.
+    for (const puddle of state.slimePuddles) {
+      ctx.save();
+      ctx.globalAlpha = puddle.life > 2 ? 0.72 : Math.max(0, puddle.life / 2) * 0.72;
+      ctx.fillStyle = '#65ef31';
+      ctx.shadowColor = '#65ef31';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.ellipse(puddle.x, H - 19, puddle.width / 2, 15 + Math.sin(performance.now() / 180 + puddle.pulse) * 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#b7ff61';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(puddle.x + i * puddle.width * 0.22, H - 27 - (i & 1) * 4, 3 + (i + 1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Expanding impact rings
+    for (const ring of state.blastRings) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, ring.life * 1.8);
+      ctx.lineWidth = ring.type === 'nuke' ? 12 : 5;
+      ctx.strokeStyle = ring.type === 'slime'
+        ? '#79ff42'
+        : ring.type === 'tractor' ? '#79e8ff'
+        : ring.type === 'nuke' ? '#fff4e8' : '#ff8a3d';
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.shadowBlur = ring.type === 'nuke' ? 28 : 14;
+      ctx.beginPath();
+      ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (state.reverseBeam) {
+      const t = state.reverseBeam.t;
+      ctx.save();
+      ctx.translate(W / 2, H * 0.38);
+      ctx.strokeStyle = '#79e8ff';
+      ctx.shadowColor = '#8b5cff';
+      ctx.shadowBlur = 18;
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 18 + i * 14 + Math.sin(t * 8 + i) * 5, t * 3 + i, t * 3 + i + Math.PI * 1.35);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // tractor beam
+    if (state.tractor && state.tractor.phase === 'beam') {
+      const e = state.tractor.enemy;
+      const pulse = 0.35 + Math.sin(performance.now() / 80) * 0.15;
+      const grd = ctx.createLinearGradient(e.x, e.y, e.x, H);
+      grd.addColorStop(0, 'rgba(120,220,255,' + pulse + ')');
+      grd.addColorStop(1, 'rgba(120,220,255,0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.moveTo(e.x - 10, e.y + 16);
+      ctx.lineTo(e.x + 10, e.y + 16);
+      ctx.lineTo(e.x + 36, H);
+      ctx.lineTo(e.x - 36, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // During capture Granny renders behind the aliens, shrinking into the
+    // emitter instead of disappearing while still below it.
+    if (state.capturePull > 0 && state.player) {
+      const scale = 1 - state.capturePull * 0.72;
+      const alpha = 1 - state.capturePull * 0.72;
+      drawImg(
+        imgs.granny,
+        state.player.x,
+        state.player.y,
+        48 * scale,
+        56 * scale,
+        state.capturePull * 0.35,
+        alpha
+      );
+    }
+
+    if (state.boss) {
+      const boss = state.boss;
+      const positions = bossHitPositions(boss);
+
+      if (boss.type === 'matron' && boss.beamActive) {
+        for (const beamX of boss.beams) {
+          const pulse = 0.2 + (Math.sin(performance.now() / 70 + beamX) + 1) * 0.08;
+          const beamGrad = ctx.createLinearGradient(beamX, boss.y + 35, beamX, H);
+          beamGrad.addColorStop(0, `rgba(105,235,255,${pulse + 0.18})`);
+          beamGrad.addColorStop(1, 'rgba(116,88,255,0.04)');
+          ctx.fillStyle = beamGrad;
+          ctx.beginPath();
+          ctx.moveTo(beamX - 10, boss.y + 30);
+          ctx.lineTo(beamX + 10, boss.y + 30);
+          ctx.lineTo(beamX + 32, H);
+          ctx.lineTo(beamX - 32, H);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      ctx.save();
+      if (boss.type === 'slime') {
+        ctx.shadowColor = '#62ff35';
+        ctx.shadowBlur = 20 + boss.phase * 5;
+      } else if (boss.type === 'matron') {
+        ctx.shadowColor = boss.reactorOpen ? '#ff8a3d' : '#885cff';
+        ctx.shadowBlur = boss.reactorOpen ? 24 : 18;
+      } else if (boss.phase === 3) {
+        ctx.shadowColor = '#ff203f';
+        ctx.shadowBlur = 28 + Math.sin(performance.now() / 70) * 8;
+      } else {
+        ctx.shadowColor = '#ff8a3d';
+        ctx.shadowBlur = 14;
+      }
+      for (const pos of positions) {
+        if (boss.type === 'slime') {
+          const split = boss.phase >= 2;
+          drawImg(
+            imgs.slimeBoss,
+            pos.x,
+            pos.y,
+            split ? 78 : 130,
+            split ? 72 : 116,
+            Math.sin(boss.t * 2 + pos.x) * 0.045
+          );
+        } else if (boss.type === 'matron') {
+          drawImg(imgs.matronBoss, pos.x, pos.y, 174, 112, Math.sin(boss.t * 1.7) * 0.025);
+        } else {
+          drawImg(imgs.boss, pos.x, pos.y, 158, 82, Math.sin(boss.t * 2) * 0.035);
+        }
+      }
+      if (boss.type === 'matron') {
+        ctx.strokeStyle = boss.reactorOpen ? '#ffb13b' : '#77eaff';
+        ctx.lineWidth = boss.reactorOpen ? 4 : 2;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(boss.x, boss.y + 17, boss.reactorOpen ? 15 : 73, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (boss.hitFlash > 0) {
+        ctx.globalAlpha = Math.min(0.7, boss.hitFlash * 8);
+        ctx.fillStyle = '#fff4e8';
+        for (const pos of positions) {
+          ctx.beginPath();
+          ctx.ellipse(pos.x, pos.y, boss.type === 'slime' && boss.phase >= 2 ? 36 : 74, boss.type === 'slime' ? 42 : 35, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      const ratio = boss.hp / boss.maxHp;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      ctx.fillRect(29, 42, W - 58, 18);
+      const hpGrad = ctx.createLinearGradient(30, 0, W - 30, 0);
+      hpGrad.addColorStop(0, boss.type === 'slime' ? '#47cb28' : boss.type === 'matron' ? '#6431bf' : '#ff8a3d');
+      hpGrad.addColorStop(1, boss.type === 'slime' ? '#b7ff61' : boss.type === 'matron' ? '#7beaff' : boss.phase === 3 ? '#ff203f' : '#ffc24a');
+      ctx.fillStyle = hpGrad;
+      ctx.fillRect(32, 45, (W - 64) * ratio, 12);
+      ctx.strokeStyle = '#fff4e8';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(29, 42, W - 58, 18);
+      ctx.fillStyle = '#fff4e8';
+      ctx.font = '900 11px sans-serif';
+      ctx.textAlign = 'center';
+      const bossName = boss.type === 'slime' ? 'SLIME QUEEN' : boss.type === 'matron' ? 'MOTHERSHIP MATRON' : 'GRAND-DADDY';
+      ctx.fillText(`${bossName} · PHASE ${boss.phase}`, W / 2, 38);
+      ctx.restore();
+    }
+
+    // enemies
+    for (const e of state.enemies) {
+      const src = e.canTractor && e.rank >= 4
+        ? (imgs.mother || imgs.monsters[4])
+        : imgs.monsters[e.rank % imgs.monsters.length];
+      const size = e.canTractor ? 40 : 30;
+      drawImg(src, e.x, e.y, size, size, e.angle || 0);
+      if (e.slimed > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = '#70ef38';
+        ctx.shadowColor = '#70ef38';
+        ctx.shadowBlur = 9;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y + 5, size * 0.48, 0, Math.PI * 2);
+        ctx.arc(e.x - size * 0.32, e.y + size * 0.18, size * 0.22, 0, Math.PI * 2);
+        ctx.arc(e.x + size * 0.32, e.y + size * 0.12, size * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (e.carrying) {
+        // Gold parcel marker remains visible while its alien dives.
+        ctx.save();
+        ctx.translate(e.x, e.y + size * 0.43);
+        ctx.rotate(e.angle || 0);
+        const rarity = PICKUP_DEFS[e.carrying] && PICKUP_DEFS[e.carrying].rarity;
+        ctx.fillStyle = rarity === 'mega' ? '#fff4e8' : rarity === 'rare' ? '#ae64ff' : '#ffc24a';
+        ctx.fillRect(-7, -5, 14, 10);
+        ctx.fillStyle = rarity === 'mega' ? '#ff203f' : '#ff5a3d';
+        ctx.fillRect(-1.5, -4, 3, 9);
+        ctx.fillRect(-6, -1.5, 12, 3);
+        ctx.strokeStyle = '#fff4e8';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-6, -4, 12, 9);
+        ctx.restore();
+      }
+      if (e.hp < e.maxHp) {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(e.x - 12, e.y - 22, 24, 3);
+        ctx.fillStyle = '#4ade80';
+        ctx.fillRect(e.x - 12, e.y - 22, 24 * (e.hp / e.maxHp), 3);
+      }
+    }
+
+    // bullets
+    for (const b of state.bullets) {
+      if (b.cluster && imgs.pickups && imgs.pickups.cluster) {
+        drawImg(imgs.pickups.cluster, b.x, b.y, 18, 18);
+      } else if (imgs.cupcake) {
+        drawImg(imgs.cupcake, b.x, b.y, 14, 14);
+      } else {
+        ctx.fillStyle = '#ffc24a';
+        ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    for (const b of state.enemyBullets) {
+      ctx.save();
+      ctx.fillStyle = b.slimeShot ? '#78ff3d' : b.matronShot ? '#bc72ff' : '#ff5a7a';
+      if (b.slimeShot) {
+        ctx.shadowColor = '#78ff3d';
+        ctx.shadowBlur = 10;
+      } else if (b.matronShot) {
+        ctx.shadowColor = '#885cff';
+        ctx.shadowBlur = 9;
+      }
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.slimeShot ? 7 : b.matronShot ? 5 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Dropped upgrades
+    for (const drop of state.pickups) {
+      const pulse = 1 + Math.sin(performance.now() / 120 + drop.x) * 0.08;
+      ctx.save();
+      ctx.shadowColor = '#ffc24a';
+      ctx.shadowBlur = 12;
+      drawImg(
+        imgs.pickups && imgs.pickups[drop.type],
+        drop.x, drop.y, 30 * pulse, 30 * pulse,
+        Math.sin(drop.spin) * 0.12
+      );
+      ctx.restore();
+    }
+
+    // particles
+    for (const q of state.particles) {
+      ctx.globalAlpha = Math.max(0, q.life * 2);
+      ctx.fillStyle = q.c;
+      ctx.fillRect(q.x, q.y, 3, 3);
+      ctx.globalAlpha = 1;
+    }
+
+    // player
+    if (state.player && state.lives > 0 && state.capturePull <= 0) {
+      const alpha = state.invuln > 0 ? (Math.sin(performance.now() / 50) > 0 ? 0.35 : 0.9) : 1;
+      if (state.turretMode) {
+        drawTurretRig(state.player.x, state.player.y);
+      } else {
+        if (state.armor > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(80,210,255,0.9)';
+          ctx.lineWidth = 2.5;
+          ctx.shadowColor = '#3acbff';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(state.player.x, state.player.y, 30 + Math.sin(performance.now() / 120) * 2, 0, Math.PI * 2);
+          ctx.stroke();
+          if (state.armor <= 2) {
+            ctx.beginPath();
+            ctx.moveTo(state.player.x - 12, state.player.y - 25);
+            ctx.lineTo(state.player.x - 3, state.player.y - 8);
+            ctx.lineTo(state.player.x - 9, state.player.y + 5);
+            ctx.stroke();
+          }
+          if (state.armor <= 1) {
+            ctx.beginPath();
+            ctx.moveTo(state.player.x + 18, state.player.y - 19);
+            ctx.lineTo(state.player.x + 6, state.player.y - 2);
+            ctx.lineTo(state.player.x + 15, state.player.y + 13);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        if (state.dual) {
+          drawImg(imgs.granny, state.player.x - 16, state.player.y, 40, 48, 0, alpha);
+          drawImg(imgs.granny, state.player.x + 16, state.player.y, 40, 48, 0, alpha);
+        } else {
+          drawImg(imgs.granny, state.player.x, state.player.y, 48, 56, 0, alpha);
+        }
+      }
+    }
+
+    if (state.turretMode) {
+      ctx.save();
+      ctx.fillStyle = '#ffc24a';
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`HORDE MODE ${Math.ceil(state.hordeTimer)}s`, W / 2, 48);
+      ctx.fillStyle = '#4bd8ff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(`TURRET ARMOR ${state.turretArmor} · KILLS ${state.hordeKills}`, W / 2, 64);
+      ctx.restore();
+    }
+
+    // Thermonuclear warning, descent and whiteout
+    if (state.nuke) {
+      if (!state.nuke.detonated) {
+        const u = Math.min(1, state.nuke.t / 1.15);
+        const flash = 0.08 + (Math.sin(state.nuke.t * 25) > 0 ? 0.12 : 0);
+        ctx.fillStyle = `rgba(255,20,35,${flash})`;
+        ctx.fillRect(0, 0, W, H);
+        drawImg(
+          imgs.pickups && imgs.pickups.mega,
+          W / 2,
+          -45 + (H * 0.42 + 45) * u,
+          72 + u * 34,
+          72 + u * 34,
+          state.nuke.t * 1.8
+        );
+        ctx.fillStyle = '#fff4e8';
+        ctx.font = '900 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚠ THERMONUCLEAR CUPCAKE ⚠', W / 2, 55);
+      } else {
+        const whiteout = Math.max(0, 1 - (state.nuke.t - 1.15) / 0.75);
+        ctx.fillStyle = `rgba(255,250,225,${whiteout})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    // message
+    if (state.message && state.messageT > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, state.messageT * 2);
+      ctx.fillStyle = '#ffc24a';
+      ctx.textAlign = 'center';
+      let messageSize = 22;
+      ctx.font = `bold ${messageSize}px sans-serif`;
+      while (ctx.measureText(state.message).width > W - 24 && messageSize > 11) {
+        messageSize -= 1;
+        ctx.font = `bold ${messageSize}px sans-serif`;
+      }
+      ctx.fillText(state.message, W / 2, H * 0.45);
+      ctx.restore();
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  function startGame() {
+    state.running = true;
+    state.over = false;
+    state.score = 0;
+    state.lives = 3;
+    state.wave = 1;
+    state.dual = false;
+    state.captured = false;
+    state.weaponLevel = 1;
+    state.armor = 0;
+    state.rapidTimer = 0;
+    state.clusterTimer = 0;
+    state.special = null;
+    state.nuke = null;
+    state.blastRings = [];
+    state.shake = 0;
+    state.enemyFireLock = 0;
+    state.capturePull = 0;
+    state.buildStage = 0;
+    state.buildSequence = null;
+    state.turretMode = false;
+    state.turretArmor = 0;
+    state.hordeTimer = 0;
+    state.hordeIntro = 0;
+    state.hordeSpawnTimer = 0;
+    state.hordeKills = 0;
+    state.boss = null;
+    state.bossTransition = 0;
+    state.bossesDefeated = 0;
+    state.slimePuddles = [];
+    state.reverseBeam = null;
+    canvas.style.transform = '';
+    state.bullets = [];
+    state.enemyBullets = [];
+    state.pickups = [];
+    state.particles = [];
+    hudScore.textContent = '0';
+    hudWave.textContent = '1';
+    hudLives.textContent = '3';
+    updatePowerHud();
+    updateSpecialUI();
+    overlay.classList.add('hidden');
+    starfield();
+    resetPlayer();
+    spawnWave();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  btnStart.addEventListener('click', startGame);
+
+  Promise.all([
+    loadImg(ASSETS.granny).then(im => { imgs.granny = im; }),
+    loadImg(ASSETS.turret).then(im => { imgs.turret = im; }),
+    loadImg(ASSETS.boss).then(im => { imgs.boss = im; }),
+    loadImg(ASSETS.slimeBoss).then(im => { imgs.slimeBoss = im; }),
+    loadImg(ASSETS.matronBoss).then(im => { imgs.matronBoss = im; }),
+    loadImg(ASSETS.mother).then(im => { imgs.mother = im; }),
+    loadImg(ASSETS.cupcake).then(im => { imgs.cupcake = im; }),
+    ...Object.entries(ASSETS.pickups).map(([type, src]) =>
+      loadImg(src).then(im => {
+        if (!imgs.pickups) imgs.pickups = {};
+        imgs.pickups[type] = im;
+      })
+    ),
+    ...ASSETS.monsters.map((src, i) => loadImg(src).then(im => {
+      if (!imgs.monsters) imgs.monsters = [];
+      imgs.monsters[i] = im;
+    }))
+  ]).then(() => {
+    starfield();
+    // idle draw
+    requestAnimationFrame(frame);
+  });
+})();
+</script>
+</body>
+</html>
