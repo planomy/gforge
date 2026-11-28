@@ -99,11 +99,13 @@ const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const ASSET = {
   bgFar: 'assets/doompickle/bg-far.jpg',
+  bgMid: 'assets/doompickle/bg-mid.png',
   grannyR: 'assets/doompickle/granny-right.png',
   grannyL: 'assets/doompickle/granny-left.png',
   walker: 'assets/doompickle/enemy-walker.png',
   flyer: 'assets/doompickle/enemy-flyer.png',
   turret: 'assets/doompickle/enemy-turret.png',
+  boss: 'assets/doompickle/enemy-boss.png',
   boom: 'assets/doompickle/explosion.png',
   shot: 'assets/doompickle/projectile.png',
   hp: 'assets/doompickle/pickup-health.png',
@@ -112,6 +114,11 @@ const ASSET = {
   crystals: 'assets/doompickle/deco-crystals.png',
   mushrooms: 'assets/doompickle/deco-mushrooms.png',
   station: 'assets/doompickle/deco-station.png',
+  cluster: 'assets/doompickle/deco-cluster.png',
+  platforms: 'assets/doompickle/platforms.png',
+  door: 'assets/doompickle/door-exit.png',
+  ladder: 'assets/doompickle/ladder.png',
+  powerCell: 'assets/doompickle/prop-powercell.png',
 };
 const images = {};
 function loadImage(src){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
@@ -337,6 +344,15 @@ function resize(){
 addEventListener('resize',resize);
 
 function drawPlatform(e,x,y){
+  if(images.platforms && e.style!=='pillar'){
+    const tile=images.platforms;
+    const th=Math.max(24,e.h);
+    for(let ox=0; ox<e.w; ox+=128){
+      const tw=Math.min(128, e.w-ox);
+      ctx.drawImage(tile, 0, 0, Math.min(256,tile.width), tile.height, x+ox, y, tw, th);
+    }
+    return;
+  }
   const g=ctx.createLinearGradient(x,y,x,y+e.h);
   if(e.style==='pillar'){g.addColorStop(0,'#5a6578');g.addColorStop(1,'#2a3344');}
   else{g.addColorStop(0,'#9aa8bc');g.addColorStop(.45,'#6d7d93');g.addColorStop(1,'#3e4a5c');}
@@ -344,10 +360,9 @@ function drawPlatform(e,x,y){
   ctx.fillStyle='#2fe7ffcc'; ctx.fillRect(x,y,e.w,4);
   ctx.fillStyle='#ff4ec855'; ctx.fillRect(x,y+e.h-5,e.w,5);
   ctx.strokeStyle='#d7e7ff88'; ctx.strokeRect(x+.5,y+.5,e.w-1,e.h-1);
-  for(let i=12;i<e.w;i+=28){ctx.fillStyle='#1b2433';ctx.beginPath();ctx.arc(x+i,y+e.h*.45,2.2,0,7);ctx.fill();}
 }
 function drawDeco(e){
-  const art=e.art==='mushrooms'?images.mushrooms:e.art==='station'?images.station:images.crystals;
+  const art=e.art==='mushrooms'?images.mushrooms:e.art==='station'?images.station:e.art==='cluster'?images.cluster:images.crystals;
   if(art) ctx.drawImage(art,e.x,e.y,e.w,e.h);
   else {ctx.fillStyle='#7d5cff88';ctx.fillRect(e.x,e.y,e.w,e.h);}
 }
@@ -362,11 +377,19 @@ function drawWorld(dt){
 
   // parallax far
   if(images.bgFar){
-    const px=-cam.x*0.15, py=-cam.y*0.05;
-    const bw=viewW*1.35, bh=viewH*0.85;
-    ctx.globalAlpha=.9;
-    ctx.drawImage(images.bgFar, px%(bw) , py*0.2 + viewH*0.05, bw, bh);
-    ctx.drawImage(images.bgFar, px%(bw)+bw-1, py*0.2 + viewH*0.05, bw, bh);
+    const px=-cam.x*0.12, py=-cam.y*0.04;
+    const bw=viewW*1.25, bh=viewH*0.78;
+    ctx.globalAlpha=.95;
+    ctx.drawImage(images.bgFar, (px%bw+bw)%bw - bw*0.15, viewH*0.08 + py, bw, bh);
+    ctx.drawImage(images.bgFar, (px%bw+bw)%bw - bw*0.15 + bw-2, viewH*0.08 + py, bw, bh);
+    ctx.globalAlpha=1;
+  }
+  if(images.bgMid){
+    const px=-cam.x*0.28;
+    const bw=viewW*1.1, bh=viewH*0.42;
+    ctx.globalAlpha=.75;
+    ctx.drawImage(images.bgMid, (px%bw+bw)%bw - 40, viewH*0.38, bw, bh);
+    ctx.drawImage(images.bgMid, (px%bw+bw)%bw - 40 + bw-2, viewH*0.38, bw, bh);
     ctx.globalAlpha=1;
   }
 
@@ -438,16 +461,21 @@ function drawEntity(e){
     }
     if(e.type==='movingPlatform'){ctx.fillStyle='#5dff9a';ctx.fillRect(r.x+8,r.y+8,e.w-16,6);}
   } else if(e.type==='ladder'){
-    ctx.fillStyle='#6b4a2b'; ctx.fillRect(e.x+e.w*.35,e.y,e.w*.3,e.h);
-    ctx.fillStyle='#c28a4a';
-    for(let y=e.y+10;y<e.y+e.h;y+=28) ctx.fillRect(e.x+4,y,e.w-8,8);
+    if(images.ladder) ctx.drawImage(images.ladder, e.x, e.y, e.w, e.h);
+    else {
+      ctx.fillStyle='#6b4a2b'; ctx.fillRect(e.x+e.w*.35,e.y,e.w*.3,e.h);
+      ctx.fillStyle='#c28a4a';
+      for(let y=e.y+10;y<e.y+e.h;y+=28) ctx.fillRect(e.x+4,y,e.w-8,8);
+    }
   } else if(e.type==='door'){
     if(mode==='play' && !e.locked) return;
-    const g=ctx.createLinearGradient(e.x,e.y,e.x+e.w,e.y);
-    g.addColorStop(0,e.locked?'#6a2038':'#1e6a4a'); g.addColorStop(1,e.locked?'#3a1020':'#0f3a28');
-    ctx.fillStyle=g; ctx.fillRect(e.x,e.y,e.w,e.h);
-    ctx.strokeStyle='#ffe45a'; ctx.strokeRect(e.x,e.y,e.w,e.h);
-    ctx.fillStyle='#fff'; ctx.font='800 12px system-ui'; ctx.fillText(e.label||'DOOR', e.x+6, e.y+24);
+    if(images.door) ctx.drawImage(images.door, e.x, e.y, e.w, e.h);
+    else {
+      const g=ctx.createLinearGradient(e.x,e.y,e.x+e.w,e.y);
+      g.addColorStop(0,e.locked?'#6a2038':'#1e6a4a'); g.addColorStop(1,e.locked?'#3a1020':'#0f3a28');
+      ctx.fillStyle=g; ctx.fillRect(e.x,e.y,e.w,e.h);
+    }
+    ctx.fillStyle='#ffe45a'; ctx.font='800 12px system-ui'; ctx.fillText(e.label||'DOOR', e.x+6, e.y+20);
   } else if(e.type==='switch'){
     ctx.fillStyle=e._on?'#5dff9a':'#889'; ctx.fillRect(e.x+8,e.y+20,e.w-16,e.h-20);
     ctx.fillStyle=e._on?'#ffe45a':'#ff4ec8'; ctx.beginPath(); ctx.arc(e.x+e.w/2,e.y+16,12,0,7); ctx.fill();
@@ -459,9 +487,11 @@ function drawEntity(e){
     ctx.beginPath();ctx.arc(e.x+e.w/2,e.y+14,12,0,7);ctx.fill();
   } else if(e.type==='powerCell'){
     if(e._got&&mode==='play')return;
-    ctx.fillStyle='#2fe7ff'; ctx.fillRect(e.x,e.y,e.w,e.h);
-    ctx.strokeStyle='#fff'; ctx.strokeRect(e.x,e.y,e.w,e.h);
-    ctx.fillStyle='#031018'; ctx.font='900 11px system-ui'; ctx.fillText('CELL',e.x+6,e.y+28);
+    if(images.powerCell) ctx.drawImage(images.powerCell, e.x-8, e.y-20, e.w+16, e.h+28);
+    else {
+      ctx.fillStyle='#2fe7ff'; ctx.fillRect(e.x,e.y,e.w,e.h);
+      ctx.fillStyle='#031018'; ctx.font='900 11px system-ui'; ctx.fillText('CELL',e.x+6,e.y+28);
+    }
   } else if(e.type==='crate'){
     ctx.fillStyle='#8a5a2b'; ctx.fillRect(e.x,e.y,e.w,e.h);
     ctx.strokeStyle='#ffd59a'; ctx.strokeRect(e.x,e.y,e.w,e.h);
@@ -856,7 +886,7 @@ document.querySelector('#fileIn').onchange=async ev=>{
 async function boot(){
   await loadAssets();
   let data=null;
-  const res=await fetch('assets/doompickle/levels/factory-01.json?v=2');
+  const res=await fetch('assets/doompickle/levels/factory-01.json?v=3');
   data=await res.json();
   try{
     const saved=localStorage.getItem('grannyBoomDoompickleLevel');
