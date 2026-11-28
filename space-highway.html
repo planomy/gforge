@@ -22,10 +22,12 @@
   .label{margin:0 0 4px;color:#ffe454;font:1000 11px Impact,sans-serif;letter-spacing:.17em}
   .loadout{width:min(260px,31vw);padding:8px 11px;border:2px solid #71eeff;border-radius:8px;background:#081226cc;box-shadow:4px 4px 0 #25113c;text-align:right}
   .weapon{color:#fff;font:1000 clamp(11px,1.4vw,17px) Impact,sans-serif;letter-spacing:.07em}.weapon b{color:#ffdc4a}.health{display:flex;justify-content:flex-end;gap:3px;margin-top:6px}.health i{display:block;width:13%;max-width:24px;height:8px;border:1px solid #fff;background:#4ef58b}.inventory{margin-top:5px;color:#c8e8ff;font:900 9px system-ui;letter-spacing:.12em}
-  .announcement{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);opacity:0;color:#ffe34d;font:italic 1000 clamp(42px,8vw,100px)/.86 Impact,sans-serif;text-align:center;-webkit-text-stroke:3px #8b164f;filter:drop-shadow(0 7px 0 #191234);transition:opacity .18s,transform .25s;white-space:nowrap}.announcement.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .announcement{position:absolute;left:50%;top:30%;width:94vw;transform:translate(-50%,-50%) scale(.6);opacity:0;color:#ffe34d;font:italic 1000 clamp(38px,7vw,74px)/.88 Impact,sans-serif;text-align:center;-webkit-text-stroke:3px #8b164f;filter:drop-shadow(0 7px 0 #191234);transition:opacity .18s,transform .25s}.announcement.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .float-score{position:absolute;z-index:3;transform:translate(-50%,-50%);color:#fff15a;font:italic 1000 clamp(18px,2.4vw,32px) Impact,sans-serif;-webkit-text-stroke:2px #70134b;animation:float-score .8s ease-out forwards}@keyframes float-score{to{transform:translate(-50%,-180%);opacity:0}}
+  .boss-hud{position:absolute;left:50%;top:19%;width:min(520px,64vw);transform:translateX(-50%);text-align:center;opacity:0;transition:.25s}.boss-hud.show{opacity:1}.boss-hud b{color:#fff15a;font:italic 1000 clamp(15px,2vw,24px) Impact,sans-serif;letter-spacing:.1em;-webkit-text-stroke:1px #681545}.boss-meter{height:13px;border:3px solid #fff;border-radius:20px;background:#27132c;overflow:hidden;box-shadow:4px 4px 0 #33103a}.boss-meter div{height:100%;width:100%;background:linear-gradient(90deg,#ff42bf,#ffef52)}
   .help{position:absolute;left:18px;bottom:114px;color:#d6e8ff;font-size:10px;font-weight:800;line-height:1.45}.help b{color:#fff}
   .quality{position:absolute;right:18px;bottom:112px;display:flex;align-items:center;gap:8px;color:#b9c9dd;font-size:9px;font-weight:800;letter-spacing:.07em;pointer-events:auto}
-  .quality select{border:1px solid #5aeaff66;border-radius:99px;padding:5px 8px;color:#dffcff;background:#08101dcc;font:800 10px system-ui;cursor:pointer}
+  .quality select,.quality button{border:1px solid #5aeaff66;border-radius:99px;padding:5px 8px;color:#dffcff;background:#08101dcc;font:800 10px system-ui;cursor:pointer}
   .start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 46%,#142b5a88,#02030ae8 58%)}
   .start.hidden{display:none}.start small{color:#51edff;font-weight:1000;letter-spacing:.22em}.start h1{margin:8px 0;color:#fff;font:italic 900 clamp(50px,10vw,118px)/.78 Impact,sans-serif;text-shadow:0 0 30px #26dcff88}.start h1 span{display:block;color:#ff45d1}
   .start p{max-width:620px;margin:9px;color:#c9d4e4;font-weight:650;line-height:1.5}.start button{margin-top:17px;border:1px solid #9df7ff;border-radius:99px;padding:14px 30px;color:#04111a;background:linear-gradient(#fff,#51edff);box-shadow:0 0 32px #34ddff88;font-size:16px;font-weight:1000;cursor:pointer}
@@ -46,12 +48,14 @@
     <div class="arcade-panel right"><span class="arcade-label">STAGE 01</span><strong class="stage-name">ORBIT RUN</strong><span class="subread" id="distance">0.0 KM TO CHECKPOINT</span><div class="progress"><div id="stageProgress"></div></div></div>
   </div>
   <div class="announcement" id="announcement">TURBO!</div>
+  <div id="floatScores"></div>
+  <div class="boss-hud" id="bossHud"><b>ORBITAL OVERLORD</b><div class="boss-meter"><div id="bossHealth"></div></div></div>
   <div class="hud-bottom">
     <div class="speed-box"><div class="label">SPEED</div><div class="speed-value"><span id="speed">0860</span> <small>KM/H</small></div><div class="label">TURBO</div><div class="meter"><div id="thrust"></div></div></div>
     <div class="loadout"><div class="weapon"><span id="weaponName">TWIN PEA-SHOOTERS</span> <b>LV <span id="weaponLevel">1</span></b></div><div class="health" id="health"><i></i><i></i><i></i><i></i><i></i></div><div class="inventory" id="inventory">SHIELD 100% • SMART BOMB ×1</div></div>
   </div>
-  <div class="help"><b>A / D</b> or <b>← / →</b> STEER<br><b>W / ↑</b> OVERDRIVE</div>
-  <div class="quality"><span id="perf">WEBGL • LOADING ASSETS</span><select id="quality" aria-label="Graphics quality"><option value="low">LOW</option><option value="medium" selected>MEDIUM</option><option value="high">HIGH</option></select></div>
+  <div class="help"><b>A / D</b> or <b>← / →</b> STEER<br><b>SPACE</b> FIRE • <b>W / ↑</b> TURBO</div>
+  <div class="quality"><span id="perf">WEBGL • LOADING ASSETS</span><button id="mute" aria-label="Mute audio">SOUND ON</button><select id="quality" aria-label="Graphics quality"><option value="low">LOW</option><option value="medium" selected>MEDIUM</option><option value="high">HIGH</option></select></div>
 </div>
 <section class="start" id="start">
   <small>GRANNY BOOM ARCADE REWARD</small>
@@ -135,6 +139,7 @@ const sceneryTextures=currentStage.scenery.map(spriteTexture);
 const enemyTextures=[spriteTexture('assets/orbit/sprites/enemy-racer.png'),spriteTexture('monsters/monster2.png'),spriteTexture('assets/orbit/sprites/enemy-drone.png')];
 const pickupTextures=[spriteTexture('assets/orbit/sprites/pickup-turbo.png'),spriteTexture('assets/orbit/sprites/pickup-weapon.png'),spriteTexture('assets/orbit/sprites/pickup-shield.png')];
 const explosionTexture=spriteTexture('assets/orbit/sprites/cartoon-explosion.png');
+const bossTexture=spriteTexture('monsters/mothership.png');
 
 const skyMaterial=new THREE.ShaderMaterial({
   uniforms:{skyMap:{value:nebulaTexture}},
@@ -367,12 +372,17 @@ function fireWeapon(){
   if(fireCooldown>0)return;
   const spreads=weaponLevel>=3?[-1.4,0,1.4]:[-.65,.65];
   spreads.forEach(offset=>{const shot=projectilePool.find(item=>!item.visible);if(!shot)return;shot.visible=true;shot.userData={s:playerS+5,lane:lateral+offset,life:1.8,power:weaponLevel>=4?2:1}});
-  fireCooldown=Math.max(.07,.17-weaponLevel*.018);
+  fireCooldown=Math.max(.07,.17-weaponLevel*.018);arcadeSound(760,.045,'square',.025,220);
 }
 
 const explosionMaterial=new THREE.SpriteMaterial({map:explosionTexture,transparent:true,alphaTest:.025,depthWrite:false,toneMapped:false});
 const explosionPool=[];for(let i=0;i<14;i++){const blast=new THREE.Sprite(explosionMaterial);blast.visible=false;scene.add(blast);explosionPool.push(blast)}
 function explodeAt(position,size=7){const blast=explosionPool.find(item=>!item.visible);if(!blast)return;blast.visible=true;blast.position.copy(position);blast.scale.set(.5,.5,1);blast.userData={life:.58,size}}
+const bossMaterial=new THREE.SpriteMaterial({map:bossTexture,transparent:true,depthWrite:false,toneMapped:false});
+const bossSprite=new THREE.Sprite(bossMaterial);bossSprite.visible=false;bossSprite.center.set(.5,.32);scene.add(bossSprite);
+const bossState={introduced:false,active:false,s:0,lane:0,hp:70,maxHp:70,phase:0};
+function startBoss(){bossState.introduced=bossState.active=true;bossState.s=playerS+380;bossState.hp=bossState.maxHp;bossSprite.visible=true;document.querySelector('#bossHud').classList.add('show');announce('BOSS APPROACHING!',2);arcadeSound(110,.8,'sawtooth',.16,-70)}
+function defeatBoss(){bossState.active=false;bossSprite.visible=false;document.querySelector('#bossHud').classList.remove('show');score+=10000;timeLimit+=20;turboCharge=100;explodeAt(bossSprite.position,18);announce('OVERLORD OBLITERATED! +10000',2.2);arcadeSound(140,.9,'sawtooth',.18,720)}
 
 const pickupMaterials=pickupTextures.map(texture=>new THREE.SpriteMaterial({map:texture,transparent:true,alphaTest:.035,depthWrite:false,toneMapped:false}));
 const pickupPool=[];for(let i=0;i<9;i++){const pickup=new THREE.Sprite(pickupMaterials[i%3].clone());pickup.visible=false;scene.add(pickup);pickupPool.push(pickup)}
@@ -382,7 +392,7 @@ function spawnPickup(){
   const type=Math.floor(Math.random()*3);pickup.material.map=pickupTextures[type];pickup.material.needsUpdate=true;pickup.visible=true;pickup.scale.set(3.8,3.8,1);pickup.userData={type,s:playerS+420+Math.random()*250,lane:(Math.random()-.5)*ROAD_WIDTH*.65,phase:Math.random()*7};
 }
 function collectPickup(pickup){
-  const type=pickup.userData.type;pickup.visible=false;
+  const type=pickup.userData.type;pickup.visible=false;arcadeSound(520,.28,'sine',.1,520);
   if(type===0){turboCharge=Math.min(100,turboCharge+45);announce('TURBO READY!')}
   else if(type===1){weaponLevel=Math.min(6,weaponLevel+1);announce('WEAPON UPGRADE!');document.querySelector('#weaponLevel').textContent=weaponLevel}
   else{shield=Math.min(100,shield+50);health=Math.min(5,health+1);announce('BUBBLE SHIELD!')}
@@ -390,8 +400,28 @@ function collectPickup(pickup){
 
 const CHECKPOINT_LENGTH=5000,keys=new Set();
 let running=false,playerS=18,lateral=0,lateralSpeed=0,speed=72,targetSpeed=72,last=performance.now(),baseBloom=1.05,visibleChunks=34,frameCount=0,frameWindow=performance.now(),lastDrawCalls=0,runTime=0,timeRemaining=60,score=0,wasBoosting=false,announcementTimer=0;
-const savedHighScore=Number(localStorage.getItem('grannyBoomOrbitHighScore')||0);document.querySelector('#highScore').textContent=String(savedHighScore).padStart(6,'0');
+let timeLimit=60,nextCheckpointS=1450,combo=0,comboTimer=0,highScore=Number(localStorage.getItem('grannyBoomOrbitHighScore')||0);document.querySelector('#highScore').textContent=String(highScore).padStart(6,'0');
+let audioContext,masterGain,engineOscillator,engineGain,audioMuted=false,musicTick=0;
+function initAudio(){
+  if(audioContext)return;audioContext=new AudioContext();masterGain=audioContext.createGain();masterGain.gain.value=.28;masterGain.connect(audioContext.destination);
+  engineOscillator=audioContext.createOscillator();engineGain=audioContext.createGain();const filter=audioContext.createBiquadFilter();engineOscillator.type='sawtooth';filter.type='lowpass';filter.frequency.value=220;engineGain.gain.value=.035;engineOscillator.connect(filter).connect(engineGain).connect(masterGain);engineOscillator.start();
+}
+function arcadeSound(frequency=440,duration=.08,type='square',volume=.06,slide=0){
+  if(!audioContext||audioMuted)return;const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),now=audioContext.currentTime;oscillator.type=type;oscillator.frequency.setValueAtTime(frequency,now);oscillator.frequency.exponentialRampToValueAtTime(Math.max(30,frequency+slide),now+duration);gain.gain.setValueAtTime(volume,now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);oscillator.connect(gain).connect(masterGain);oscillator.start(now);oscillator.stop(now+duration);
+}
 function announce(message,duration=1.15){const element=document.querySelector('#announcement');element.textContent=message;element.classList.add('show');announcementTimer=duration}
+function floatingScore(position,value,multiplier){
+  const screen=position.clone().project(camera),element=document.createElement('span');
+  element.className='float-score';element.textContent=`+${value}${multiplier>1?` ×${multiplier}`:''}`;
+  element.style.left=`${(screen.x*.5+.5)*100}%`;element.style.top=`${(-screen.y*.5+.5)*100}%`;
+  document.querySelector('#floatScores').append(element);setTimeout(()=>element.remove(),850);
+}
+function awardEnemy(enemy,config){
+  combo=comboTimer>0?combo+1:1;comboTimer=2.2;
+  const multiplier=combo>=20?10:combo>=10?5:combo>=5?3:combo>=2?2:1,value=config.score*multiplier;
+  score+=value;floatingScore(enemy.position,value,multiplier);arcadeSound(combo>4?260:180,.12,'sawtooth',.075,-100);
+  if(combo===2)announce('DOUBLE KILL!');else if(combo===5)announce('MEGA COMBO!');else if(combo===10)announce('GRANNY RAMPAGE!');
+}
 function applyQuality(level){
   const config={low:{ratio:1,bloom:.62,exposure:1.06,asteroids:false,chunks:25,scenery:18},medium:{ratio:1.25,bloom:.82,exposure:1.12,asteroids:true,chunks:33,scenery:28},high:{ratio:1.5,bloom:1,exposure:1.17,asteroids:true,chunks:40,scenery:36}}[level];
   renderer.setPixelRatio(Math.min(devicePixelRatio,config.ratio));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
@@ -402,8 +432,9 @@ function update(dt){
   const steer=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);
   const boosting=(keys.has('ArrowUp')||keys.has('KeyW'))&&turboCharge>0;
   if(boosting)turboCharge=Math.max(0,turboCharge-dt*28);
-  runTime+=dt;timeRemaining=Math.max(0,60-runTime);if(boosting&&!wasBoosting)announce('TURBO!');wasBoosting=boosting;if(announcementTimer>0&&(announcementTimer-=dt)<=0)document.querySelector('#announcement').classList.remove('show');
+  runTime+=dt;timeRemaining=Math.max(0,timeLimit-runTime);comboTimer=Math.max(0,comboTimer-dt);if(!comboTimer)combo=0;if(boosting&&!wasBoosting)announce('TURBO!');wasBoosting=boosting;if(announcementTimer>0&&(announcementTimer-=dt)<=0)document.querySelector('#announcement').classList.remove('show');
   targetSpeed=boosting?112:78;speed+=(targetSpeed-speed)*Math.min(1,dt*1.8);
+  if(audioContext){engineOscillator.frequency.setTargetAtTime(42+speed*.55,audioContext.currentTime,.08);engineGain.gain.setTargetAtTime(boosting?.065:.035,audioContext.currentTime,.08);musicTick-=dt;if(musicTick<=0){const notes=bossState.active?[110,130.81,146.83,174.61]:[220,277.18,329.63,440];arcadeSound(notes[Math.floor(runTime*4)%notes.length],.18,'triangle',.018,8);musicTick=.25}}
   lateralSpeed+=steer*29*dt;lateralSpeed*=Math.pow(.035,dt);lateral=clamp(lateral+lateralSpeed*dt,-ROAD_WIDTH*.4,ROAD_WIDTH*.4);
   playerS+=speed*dt;
   const frame=trackFrame(playerS),shipPos=frame.center.clone().addScaledVector(frame.side,lateral).addScaledVector(frame.up,1.22);
@@ -426,18 +457,23 @@ function update(dt){
   scenerySprites.forEach((sprite,index)=>{if(sprite.userData.s<playerS-45){nextSceneryS+=58+seeded(nextSceneryS+index)*96;placeScenery(sprite,nextSceneryS,sprite.userData.sequence+36)}});
 
   fireCooldown-=dt;if(keys.has('Space'))fireWeapon();
-  enemySpawnClock-=dt;if(enemySpawnClock<=0){spawnEnemy();enemySpawnClock=.72+Math.random()*.85}
+  enemySpawnClock-=dt;if(enemySpawnClock<=0){spawnEnemy();enemySpawnClock=(bossState.active?.48:.72)+Math.random()*(bossState.active?.45:.85)}
   enemyPool.forEach(enemy=>{if(!enemy.visible)return;const data=enemy.userData,config=ENEMY_TYPES[data.type];data.age+=dt;data.s+=config.speed*dt;data.lane=clamp(data.baseLane+Math.sin(data.age*(data.type===2?2.8:1.55)+data.phase)*config.weave,-ROAD_WIDTH*.38,ROAD_WIDTH*.38);const ef=trackFrame(data.s);enemy.position.copy(ef.center).addScaledVector(ef.side,data.lane).addScaledVector(ef.up,config.height+Math.sin(data.age*4+data.phase)*.18);if(data.s<playerS-24){deactivateEnemy(enemy);return}if(Math.abs(data.s-playerS)<4&&Math.abs(data.lane-lateral)<2.3){explodeAt(enemy.position,config.size*1.35);deactivateEnemy(enemy);if(shield>0)shield=Math.max(0,shield-35);else health=Math.max(0,health-1);announce(health?'GRANNY, WATCH IT!':'SCOOTER SMASHED!',.9)}});
-  projectilePool.forEach(shot=>{if(!shot.visible)return;const data=shot.userData;data.life-=dt;data.s+=225*dt;if(data.life<=0){shot.visible=false;return}const sf=trackFrame(data.s),shotPos=sf.center.clone().addScaledVector(sf.side,data.lane).addScaledVector(sf.up,1.35);tempM.makeBasis(sf.side,sf.up,sf.tangent);tempM.setPosition(shotPos);tempM.decompose(shot.position,shot.quaternion,tempV);for(const enemy of enemyPool){if(!enemy.visible)continue;const ed=enemy.userData;if(Math.abs(ed.s-data.s)<4.4&&Math.abs(ed.lane-data.lane)<2){ed.hp-=data.power;shot.visible=false;if(ed.hp<=0){const config=ENEMY_TYPES[ed.type];score+=config.score;explodeAt(enemy.position,config.size*1.35);deactivateEnemy(enemy)}break}}});
+  if(playerS>3000&&!bossState.introduced)startBoss();
+  if(bossState.active){bossState.phase+=dt;bossState.s+=52*dt;if(bossState.s-playerS<88)bossState.s=playerS+88;bossState.lane=Math.sin(bossState.phase*.8)*ROAD_WIDTH*.25;const bf=trackFrame(bossState.s);bossSprite.position.copy(bf.center).addScaledVector(bf.side,bossState.lane).addScaledVector(bf.up,7+Math.sin(bossState.phase*2)*1.2);const bossScale=18+(1-bossState.hp/bossState.maxHp)*4;bossSprite.scale.set(bossScale,bossScale*.72,1);document.querySelector('#bossHealth').style.width=`${bossState.hp/bossState.maxHp*100}%`}
+  projectilePool.forEach(shot=>{if(!shot.visible)return;const data=shot.userData;data.life-=dt;data.s+=225*dt;if(data.life<=0){shot.visible=false;return}const sf=trackFrame(data.s),shotPos=sf.center.clone().addScaledVector(sf.side,data.lane).addScaledVector(sf.up,1.35);tempM.makeBasis(sf.side,sf.up,sf.tangent);tempM.setPosition(shotPos);tempM.decompose(shot.position,shot.quaternion,tempV);if(bossState.active&&Math.abs(bossState.s-data.s)<7&&Math.abs(bossState.lane-data.lane)<8){bossState.hp-=data.power;shot.visible=false;explodeAt(shot.position,2.4);if(bossState.hp<=0)defeatBoss();return}for(const enemy of enemyPool){if(!enemy.visible)continue;const ed=enemy.userData;if(Math.abs(ed.s-data.s)<4.4&&Math.abs(ed.lane-data.lane)<2){ed.hp-=data.power;shot.visible=false;if(ed.hp<=0){const config=ENEMY_TYPES[ed.type];awardEnemy(enemy,config);explodeAt(enemy.position,config.size*1.35);deactivateEnemy(enemy)}break}}});
   explosionPool.forEach(blast=>{if(!blast.visible)return;blast.userData.life-=dt;const progress=1-blast.userData.life/.58,scale=blast.userData.size*Math.sin(Math.min(1,progress)*Math.PI*.82);blast.scale.set(scale,scale,1);if(blast.userData.life<=0)blast.visible=false});
   pickupSpawnClock-=dt;if(pickupSpawnClock<=0){spawnPickup();pickupSpawnClock=6+Math.random()*4}
   pickupPool.forEach(pickup=>{if(!pickup.visible)return;const data=pickup.userData;if(data.s<playerS-20){pickup.visible=false;return}const pf=trackFrame(data.s);pickup.position.copy(pf.center).addScaledVector(pf.side,data.lane).addScaledVector(pf.up,1.8+Math.sin(performance.now()*.004+data.phase)*.35);pickup.material.rotation+=dt*.8;if(Math.abs(data.s-playerS)<4&&Math.abs(data.lane-lateral)<2.2)collectPickup(pickup)});
 
+  if(playerS>=nextCheckpointS){score+=2000;timeLimit+=20;turboCharge=100;announce('CHECKPOINT! +20 SEC',1.8);arcadeSound(440,.48,'square',.12,880);nextCheckpointS+=1450}
+  if(score>highScore){highScore=score;localStorage.setItem('grannyBoomOrbitHighScore',String(highScore))}
   document.querySelector('#speed').textContent=String(Math.round(speed*12)).padStart(4,'0');
-  const checkpointProgress=(playerS%CHECKPOINT_LENGTH)/CHECKPOINT_LENGTH;
+  const distanceToCheckpoint=Math.max(0,nextCheckpointS-playerS),checkpointProgress=1-distanceToCheckpoint/1450;
   document.querySelector('#time').textContent=String(Math.ceil(timeRemaining)).padStart(2,'0');
   document.querySelector('#score').textContent=String(score).padStart(6,'0');
-  document.querySelector('#distance').textContent=`${((CHECKPOINT_LENGTH-playerS%CHECKPOINT_LENGTH)/1000).toFixed(1)} KM TO CHECKPOINT`;
+  document.querySelector('#highScore').textContent=String(highScore).padStart(6,'0');
+  document.querySelector('#distance').textContent=`${(distanceToCheckpoint/290).toFixed(1)} KM TO CHECKPOINT`;
   document.querySelector('#stageProgress').style.width=`${checkpointProgress*100}%`;
   document.querySelector('#thrust').style.width=`${turboCharge}%`;
   document.querySelector('#inventory').textContent=`SHIELD ${Math.round(shield)}% • SMART BOMB ×1`;
@@ -449,7 +485,8 @@ requestAnimationFrame(animate);
 
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','KeyA','KeyD','KeyW','Space'].includes(e.code)){keys.add(e.code);e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.code));
-document.querySelector('#launch').addEventListener('click',()=>{running=true;runTime=0;timeRemaining=60;score=0;document.querySelector('#start').classList.add('hidden');last=performance.now();announce('GO!',.9)});
+document.querySelector('#launch').addEventListener('click',()=>{initAudio();running=true;runTime=0;timeLimit=60;timeRemaining=60;score=0;combo=0;nextCheckpointS=playerS+1450;document.querySelector('#start').classList.add('hidden');last=performance.now();announce('GO!',.9);arcadeSound(330,.55,'square',.12,660)});
+document.querySelector('#mute').addEventListener('click',()=>{audioMuted=!audioMuted;if(masterGain)masterGain.gain.value=audioMuted?0:.28;document.querySelector('#mute').textContent=audioMuted?'SOUND OFF':'SOUND ON'});
 document.querySelector('#quality').addEventListener('change',e=>applyQuality(e.target.value));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyQuality(document.querySelector('#quality').value)});
 const initial=trackFrame(playerS);camera.position.copy(initial.center).addScaledVector(initial.up,10.15).addScaledVector(initial.tangent,-8.5);camera.lookAt(trackPoint(playerS+39).add(initial.up.clone().multiplyScalar(3.45)));composer.render();
