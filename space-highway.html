@@ -48,16 +48,16 @@
   <div class="announcement" id="announcement">TURBO!</div>
   <div class="hud-bottom">
     <div class="speed-box"><div class="label">SPEED</div><div class="speed-value"><span id="speed">0860</span> <small>KM/H</small></div><div class="label">TURBO</div><div class="meter"><div id="thrust"></div></div></div>
-    <div class="loadout"><div class="weapon">TWIN PEA-SHOOTERS <b>LV 1</b></div><div class="health"><i></i><i></i><i></i><i></i><i></i></div><div class="inventory">SHIELD 100% • SMART BOMB ×1</div></div>
+    <div class="loadout"><div class="weapon"><span id="weaponName">TWIN PEA-SHOOTERS</span> <b>LV <span id="weaponLevel">1</span></b></div><div class="health" id="health"><i></i><i></i><i></i><i></i><i></i></div><div class="inventory" id="inventory">SHIELD 100% • SMART BOMB ×1</div></div>
   </div>
   <div class="help"><b>A / D</b> or <b>← / →</b> STEER<br><b>W / ↑</b> OVERDRIVE</div>
   <div class="quality"><span id="perf">WEBGL • LOADING ASSETS</span><select id="quality" aria-label="Graphics quality"><option value="low">LOW</option><option value="medium" selected>MEDIUM</option><option value="high">HIGH</option></select></div>
 </div>
 <section class="start" id="start">
-  <small>ISOLATED THREE.JS PROTOTYPE</small>
+  <small>GRANNY BOOM ARCADE REWARD</small>
   <h1>ORBIT<span>RUN</span></h1>
-  <p>A genuine procedural 3D highway suspended over deep space. Bank through neon corners, climb orbital structures and dive toward the planetary horizon.</p>
-  <button id="launch">LAUNCH GRANNY</button>
+  <p>Granny has strapped rockets and pea-shooters to her mobility scooter. What could possibly go wrong?</p>
+  <button id="launch">START YOUR ENGINES!</button>
 </section>
 <script type="module">
 import * as THREE from 'three';
@@ -68,8 +68,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ROAD_WIDTH=18, CHUNK_LENGTH=52, CHUNK_STEPS=10, CHUNKS=40;
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x060817);
-scene.fog=new THREE.FogExp2(0x11142e,0.00108);
+scene.background=new THREE.Color(0x79c6ef);
+scene.fog=new THREE.FogExp2(0x82c9eb,0.00072);
 
 const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,3200);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -111,6 +111,14 @@ function trackFrame(s){
 }
 
 const textureLoader=new THREE.TextureLoader();
+const STAGES=[{
+  id:'orbit-run',number:1,name:'ORBIT RUN',
+  background:'assets/orbit/bright-panorama.jpg',
+  scenery:['assets/orbit/sprites/scenery-mushrooms.png','assets/orbit/sprites/scenery-crystals.png','assets/orbit/sprites/scenery-station.png'],
+  roadColor:0xb8c9d6,edgeColor:0xff3dad,fogColor:0x7cc9ed,
+  enemySet:'orbit',music:null,difficulty:1,boss:'orbital-overlord'
+}];
+const currentStage=STAGES[0];
 function gameTexture(path,repeatX=1,repeatY=1){
   const texture=textureLoader.load(path);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(repeatX,repeatY);texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return texture;
 }
@@ -119,13 +127,19 @@ const barrierTexture=gameTexture('assets/orbit/energy-hex.jpg',2.2,1.1);
 const archTexture=gameTexture('assets/orbit/arch-metal.jpg',1,1);
 const exhaustTexture=gameTexture('assets/orbit/exhaust-sprite.jpg',1,1);
 const planetTexture=gameTexture('assets/orbit/planet-surface.jpg',1,1);
-const nebulaTexture=gameTexture('assets/orbit/nebula-panorama.jpg',1,1);
+const nebulaTexture=gameTexture(currentStage.background,1,1);
 nebulaTexture.wrapS=THREE.RepeatWrapping;nebulaTexture.wrapT=THREE.ClampToEdgeWrapping;
+function spriteTexture(path){const texture=textureLoader.load(path);texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;return texture}
+const grannyTextures={rear:spriteTexture('assets/orbit/sprites/granny-scooter-rear.png'),left:spriteTexture('assets/orbit/sprites/granny-scooter-left.png'),right:spriteTexture('assets/orbit/sprites/granny-scooter-right.png')};
+const sceneryTextures=currentStage.scenery.map(spriteTexture);
+const enemyTextures=[spriteTexture('assets/orbit/sprites/enemy-racer.png'),spriteTexture('monsters/monster2.png'),spriteTexture('assets/orbit/sprites/enemy-drone.png')];
+const pickupTextures=[spriteTexture('assets/orbit/sprites/pickup-turbo.png'),spriteTexture('assets/orbit/sprites/pickup-weapon.png'),spriteTexture('assets/orbit/sprites/pickup-shield.png')];
+const explosionTexture=spriteTexture('assets/orbit/sprites/cartoon-explosion.png');
 
 const skyMaterial=new THREE.ShaderMaterial({
   uniforms:{skyMap:{value:nebulaTexture}},
   vertexShader:`varying vec2 vUv;varying vec3 vDirection;void main(){vUv=uv;vDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-  fragmentShader:`uniform sampler2D skyMap;varying vec2 vUv;varying vec3 vDirection;void main(){vec3 texel=texture2D(skyMap,vUv).rgb;float height=normalize(vDirection).y;float horizon=mix(.16,.76,smoothstep(-.16,.5,height));float floorFade=mix(.56,1.0,smoothstep(-.42,-.02,height));gl_FragColor=vec4(texel*horizon*floorFade,1.0);
+  fragmentShader:`uniform sampler2D skyMap;varying vec2 vUv;varying vec3 vDirection;void main(){vec3 texel=texture2D(skyMap,vUv).rgb;float height=normalize(vDirection).y;float horizon=mix(.68,.96,smoothstep(-.18,.52,height));float floorFade=mix(.76,1.0,smoothstep(-.42,-.02,height));gl_FragColor=vec4(texel*horizon*floorFade,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   }`,
@@ -275,6 +289,15 @@ function buildShip(){
 }
 const carrier=new THREE.Group(),ship=buildShip();carrier.add(ship);scene.add(carrier);
 const engineLight=new THREE.PointLight(0x37e8ff,5,28);engineLight.position.set(0,1,-1);carrier.add(engineLight);
+ship.visible=false;
+const grannyMaterial=new THREE.SpriteMaterial({map:grannyTextures.rear,transparent:true,alphaTest:.025,depthWrite:false,toneMapped:false});
+const grannySprite=new THREE.Sprite(grannyMaterial);grannySprite.center.set(.5,.7);grannySprite.position.set(0,-.05,.15);grannySprite.scale.set(7.25,7.25,1);carrier.add(grannySprite);
+const exhaustSpriteMaterials=[
+  new THREE.SpriteMaterial({map:exhaustTexture,color:0x9feaff,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),
+  new THREE.SpriteMaterial({map:exhaustTexture,color:0x8b55ff,transparent:true,opacity:.48,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false})
+];
+const scooterExhaust=[];
+[-1.42,1.42].forEach((x,index)=>{const trail=new THREE.Sprite(exhaustSpriteMaterials[index%2]);trail.center.set(.5,.9);trail.position.set(x,.22,-.3);trail.scale.set(1.05,7.2,1);carrier.add(trail);scooterExhaust.push(trail)});
 
 function makeStars(){
   const count=1800,pos=new Float32Array(count*3),col=new Float32Array(count*3);
@@ -294,7 +317,7 @@ function addPlanet(x,y,z,r,color,ring=false){
   const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(r*1.045,28,18),new THREE.MeshBasicMaterial({color:0x55dfff,transparent:true,opacity:.17,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));planet.add(atmosphere);
   if(ring){const ringMat=new THREE.MeshBasicMaterial({color:0x9d6dff,transparent:true,opacity:.18,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});const rings=new THREE.Mesh(new THREE.RingGeometry(r*1.3,r*2.15,64),ringMat);rings.rotation.x=1.25;rings.rotation.z=.24;planet.add(rings)}
 }
-addPlanet(-365,72,-1450,190,0x7c9bc4,true);addPlanet(420,-105,-2380,92,0x8e78b0,false);
+addPlanet(390,135,-2050,105,0xb6b8cf,false);
 
 const asteroidGeometry=new THREE.DodecahedronGeometry(1,1);
 const asteroidMaterial=new THREE.MeshStandardMaterial({color:0x596171,roughness:.9,metalness:.12});
@@ -309,19 +332,76 @@ for(let i=0;i<38;i++){
 }
 asteroids.instanceMatrix.needsUpdate=true;scene.add(asteroids);
 
+const sceneryMaterials=sceneryTextures.map(texture=>new THREE.SpriteMaterial({map:texture,transparent:true,alphaTest:.035,depthWrite:false,toneMapped:false}));
+const scenerySprites=[];let nextSceneryS=72;
+function seeded(value){return Math.abs(Math.sin(value*12.9898)*43758.5453)%1}
+function placeScenery(sprite,s,sequence){
+  const kind=sequence%sceneryMaterials.length,frame=trackFrame(s),side=seeded(s+4)<.5?-1:1,depth=seeded(s+9),size=[15,18,24][kind]*(.82+seeded(s+2)*.55);
+  sprite.material=sceneryMaterials[kind];sprite.userData={s,sequence};sprite.center.set(.5,.04);
+  sprite.position.copy(frame.center).addScaledVector(frame.side,side*(ROAD_WIDTH*.5+10+depth*35)).addScaledVector(frame.up,.15);
+  sprite.scale.set(size,size,1);
+}
+for(let i=0;i<36;i++){const sprite=new THREE.Sprite(sceneryMaterials[i%3]);scene.add(sprite);nextSceneryS+=54+seeded(i+nextSceneryS)*92;placeScenery(sprite,nextSceneryS,i);scenerySprites.push(sprite)}
+
+const ENEMY_TYPES=[
+  {name:'ALIEN RACER',hp:1,speed:37,size:5.7,score:250,weave:2.5,height:1.55},
+  {name:'ROAD MONSTER',hp:3,speed:24,size:6.4,score:500,weave:.8,height:1.7},
+  {name:'KAMIKAZE DRONE',hp:1,speed:-24,size:4.7,score:300,weave:3.8,height:4.2}
+];
+const enemyMaterials=enemyTextures.map(texture=>new THREE.SpriteMaterial({map:texture,transparent:true,alphaTest:.035,depthWrite:false,toneMapped:false}));
+const enemyPool=[];for(let i=0;i<24;i++){const sprite=new THREE.Sprite(enemyMaterials[0]);sprite.visible=false;scene.add(sprite);enemyPool.push(sprite)}
+let enemySpawnClock=.8;
+function spawnEnemy(){
+  const enemy=enemyPool.find(item=>!item.visible);if(!enemy)return;
+  const roll=Math.random(),type=roll<.55?0:roll<.82?2:1,config=ENEMY_TYPES[type];
+  enemy.visible=true;enemy.material=enemyMaterials[type];enemy.userData={type,hp:config.hp,s:playerS+300+Math.random()*520,baseLane:(Math.random()-.5)*ROAD_WIDTH*.68,lane:0,phase:Math.random()*7,age:0,hit:0};
+  enemy.scale.set(config.size,config.size,1);
+}
+function deactivateEnemy(enemy){enemy.visible=false;enemy.userData={}}
+
+const projectileGeometry=new THREE.BoxGeometry(.14,.14,2.1);
+const projectileMaterial=new THREE.MeshBasicMaterial({color:0x5ff6ff,toneMapped:false});
+const projectilePool=[];for(let i=0;i<64;i++){const shot=new THREE.Mesh(projectileGeometry,projectileMaterial);shot.visible=false;scene.add(shot);projectilePool.push(shot)}
+let fireCooldown=0,weaponLevel=1;
+function fireWeapon(){
+  if(fireCooldown>0)return;
+  const spreads=weaponLevel>=3?[-1.4,0,1.4]:[-.65,.65];
+  spreads.forEach(offset=>{const shot=projectilePool.find(item=>!item.visible);if(!shot)return;shot.visible=true;shot.userData={s:playerS+5,lane:lateral+offset,life:1.8,power:weaponLevel>=4?2:1}});
+  fireCooldown=Math.max(.07,.17-weaponLevel*.018);
+}
+
+const explosionMaterial=new THREE.SpriteMaterial({map:explosionTexture,transparent:true,alphaTest:.025,depthWrite:false,toneMapped:false});
+const explosionPool=[];for(let i=0;i<14;i++){const blast=new THREE.Sprite(explosionMaterial);blast.visible=false;scene.add(blast);explosionPool.push(blast)}
+function explodeAt(position,size=7){const blast=explosionPool.find(item=>!item.visible);if(!blast)return;blast.visible=true;blast.position.copy(position);blast.scale.set(.5,.5,1);blast.userData={life:.58,size}}
+
+const pickupMaterials=pickupTextures.map(texture=>new THREE.SpriteMaterial({map:texture,transparent:true,alphaTest:.035,depthWrite:false,toneMapped:false}));
+const pickupPool=[];for(let i=0;i<9;i++){const pickup=new THREE.Sprite(pickupMaterials[i%3].clone());pickup.visible=false;scene.add(pickup);pickupPool.push(pickup)}
+let pickupSpawnClock=4.5,turboCharge=55,health=5,shield=0;
+function spawnPickup(){
+  const pickup=pickupPool.find(item=>!item.visible);if(!pickup)return;
+  const type=Math.floor(Math.random()*3);pickup.material.map=pickupTextures[type];pickup.material.needsUpdate=true;pickup.visible=true;pickup.scale.set(3.8,3.8,1);pickup.userData={type,s:playerS+420+Math.random()*250,lane:(Math.random()-.5)*ROAD_WIDTH*.65,phase:Math.random()*7};
+}
+function collectPickup(pickup){
+  const type=pickup.userData.type;pickup.visible=false;
+  if(type===0){turboCharge=Math.min(100,turboCharge+45);announce('TURBO READY!')}
+  else if(type===1){weaponLevel=Math.min(6,weaponLevel+1);announce('WEAPON UPGRADE!');document.querySelector('#weaponLevel').textContent=weaponLevel}
+  else{shield=Math.min(100,shield+50);health=Math.min(5,health+1);announce('BUBBLE SHIELD!')}
+}
+
 const CHECKPOINT_LENGTH=5000,keys=new Set();
 let running=false,playerS=18,lateral=0,lateralSpeed=0,speed=72,targetSpeed=72,last=performance.now(),baseBloom=1.05,visibleChunks=34,frameCount=0,frameWindow=performance.now(),lastDrawCalls=0,runTime=0,timeRemaining=60,score=0,wasBoosting=false,announcementTimer=0;
 const savedHighScore=Number(localStorage.getItem('grannyBoomOrbitHighScore')||0);document.querySelector('#highScore').textContent=String(savedHighScore).padStart(6,'0');
 function announce(message,duration=1.15){const element=document.querySelector('#announcement');element.textContent=message;element.classList.add('show');announcementTimer=duration}
 function applyQuality(level){
-  const config={low:{ratio:1,bloom:.72,exposure:1.2,asteroids:false,chunks:25},medium:{ratio:1.25,bloom:1.05,exposure:1.28,asteroids:true,chunks:33},high:{ratio:1.5,bloom:1.18,exposure:1.32,asteroids:true,chunks:40}}[level];
+  const config={low:{ratio:1,bloom:.62,exposure:1.06,asteroids:false,chunks:25,scenery:18},medium:{ratio:1.25,bloom:.82,exposure:1.12,asteroids:true,chunks:33,scenery:28},high:{ratio:1.5,bloom:1,exposure:1.17,asteroids:true,chunks:40,scenery:36}}[level];
   renderer.setPixelRatio(Math.min(devicePixelRatio,config.ratio));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);
-  baseBloom=config.bloom;bloom.strength=baseBloom;renderer.toneMappingExposure=config.exposure;asteroids.visible=config.asteroids;visibleChunks=config.chunks;
+  baseBloom=config.bloom;bloom.strength=baseBloom;renderer.toneMappingExposure=config.exposure;asteroids.visible=config.asteroids;visibleChunks=config.chunks;scenerySprites.forEach((sprite,index)=>sprite.visible=index<config.scenery);
 }
 function update(dt){
   if(!running)return;
   const steer=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);
-  const boosting=keys.has('ArrowUp')||keys.has('KeyW');
+  const boosting=(keys.has('ArrowUp')||keys.has('KeyW'))&&turboCharge>0;
+  if(boosting)turboCharge=Math.max(0,turboCharge-dt*28);
   runTime+=dt;timeRemaining=Math.max(0,60-runTime);if(boosting&&!wasBoosting)announce('TURBO!');wasBoosting=boosting;if(announcementTimer>0&&(announcementTimer-=dt)<=0)document.querySelector('#announcement').classList.remove('show');
   targetSpeed=boosting?112:78;speed+=(targetSpeed-speed)*Math.min(1,dt*1.8);
   lateralSpeed+=steer*29*dt;lateralSpeed*=Math.pow(.035,dt);lateral=clamp(lateral+lateralSpeed*dt,-ROAD_WIDTH*.4,ROAD_WIDTH*.4);
@@ -331,32 +411,48 @@ function update(dt){
   const shipBank=clamp(-steer*.48-lateralSpeed*.022-frame.bank*.42,-.62,.62);
   ship.rotation.z+=(shipBank-ship.rotation.z)*Math.min(1,dt*6.5);
   ship.userData.trails.forEach((trail,index)=>{trail.scale.y=1+(boosting?.28:.06)+Math.sin(performance.now()*.018+index)*.035});
+  const grannyMap=steer<-.15||lateralSpeed<-.9?grannyTextures.left:steer>.15||lateralSpeed>.9?grannyTextures.right:grannyTextures.rear;
+  if(grannyMaterial.map!==grannyMap){grannyMaterial.map=grannyMap;grannyMaterial.needsUpdate=true}
+  grannySprite.position.y=-.05+Math.sin(playerS*.12)*.08;grannySprite.scale.setScalar(boosting?7.65:7.25);
+  scooterExhaust.forEach((trail,index)=>{trail.scale.y=(boosting?10.5:7.2)+Math.sin(performance.now()*.02+index)*.25;trail.material.opacity=boosting?.88:index?.48:.72});
   const camFrame=trackFrame(playerS-8.5),camTarget=trackFrame(playerS+39);
-  const wantedCam=camFrame.center.clone().addScaledVector(camFrame.side,lateral*.3).addScaledVector(camFrame.up,8.15);
+  const wantedCam=camFrame.center.clone().addScaledVector(camFrame.side,lateral*.3).addScaledVector(camFrame.up,10.15);
   camera.position.lerp(wantedCam,1-Math.pow(.002,dt));const stableUp=frame.up.clone().lerp(UP,.82).normalize();camera.up.lerp(stableUp,1-Math.pow(.004,dt)).normalize();
   const look=camTarget.center.clone().addScaledVector(camTarget.side,lateral*.16).addScaledVector(camTarget.up,3.45);
   camera.lookAt(look);camera.fov+=( (boosting?80:71)-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
   sky.position.copy(camera.position);
   while(chunks[0].index<Math.floor(playerS/CHUNK_LENGTH)-3){const old=chunks.shift();old.rebuild(chunks[chunks.length-1].index+1);chunks.push(old)}
   chunks.forEach((chunk,index)=>chunk.group.visible=index<visibleChunks);
+  scenerySprites.forEach((sprite,index)=>{if(sprite.userData.s<playerS-45){nextSceneryS+=58+seeded(nextSceneryS+index)*96;placeScenery(sprite,nextSceneryS,sprite.userData.sequence+36)}});
+
+  fireCooldown-=dt;if(keys.has('Space'))fireWeapon();
+  enemySpawnClock-=dt;if(enemySpawnClock<=0){spawnEnemy();enemySpawnClock=.72+Math.random()*.85}
+  enemyPool.forEach(enemy=>{if(!enemy.visible)return;const data=enemy.userData,config=ENEMY_TYPES[data.type];data.age+=dt;data.s+=config.speed*dt;data.lane=clamp(data.baseLane+Math.sin(data.age*(data.type===2?2.8:1.55)+data.phase)*config.weave,-ROAD_WIDTH*.38,ROAD_WIDTH*.38);const ef=trackFrame(data.s);enemy.position.copy(ef.center).addScaledVector(ef.side,data.lane).addScaledVector(ef.up,config.height+Math.sin(data.age*4+data.phase)*.18);if(data.s<playerS-24){deactivateEnemy(enemy);return}if(Math.abs(data.s-playerS)<4&&Math.abs(data.lane-lateral)<2.3){explodeAt(enemy.position,config.size*1.35);deactivateEnemy(enemy);if(shield>0)shield=Math.max(0,shield-35);else health=Math.max(0,health-1);announce(health?'GRANNY, WATCH IT!':'SCOOTER SMASHED!',.9)}});
+  projectilePool.forEach(shot=>{if(!shot.visible)return;const data=shot.userData;data.life-=dt;data.s+=225*dt;if(data.life<=0){shot.visible=false;return}const sf=trackFrame(data.s),shotPos=sf.center.clone().addScaledVector(sf.side,data.lane).addScaledVector(sf.up,1.35);tempM.makeBasis(sf.side,sf.up,sf.tangent);tempM.setPosition(shotPos);tempM.decompose(shot.position,shot.quaternion,tempV);for(const enemy of enemyPool){if(!enemy.visible)continue;const ed=enemy.userData;if(Math.abs(ed.s-data.s)<4.4&&Math.abs(ed.lane-data.lane)<2){ed.hp-=data.power;shot.visible=false;if(ed.hp<=0){const config=ENEMY_TYPES[ed.type];score+=config.score;explodeAt(enemy.position,config.size*1.35);deactivateEnemy(enemy)}break}}});
+  explosionPool.forEach(blast=>{if(!blast.visible)return;blast.userData.life-=dt;const progress=1-blast.userData.life/.58,scale=blast.userData.size*Math.sin(Math.min(1,progress)*Math.PI*.82);blast.scale.set(scale,scale,1);if(blast.userData.life<=0)blast.visible=false});
+  pickupSpawnClock-=dt;if(pickupSpawnClock<=0){spawnPickup();pickupSpawnClock=6+Math.random()*4}
+  pickupPool.forEach(pickup=>{if(!pickup.visible)return;const data=pickup.userData;if(data.s<playerS-20){pickup.visible=false;return}const pf=trackFrame(data.s);pickup.position.copy(pf.center).addScaledVector(pf.side,data.lane).addScaledVector(pf.up,1.8+Math.sin(performance.now()*.004+data.phase)*.35);pickup.material.rotation+=dt*.8;if(Math.abs(data.s-playerS)<4&&Math.abs(data.lane-lateral)<2.2)collectPickup(pickup)});
+
   document.querySelector('#speed').textContent=String(Math.round(speed*12)).padStart(4,'0');
   const checkpointProgress=(playerS%CHECKPOINT_LENGTH)/CHECKPOINT_LENGTH;
   document.querySelector('#time').textContent=String(Math.ceil(timeRemaining)).padStart(2,'0');
   document.querySelector('#score').textContent=String(score).padStart(6,'0');
   document.querySelector('#distance').textContent=`${((CHECKPOINT_LENGTH-playerS%CHECKPOINT_LENGTH)/1000).toFixed(1)} KM TO CHECKPOINT`;
   document.querySelector('#stageProgress').style.width=`${checkpointProgress*100}%`;
-  document.querySelector('#thrust').style.width=`${clamp((speed-60)/.52,25,100)}%`;
+  document.querySelector('#thrust').style.width=`${turboCharge}%`;
+  document.querySelector('#inventory').textContent=`SHIELD ${Math.round(shield)}% • SMART BOMB ×1`;
+  [...document.querySelectorAll('#health i')].forEach((bar,index)=>bar.style.background=index<health?'#4ef58b':'#3a2332');
   bloom.strength+=( (boosting?baseBloom+.25:baseBloom)-bloom.strength)*Math.min(1,dt*2);
 }
 function animate(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);renderer.info.reset();composer.render();lastDrawCalls=renderer.info.render.calls;frameCount++;if(now-frameWindow>=1000){const fps=Math.round(frameCount*1000/(now-frameWindow));document.querySelector('#perf').textContent=`${fps} FPS • ${lastDrawCalls} DRAWS • ${renderer.info.memory.geometries} GEO`;frameCount=0;frameWindow=now}requestAnimationFrame(animate)}
 requestAnimationFrame(animate);
 
-addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','KeyA','KeyD','KeyW'].includes(e.code)){keys.add(e.code);e.preventDefault()}});
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','KeyA','KeyD','KeyW','Space'].includes(e.code)){keys.add(e.code);e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.code));
 document.querySelector('#launch').addEventListener('click',()=>{running=true;runTime=0;timeRemaining=60;score=0;document.querySelector('#start').classList.add('hidden');last=performance.now();announce('GO!',.9)});
 document.querySelector('#quality').addEventListener('change',e=>applyQuality(e.target.value));
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyQuality(document.querySelector('#quality').value)});
-const initial=trackFrame(playerS);camera.position.copy(initial.center).addScaledVector(initial.up,8.15).addScaledVector(initial.tangent,-8.5);camera.lookAt(trackPoint(playerS+39).add(initial.up.clone().multiplyScalar(3.45)));composer.render();
+const initial=trackFrame(playerS);camera.position.copy(initial.center).addScaledVector(initial.up,10.15).addScaledVector(initial.tangent,-8.5);camera.lookAt(trackPoint(playerS+39).add(initial.up.clone().multiplyScalar(3.45)));composer.render();
 applyQuality('medium');
 </script>
 </body>
