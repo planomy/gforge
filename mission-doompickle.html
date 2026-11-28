@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Granny Boom — Mission Doompickle</title>
+<link rel="icon" href="logo.png" />
+<style>
+  :root{--bg:#07101c;--panel:#0d1a2ccc;--line:#3de7ff;--accent:#ff4ec8;--warn:#ffe45a;--ok:#5dff9a;--text:#eef8ff}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#04080f;color:var(--text);font:600 13px/1.35 system-ui,Segoe UI,sans-serif;overflow:hidden}
+  #wrap{position:fixed;inset:0;display:grid;grid-template-rows:48px 1fr}
+  header{display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(90deg,#101b2f,#1a1030);border-bottom:2px solid #2fe7ff66;z-index:5}
+  header h1{margin:0;font:900 18px Impact,sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 0 12px #ff4ec8}
+  header h1 span{color:#2fe7ff}
+  .btn{border:2px solid #2fe7ff;background:#102038;color:#dff;border-radius:8px;padding:7px 12px;font:800 12px system-ui;cursor:pointer}
+  .btn:hover{background:#1a3a58}
+  .btn.hot{border-color:#ff4ec8;background:#3a1440;color:#ffd6f3}
+  .btn.ok{border-color:#5dff9a;background:#143a28}
+  .grow{flex:1}
+  #stage{position:relative;min-height:0}
+  canvas#game{display:block;width:100%;height:100%;background:#071422}
+  #hud{position:absolute;left:12px;top:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;text-shadow:0 2px 0 #000a}
+  #hud .panel{background:#071225b8;border:2px solid #2fe7ff88;border-radius:10px;padding:8px 12px}
+  #hud b{color:#ffe45a;font:900 20px Impact,sans-serif}
+  #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);font:900 34px Impact,sans-serif;color:#fff;text-shadow:0 0 18px #ff4ec8,3px 3px 0 #000;opacity:0;transition:.2s;pointer-events:none;z-index:4}
+  #toast.show{opacity:1}
+  #editor{display:none;position:absolute;inset:0;pointer-events:none;z-index:3}
+  #editor.open{display:block}
+  #palette,#inspector,#editorBar{pointer-events:auto}
+  #palette{position:absolute;left:8px;top:8px;bottom:8px;width:168px;overflow:auto;background:var(--panel);border:2px solid #2fe7ff77;border-radius:12px;padding:8px}
+  #palette h3,#inspector h3{margin:0 0 8px;font:900 12px system-ui;color:#2fe7ff;letter-spacing:.08em}
+  .tool{display:block;width:100%;margin:0 0 6px;text-align:left}
+  .tool.active{outline:2px solid #ffe45a}
+  #inspector{position:absolute;right:8px;top:8px;bottom:58px;width:220px;overflow:auto;background:var(--panel);border:2px solid #ff4ec877;border-radius:12px;padding:8px}
+  #inspector label{display:block;margin:6px 0 2px;color:#9fdfff;font-size:11px}
+  #inspector input,#inspector select{width:100%;background:#0a1524;border:1px solid #2fe7ff55;color:#fff;border-radius:6px;padding:5px}
+  #editorBar{position:absolute;left:184px;right:236px;bottom:8px;display:flex;gap:8px;flex-wrap:wrap;background:var(--panel);border:2px solid #2fe7ff55;border-radius:12px;padding:8px}
+  #start{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#1b3a5ecc,#070d18f2 70%);z-index:6}
+  #start.hidden{display:none}
+  #start .card{width:min(560px,92vw);padding:28px;border:3px solid #2fe7ff;border-radius:18px;background:#0c1730ee;box-shadow:0 0 40px #2fe7ff44;text-align:center}
+  #start h2{margin:0;font:900 42px Impact,sans-serif;color:#fff;letter-spacing:.03em}
+  #start h2 em{color:#ff4ec8;font-style:normal}
+  #start p{color:#b9d7ef}
+  #win{position:absolute;inset:0;display:none;place-items:center;background:#041018cc;z-index:7}
+  #win.show{display:grid}
+  #win .card{padding:28px;border:3px solid #5dff9a;border-radius:16px;background:#0d2418;text-align:center}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>MISSION <span>DOOMPICKLE</span></h1>
+    <button class="btn" id="btnPlay">PLAY LEVEL</button>
+    <button class="btn hot" id="btnEdit">EDITOR</button>
+    <button class="btn" id="btnSave">SAVE JSON</button>
+    <button class="btn" id="btnLoad">LOAD JSON</button>
+    <input type="file" id="fileIn" accept="application/json,.json" hidden />
+    <span class="grow"></span>
+    <button class="btn" id="btnUndo" title="Undo">UNDO</button>
+    <button class="btn" id="btnRedo" title="Redo">REDO</button>
+  </header>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="hud">
+      <div class="panel">HP <b id="hp">5</b> · CELLS <b id="cells">0</b> · KEYS <b id="keys">0</b></div>
+      <div class="panel" id="modeTag">PLAY</div>
+      <div class="panel">WEAPON <b id="weapon">PEA</b></div>
+    </div>
+    <div id="toast"></div>
+    <div id="editor">
+      <div id="palette"><h3>PALETTE</h3></div>
+      <div id="inspector"><h3>INSPECTOR</h3><div id="inspFields">Select an object</div></div>
+      <div id="editorBar">
+        <button class="btn" id="btnGrid">GRID ON</button>
+        <button class="btn" id="btnSnap">SNAP ON</button>
+        <button class="btn" id="btnDup">DUPLICATE</button>
+        <button class="btn" id="btnDel">DELETE</button>
+        <label class="btn">W <input id="lvlW" type="number" min="2000" step="100" style="width:90px;background:#0000;border:0;color:#fff;font-weight:800"></label>
+        <label class="btn">H <input id="lvlH" type="number" min="720" step="40" style="width:80px;background:#0000;border:0;color:#fff;font-weight:800"></label>
+        <span style="opacity:.75">Drag pan with middle mouse / Alt+drag · Wheel zoom · LMB place/select</span>
+      </div>
+    </div>
+    <div id="start">
+      <div class="card">
+        <h2>MISSION <em>DOOMPICKLE</em></h2>
+        <p>Alien factory heist. Explore, climb, shoot, and restore power to the exit gate.</p>
+        <p style="font-size:12px;opacity:.8">A/D move · W/S climb · SPACE jump · F shoot · E interact · Esc editor/play</p>
+        <button class="btn ok" id="btnStart" style="font-size:16px;padding:12px 22px;margin-top:8px">START MISSION</button>
+        <button class="btn" id="btnStartEdit" style="margin-top:8px">OPEN EDITOR</button>
+      </div>
+    </div>
+    <div id="win"><div class="card"><h2 style="color:#5dff9a;font:900 40px Impact">FACTORY CLEARED!</h2><p>Doompickle power restored. Granny rides again.</p><button class="btn ok" id="btnAgain">PLAY AGAIN</button></div></div>
+  </div>
+</div>
+<script>
+
+const canvas = document.querySelector('#game');
+const ctx = canvas.getContext('2d');
+const ASSET = {
+  bgFar: 'assets/doompickle/bg-far.jpg',
+  grannyR: 'assets/doompickle/granny-right.png',
+  grannyL: 'assets/doompickle/granny-left.png',
+  walker: 'assets/doompickle/enemy-walker.png',
+  flyer: 'assets/doompickle/enemy-flyer.png',
+  turret: 'assets/doompickle/enemy-turret.png',
+  boom: 'assets/doompickle/explosion.png',
+  shot: 'assets/doompickle/projectile.png',
+  hp: 'assets/doompickle/pickup-health.png',
+  weapon: 'assets/doompickle/pickup-weapon.png',
+  shield: 'assets/doompickle/pickup-shield.png',
+  crystals: 'assets/doompickle/deco-crystals.png',
+  mushrooms: 'assets/doompickle/deco-mushrooms.png',
+  station: 'assets/doompickle/deco-station.png',
+};
+const images = {};
+function loadImage(src){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
+async function loadAssets(){await Promise.all(Object.entries(ASSET).map(async([k,v])=>{images[k]=await loadImage(v);}));}
+
+const TOOLS = [
+  {type:'platform', label:'Platform'},
+  {type:'ladder', label:'Ladder'},
+  {type:'movingPlatform', label:'Moving Plat.'},
+  {type:'conveyor', label:'Conveyor'},
+  {type:'switch', label:'Switch'},
+  {type:'pressurePlate', label:'Pressure Plate'},
+  {type:'door', label:'Door'},
+  {type:'bridge', label:'Bridge'},
+  {type:'key', label:'Key'},
+  {type:'powerCell', label:'Power Cell'},
+  {type:'crate', label:'Crate'},
+  {type:'destructible', label:'Destructible'},
+  {type:'laser', label:'Laser'},
+  {type:'teleporter', label:'Teleporter'},
+  {type:'enemy', label:'Enemy'},
+  {type:'pickup', label:'Pickup'},
+  {type:'checkpoint', label:'Checkpoint'},
+  {type:'exit', label:'Exit'},
+  {type:'deco', label:'Decoration'},
+  {type:'select', label:'Select / Move'},
+];
+
+let level = null;
+let mode = 'title'; // title | play | edit
+let keys = new Set();
+let cam = {x:0,y:0,zoom:1};
+let player, bullets, enemyShots, fx, time, toastT;
+let edit = {tool:'platform', selected:null, grid:true, snap:true, drag:null, pan:null, linkFrom:null, undo:[], redo:[], hover:null};
+let uid = 1;
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const aabb=(a,b)=>a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
+function toast(msg,ms=1400){const el=document.querySelector('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),ms);}
+function nextId(type){return `${type}_${Date.now().toString(36)}_${uid++}`;}
+
+function cloneLevel(src){return JSON.parse(JSON.stringify(src));}
+function pushUndo(){edit.undo.push(cloneLevel(level));if(edit.undo.length>60)edit.undo.shift();edit.redo.length=0;}
+function undo(){if(!edit.undo.length)return;edit.redo.push(cloneLevel(level));level=edit.undo.pop();syncLevelInputs();selectEntity(null);}
+function redo(){if(!edit.redo.length)return;edit.undo.push(cloneLevel(level));level=edit.redo.pop();syncLevelInputs();selectEntity(null);}
+
+function solids(world=true){
+  return level.entities.filter(e=>{
+    if(e.type==='destructible' && e._dead) return false;
+    if(e.type==='platform'||e.type==='movingPlatform'||e.type==='conveyor'||e.type==='destructible') return true;
+    if(e.type==='bridge') return !!e.enabled;
+    if(e.type==='door' && e.locked) return true;
+    if(e.type==='crate') return true;
+    return false;
+  }).map(e=>{
+    const r = runtimeRect(e);
+    return {...e, x:r.x, y:r.y, w:e.w, h:e.h};
+  });
+}
+function runtimeRect(e){
+  if(e.type==='movingPlatform' && e._pos) return {x:e._pos.x,y:e._pos.y};
+  return {x:e.x,y:e.y};
+}
+function ladders(){return level.entities.filter(e=>e.type==='ladder');}
+
+function resetRuntime(){
+  for(const e of level.entities){
+    if(e.type==='movingPlatform'){
+      e._path = (e.path&&e.path.length?e.path:[[e.x,e.y]]).map(p=>({x:p[0],y:p[1]}));
+      e._seg=0; e._t=0; e._pos={x:e._path[0].x,y:e._path[0].y};
+    }
+    if(e.type==='enemy'){e._hp=e.hp||3; e._alive=true; e._origin={x:e.x,y:e.y}; e._dir=1; e._cd=0; e._phase=Math.random()*6;}
+    if(e.type==='door'){e._open=false;}
+    if(e.type==='bridge'){/* keep enabled state from data unless play reset */}
+    if(e.type==='switch'||e.type==='pressurePlate'){e._on=false;}
+    if(e.type==='laser'){e._lit=e.on!==false;}
+    if(e.type==='pickup'||e.type==='key'||e.type==='powerCell'){e._got=false;}
+    if(e.type==='checkpoint'){e._hit=false;}
+    if(e.type==='crate'){e._vx=0;e._vy=0;}
+    if(e.type==='destructible'){e._hp=e.hp||3;e._dead=false;}
+    if(e.type==='teleporter'){e._cd=0;}
+  }
+}
+
+function startPlay(fromCheckpoint=false){
+  document.querySelector('#start').classList.add('hidden');
+  document.querySelector('#win').classList.remove('show');
+  document.querySelector('#editor').classList.remove('open');
+  mode='play'; document.querySelector('#modeTag').textContent='PLAY';
+  // Play the current editor/level data; snapshot for restart.
+  const snapshot=cloneLevel(level); delete snapshot._pristine;
+  level=snapshot; level._pristine=cloneLevel(snapshot);
+  resetRuntime();
+  const spawn = fromCheckpoint && player?.checkpoint ? player.checkpoint : level.spawn;
+  player = {
+    x:spawn.x, y:spawn.y, w:54, h:70, vx:0, vy:0, facing:1,
+    onGround:false, climbing:false, hp:5, maxHp:5, cells:0, keys:0,
+    weapon:1, shield:0, invuln:0, shootCd:0, checkpoint:{x:spawn.x,y:spawn.y},
+    coyote:0, jumpBuf:0
+  };
+  bullets=[]; enemyShots=[]; fx=[]; time=0;
+  toast('GO GO GRANNY!');
+}
+
+function openEditor(){
+  document.querySelector('#start').classList.add('hidden');
+  document.querySelector('#win').classList.remove('show');
+  document.querySelector('#editor').classList.add('open');
+  mode='edit'; document.querySelector('#modeTag').textContent='EDITOR';
+  if(!level._pristine) level._pristine=cloneLevel(level);
+  syncLevelInputs();
+  buildPalette();
+  selectEntity(edit.selected);
+}
+
+function syncLevelInputs(){
+  document.querySelector('#lvlW').value=level.width;
+  document.querySelector('#lvlH').value=level.height;
+}
+
+function buildPalette(){
+  const pal=document.querySelector('#palette');
+  pal.innerHTML='<h3>PALETTE</h3>';
+  TOOLS.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='btn tool'+(edit.tool===t.type?' active':'');
+    b.textContent=t.label;
+    b.onclick=()=>{edit.tool=t.type; buildPalette();};
+    pal.append(b);
+  });
+}
+
+function selectEntity(ent){
+  edit.selected=ent;
+  const box=document.querySelector('#inspFields');
+  if(!ent){box.textContent='Select an object';return;}
+  const fields=['x','y','w','h','speed','dir','hp','move','patrol','kind','art','label','link','needsKey','needsPower','locked','enabled','on','period','style','layer'];
+  box.innerHTML=`<div style="margin-bottom:6px;color:#ffe45a">${ent.type} · ${ent.id}</div>`;
+  fields.forEach(f=>{
+    if(!(f in ent) && !['speed','dir','hp','move','patrol','kind','art','label','link','style','layer','period'].includes(f)) return;
+    if(['needsKey','needsPower','locked','enabled','on'].includes(f) && !(f in ent)) return;
+    const lab=document.createElement('label'); lab.textContent=f;
+    let input;
+    if(typeof ent[f]==='boolean' || ['needsKey','needsPower','locked','enabled','on'].includes(f)){
+      input=document.createElement('select');
+      input.innerHTML=`<option value="true">true</option><option value="false">false</option>`;
+      input.value=String(!!ent[f]);
+      input.onchange=()=>{pushUndo(); ent[f]=input.value==='true';};
+    } else {
+      input=document.createElement('input');
+      input.value = ent[f] ?? '';
+      input.onchange=()=>{
+        pushUndo();
+        const n=Number(input.value);
+        ent[f]=Number.isFinite(n) && input.value!=='' && f!=='kind' && f!=='art' && f!=='label' && f!=='link' && f!=='style' && f!=='layer' ? n : input.value;
+      };
+    }
+    box.append(lab,input);
+  });
+  if(ent.type==='switch'||ent.type==='pressurePlate'){
+    const lab=document.createElement('label'); lab.textContent='targets (comma ids)';
+    const input=document.createElement('input'); input.value=(ent.targets||[]).join(',');
+    input.onchange=()=>{pushUndo(); ent.targets=input.value.split(',').map(s=>s.trim()).filter(Boolean);};
+    const linkBtn=document.createElement('button'); linkBtn.className='btn'; linkBtn.textContent='LINK NEXT CLICK';
+    linkBtn.onclick=()=>{edit.linkFrom=ent; toast('Click a door/bridge/laser to link');};
+    box.append(lab,input,linkBtn);
+  }
+  if(ent.type==='movingPlatform'){
+    const lab=document.createElement('label'); lab.textContent='path x,y; x,y; ...';
+    const input=document.createElement('input'); input.value=(ent.path||[]).map(p=>p.join(',')).join('; ');
+    input.onchange=()=>{pushUndo(); ent.path=input.value.split(';').map(s=>s.trim().split(',').map(Number)).filter(p=>p.length===2&&p.every(Number.isFinite));};
+    box.append(lab,input);
+  }
+}
+
+function worldFromEvent(ev){
+  const rect=canvas.getBoundingClientRect();
+  const sx=(ev.clientX-rect.left)*(canvas.width/rect.width);
+  const sy=(ev.clientY-rect.top)*(canvas.height/rect.height);
+  return {x:(sx/cam.zoom)+cam.x, y:(sy/cam.zoom)+cam.y};
+}
+function snap(v){return edit.snap?Math.round(v/48)*48:v;}
+
+function defaultSize(type){
+  const map={platform:[192,40],ladder:[44,192],movingPlatform:[160,36],conveyor:[240,48],switch:[48,56],pressurePlate:[96,14],door:[56,180],bridge:[240,36],key:[40,40],powerCell:[44,44],crate:[64,64],destructible:[64,160],laser:[16,240],teleporter:[70,60],enemy:[72,72],pickup:[48,48],checkpoint:[60,80],exit:[120,160],deco:[180,150]};
+  return map[type]||[64,64];
+}
+
+function placeEntity(x,y){
+  if(edit.tool==='select')return;
+  pushUndo();
+  const [w,h]=defaultSize(edit.tool);
+  const e={id:nextId(edit.tool),type:edit.tool,x:snap(x-w/2),y:snap(y-h/2),w,h,layer:'gameplay'};
+  if(edit.tool==='platform'||edit.tool==='movingPlatform'||edit.tool==='conveyor'||edit.tool==='bridge'){e.style='metal';e.layer='collision';}
+  if(edit.tool==='movingPlatform'){e.path=[[e.x,e.y],[e.x+240,e.y]];e.speed=70;}
+  if(edit.tool==='conveyor'){e.dir=1;e.speed=120;e.layer='collision';}
+  if(edit.tool==='enemy'){e.kind='walker';e.hp=3;e.move=80;e.patrol=180;}
+  if(edit.tool==='pickup'){e.kind='health';}
+  if(edit.tool==='deco'){e.art='crystals';e.layer='background';}
+  if(edit.tool==='door'){e.locked=true;e.label='DOOR';}
+  if(edit.tool==='bridge'){e.enabled=false;}
+  if(edit.tool==='switch'||edit.tool==='pressurePlate'){e.targets=[];}
+  if(edit.tool==='laser'){e.on=true;e.period=0;}
+  if(edit.tool==='teleporter'){e.link='';}
+  if(edit.tool==='destructible'){e.hp=3;e.layer='collision';}
+  level.entities.push(e);
+  selectEntity(e);
+}
+
+function hitTest(x,y){
+  for(let i=level.entities.length-1;i>=0;i--){
+    const e=level.entities[i];
+    if(x>=e.x&&x<=e.x+e.w&&y>=e.y&&y<=e.y+e.h) return e;
+  }
+  return null;
+}
+
+function resize(){
+  canvas.width=Math.floor(canvas.clientWidth*devicePixelRatio);
+  canvas.height=Math.floor(canvas.clientHeight*devicePixelRatio);
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+addEventListener('resize',resize);
+
+function drawPlatform(e,x,y){
+  const g=ctx.createLinearGradient(x,y,x,y+e.h);
+  if(e.style==='pillar'){g.addColorStop(0,'#5a6578');g.addColorStop(1,'#2a3344');}
+  else{g.addColorStop(0,'#9aa8bc');g.addColorStop(.45,'#6d7d93');g.addColorStop(1,'#3e4a5c');}
+  ctx.fillStyle=g; ctx.fillRect(x,y,e.w,e.h);
+  ctx.fillStyle='#2fe7ffcc'; ctx.fillRect(x,y,e.w,4);
+  ctx.fillStyle='#ff4ec855'; ctx.fillRect(x,y+e.h-5,e.w,5);
+  ctx.strokeStyle='#d7e7ff88'; ctx.strokeRect(x+.5,y+.5,e.w-1,e.h-1);
+  for(let i=12;i<e.w;i+=28){ctx.fillStyle='#1b2433';ctx.beginPath();ctx.arc(x+i,y+e.h*.45,2.2,0,7);ctx.fill();}
+}
+function drawDeco(e){
+  const art=e.art==='mushrooms'?images.mushrooms:e.art==='station'?images.station:images.crystals;
+  if(art) ctx.drawImage(art,e.x,e.y,e.w,e.h);
+  else {ctx.fillStyle='#7d5cff88';ctx.fillRect(e.x,e.y,e.w,e.h);}
+}
+
+function drawWorld(dt){
+  const viewW=canvas.clientWidth, viewH=canvas.clientHeight;
+  ctx.clearRect(0,0,viewW,viewH);
+  // sky
+  const sky=ctx.createLinearGradient(0,0,0,viewH);
+  sky.addColorStop(0,'#143a62'); sky.addColorStop(.55,'#0c2744'); sky.addColorStop(1,'#07131f');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,viewW,viewH);
+
+  // parallax far
+  if(images.bgFar){
+    const px=-cam.x*0.15, py=-cam.y*0.05;
+    const bw=viewW*1.35, bh=viewH*0.85;
+    ctx.globalAlpha=.9;
+    ctx.drawImage(images.bgFar, px%(bw) , py*0.2 + viewH*0.05, bw, bh);
+    ctx.drawImage(images.bgFar, px%(bw)+bw-1, py*0.2 + viewH*0.05, bw, bh);
+    ctx.globalAlpha=1;
+  }
+
+  ctx.save();
+  ctx.scale(cam.zoom,cam.zoom);
+  ctx.translate(-cam.x,-cam.y);
+
+  // Solid alien ground extending to the horizon line of the level
+  const groundY=level.height-80;
+  const gg=ctx.createLinearGradient(0,groundY-120,0,level.height+200);
+  gg.addColorStop(0,'#246b4a'); gg.addColorStop(.5,'#1b553b'); gg.addColorStop(1,'#0f2f22');
+  ctx.fillStyle=gg; ctx.fillRect(-400, groundY-40, level.width+800, 500);
+  ctx.fillStyle='#2f8a5c55';
+  for(let x=-400;x<level.width+400;x+=120){ctx.fillRect(x, groundY, 60, 18);}
+  // distant factory silhouettes (cheap depth without extra assets)
+  ctx.fillStyle='#0a1c2eaa';
+  for(let i=0;i<18;i++){
+    const bx=(i*460 - (cam.x*0.25)%460), bh=80+((i*97)%160);
+    ctx.fillRect(bx, groundY-bh-40, 90+((i*13)%70), bh);
+  }
+
+  const order={background:0,collision:1,gameplay:2,foreground:3};
+  const sorted=[...level.entities].sort((a,b)=>(order[a.layer||'gameplay']||2)-(order[b.layer||'gameplay']||2));
+  for(const e of sorted) drawEntity(e);
+
+  if(mode==='play'){
+    drawPlayer();
+    for(const b of bullets) drawShot(b,true);
+    for(const b of enemyShots) drawShot(b,false);
+    for(const f of fx) drawFx(f);
+  }
+
+  if(mode==='edit'){
+    if(edit.grid){
+      ctx.strokeStyle='#ffffff12'; ctx.lineWidth=1;
+      for(let x=0;x<=level.width;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,level.height);ctx.stroke();}
+      for(let y=0;y<=level.height;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(level.width,y);ctx.stroke();}
+    }
+    ctx.strokeStyle='#2fe7ff'; ctx.lineWidth=3; ctx.strokeRect(0,0,level.width,level.height);
+    if(edit.selected){
+      ctx.strokeStyle='#ffe45a'; ctx.lineWidth=3;
+      ctx.strokeRect(edit.selected.x-2,edit.selected.y-2,edit.selected.w+4,edit.selected.h+4);
+      if(edit.selected.type==='movingPlatform' && edit.selected.path){
+        ctx.strokeStyle='#5dff9a'; ctx.beginPath();
+        edit.selected.path.forEach((p,i)=>{if(i)ctx.lineTo(p[0],p[1]); else ctx.moveTo(p[0],p[1]);});
+        ctx.stroke();
+      }
+      if((edit.selected.type==='switch'||edit.selected.type==='pressurePlate') && edit.selected.targets){
+        for(const id of edit.selected.targets){
+          const t=level.entities.find(en=>en.id===id); if(!t) continue;
+          ctx.strokeStyle='#ff4ec8'; ctx.beginPath();
+          ctx.moveTo(edit.selected.x+edit.selected.w/2, edit.selected.y);
+          ctx.lineTo(t.x+t.w/2, t.y+t.h/2); ctx.stroke();
+        }
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawEntity(e){
+  const r=runtimeRect(e);
+  if(e.type==='platform'||e.type==='movingPlatform'||e.type==='conveyor'||(e.type==='bridge'&&(mode==='edit'||e.enabled))){
+    if(e.type==='bridge'&&!e.enabled&&mode==='play') return;
+    drawPlatform(e,r.x,r.y);
+    if(e.type==='conveyor'){
+      ctx.fillStyle='#ffe45a';
+      for(let i=0;i<e.w;i+=24){ctx.fillRect(r.x+((i+time*e.speed*0.2*(e.dir||1))%e.w), r.y+12, 12, 6);}
+    }
+    if(e.type==='movingPlatform'){ctx.fillStyle='#5dff9a';ctx.fillRect(r.x+8,r.y+8,e.w-16,6);}
+  } else if(e.type==='ladder'){
+    ctx.fillStyle='#6b4a2b'; ctx.fillRect(e.x+e.w*.35,e.y,e.w*.3,e.h);
+    ctx.fillStyle='#c28a4a';
+    for(let y=e.y+10;y<e.y+e.h;y+=28) ctx.fillRect(e.x+4,y,e.w-8,8);
+  } else if(e.type==='door'){
+    if(mode==='play' && !e.locked) return;
+    const g=ctx.createLinearGradient(e.x,e.y,e.x+e.w,e.y);
+    g.addColorStop(0,e.locked?'#6a2038':'#1e6a4a'); g.addColorStop(1,e.locked?'#3a1020':'#0f3a28');
+    ctx.fillStyle=g; ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.strokeStyle='#ffe45a'; ctx.strokeRect(e.x,e.y,e.w,e.h);
+    ctx.fillStyle='#fff'; ctx.font='800 12px system-ui'; ctx.fillText(e.label||'DOOR', e.x+6, e.y+24);
+  } else if(e.type==='switch'){
+    ctx.fillStyle=e._on?'#5dff9a':'#889'; ctx.fillRect(e.x+8,e.y+20,e.w-16,e.h-20);
+    ctx.fillStyle=e._on?'#ffe45a':'#ff4ec8'; ctx.beginPath(); ctx.arc(e.x+e.w/2,e.y+16,12,0,7); ctx.fill();
+  } else if(e.type==='pressurePlate'){
+    ctx.fillStyle=e._on?'#5dff9a':'#c9a227'; ctx.fillRect(e.x,e.y,e.w,e.h);
+  } else if(e.type==='key'){
+    if(e._got&&mode==='play')return;
+    ctx.fillStyle='#ffe45a'; ctx.fillRect(e.x+8,e.y+10,e.w-16,e.h-20);
+    ctx.beginPath();ctx.arc(e.x+e.w/2,e.y+14,12,0,7);ctx.fill();
+  } else if(e.type==='powerCell'){
+    if(e._got&&mode==='play')return;
+    ctx.fillStyle='#2fe7ff'; ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.strokeStyle='#fff'; ctx.strokeRect(e.x,e.y,e.w,e.h);
+    ctx.fillStyle='#031018'; ctx.font='900 11px system-ui'; ctx.fillText('CELL',e.x+6,e.y+28);
+  } else if(e.type==='crate'){
+    ctx.fillStyle='#8a5a2b'; ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.strokeStyle='#ffd59a'; ctx.strokeRect(e.x,e.y,e.w,e.h);
+    ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+e.w,e.y+e.h);ctx.moveTo(e.x+e.w,e.y);ctx.lineTo(e.x,e.y+e.h);ctx.stroke();
+  } else if(e.type==='destructible'){
+    if(e._dead&&mode==='play')return;
+    ctx.fillStyle='#5a3148'; ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.fillStyle='#ff4ec8'; ctx.fillRect(e.x+8,e.y+10,e.w-16,8);
+  } else if(e.type==='laser'){
+    const lit = mode==='edit' ? e.on!==false : e._lit;
+    if(!lit) {ctx.fillStyle='#2fe7ff33';ctx.fillRect(e.x,e.y,e.w,e.h);return;}
+    ctx.fillStyle='#ff2a6a'; ctx.shadowColor='#ff2a6a'; ctx.shadowBlur=12;
+    ctx.fillRect(e.x,e.y,e.w,e.h); ctx.shadowBlur=0;
+  } else if(e.type==='teleporter'){
+    ctx.fillStyle='#7c4dff'; ctx.beginPath(); ctx.ellipse(e.x+e.w/2,e.y+e.h*.7,e.w*.45,e.h*.28,0,0,7); ctx.fill();
+    ctx.strokeStyle='#d9c2ff'; ctx.stroke();
+  } else if(e.type==='checkpoint'){
+    ctx.fillStyle=e._hit?'#5dff9a':'#2fe7ff'; ctx.fillRect(e.x+e.w*.4,e.y,8,e.h);
+    ctx.fillRect(e.x+e.w*.4,e.y,e.w*.5,24);
+  } else if(e.type==='exit'){
+    ctx.fillStyle='#5dff9a55'; ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.strokeStyle='#5dff9a'; ctx.strokeRect(e.x,e.y,e.w,e.h);
+    ctx.fillStyle='#5dff9a'; ctx.font='900 18px Impact'; ctx.fillText('EXIT',e.x+20,e.y+40);
+  } else if(e.type==='pickup'){
+    if(e._got&&mode==='play')return;
+    const img=e.kind==='weapon'?images.weapon:e.kind==='shield'?images.shield:images.hp;
+    if(img) ctx.drawImage(img,e.x,e.y,e.w,e.h); else {ctx.fillStyle='#fff';ctx.fillRect(e.x,e.y,e.w,e.h);}
+  } else if(e.type==='enemy'){
+    if(e._alive===false && mode==='play') return;
+    const img=e.kind==='flyer'?images.flyer:e.kind==='turret'?images.turret:images.walker;
+    if(img) ctx.drawImage(img,e.x,e.y,e.w,e.h);
+    else {ctx.fillStyle='#ff4ec8';ctx.fillRect(e.x,e.y,e.w,e.h);}
+  } else if(e.type==='deco'){
+    drawDeco(e);
+  }
+}
+
+function drawPlayer(){
+  const img = player.facing>=0 ? images.grannyR : images.grannyL;
+  const bob = player.onGround ? Math.sin(time*10)*1.5 : 0;
+  if(img) ctx.drawImage(img, player.x-16, player.y-4+bob, player.w+32, player.h+16);
+  else {ctx.fillStyle='#ff8ad8';ctx.fillRect(player.x,player.y,player.w,player.h);}
+  if(player.shield>0){ctx.strokeStyle='#2fe7ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(player.x+player.w/2,player.y+player.h/2,42,0,7);ctx.stroke();}
+}
+function drawShot(b,friendly){
+  if(images.shot && friendly) ctx.drawImage(images.shot,b.x,b.y,b.w,b.h);
+  else {ctx.fillStyle=friendly?'#ffe45a':'#ff4ec8';ctx.fillRect(b.x,b.y,b.w,b.h);}
+}
+function drawFx(f){
+  if(images.boom) ctx.drawImage(images.boom,f.x,f.y,f.s,f.s);
+  else {ctx.fillStyle='#ff8';ctx.beginPath();ctx.arc(f.x+f.s/2,f.y+f.s/2,f.s/2,0,7);ctx.fill();}
+}
+
+function activateTargets(ids){
+  for(const id of ids||[]){
+    const t=level.entities.find(e=>e.id===id); if(!t) continue;
+    if(t.type==='door'){
+      if(t.needsPower && (!player || player.cells<=0)){ toast('NEEDS POWER CELL!'); continue; }
+      if(t.needsPower && player) player.cells=Math.max(0,player.cells-1);
+      t.locked=false; toast(`${t.label||'DOOR'} UNLOCKED!`);
+    }
+    if(t.type==='bridge'){ t.enabled=true; toast('BRIDGE ONLINE!'); }
+    if(t.type==='laser'){ t._lit=false; t.on=false; toast('LASER OFF'); }
+  }
+}
+
+function updateMovingPlatforms(dt){
+  for(const e of level.entities){
+    if(e.type!=='movingPlatform'||!e._path||e._path.length<2) continue;
+    const a=e._path[e._seg% e._path.length], b=e._path[(e._seg+1)%e._path.length];
+    const dist=Math.hypot(b.x-a.x,b.y-a.y)||1;
+    e._t += (e.speed||60)*dt / dist;
+    if(e._t>=1){e._t=0; e._seg=(e._seg+1)%e._path.length;}
+    const t=e._t; const prev={...e._pos};
+    e._pos.x=a.x+(e._path[(e._seg+1)%e._path.length].x-a.x)*t;
+    // recompute properly
+    const A=e._path[e._seg% e._path.length], B=e._path[(e._seg+1)%e._path.length];
+    e._pos.x=A.x+(B.x-A.x)*e._t; e._pos.y=A.y+(B.y-A.y)*e._t;
+    e._dx=e._pos.x-prev.x; e._dy=e._pos.y-prev.y;
+  }
+}
+
+function moveActor(ent, dx, dy, carry=false){
+  // horizontal
+  ent.x += dx;
+  for(const s of solids()){
+    if(s.id===ent.id) continue;
+    if(!aabb(ent,s)) continue;
+    if(dx>0) ent.x=s.x-ent.w;
+    if(dx<0) ent.x=s.x+s.w;
+    if('vx' in ent) ent.vx=0;
+  }
+  // vertical
+  ent.y += dy;
+  let grounded=false;
+  for(const s of solids()){
+    if(s.id===ent.id) continue;
+    if(!aabb(ent,s)) continue;
+    if(dy>0){ ent.y=s.y-ent.h; grounded=true; if('vy' in ent) ent.vy=0; if(s.type==='movingPlatform'){ent.x+=(s._dx||0); ent.y+=(s._dy||0);} if(s.type==='conveyor' && 'vx' in ent) ent.x += (s.dir||1)*(s.speed||100)*0.016; }
+    if(dy<0){ ent.y=s.y+s.h; if('vy' in ent) ent.vy=0; }
+  }
+  return grounded;
+}
+
+function updatePlayer(dt){
+  const left=keys.has('ArrowLeft')||keys.has('KeyA');
+  const right=keys.has('ArrowRight')||keys.has('KeyD');
+  const up=keys.has('ArrowUp')||keys.has('KeyW');
+  const down=keys.has('ArrowDown')||keys.has('KeyS');
+  const jump=keys.has('Space');
+  const wantClimb = ladders().some(l=>aabb(player,{x:l.x,y:l.y,w:l.w,h:l.h}) );
+  player.climbing = wantClimb && (up||down||player.climbing);
+  if(player.climbing && wantClimb && !jump){
+    player.vx=0; player.vy=0;
+    if(up) player.y -= 170*dt;
+    if(down) player.y += 170*dt;
+    if(left) player.x -= 90*dt;
+    if(right) player.x += 90*dt;
+    player.onGround=false;
+  } else {
+    if(player.climbing && jump){ player.climbing=false; player.vy=-680; }
+    const accel = player.onGround ? 2200 : 1400;
+    if(left){player.vx-=accel*dt; player.facing=-1;}
+    if(right){player.vx+=accel*dt; player.facing=1;}
+    if(!left&&!right) player.vx *= player.onGround ? Math.pow(0.0001,dt) : Math.pow(0.15,dt);
+    player.vx = clamp(player.vx, -280, 280);
+    player.vy += 1800*dt;
+    if(jump) player.jumpBuf=0.12; else player.jumpBuf-=dt;
+    if(player.onGround) player.coyote=0.1; else player.coyote-=dt;
+    if(player.jumpBuf>0 && player.coyote>0){ player.vy=-720; player.jumpBuf=0; player.coyote=0; player.onGround=false; }
+    player.onGround = moveActor(player, player.vx*dt, player.vy*dt);
+  }
+  player.x=clamp(player.x,0,level.width-player.w);
+  if(player.y>level.height+200){ damagePlayer(99); }
+
+  player.shootCd-=dt; player.invuln-=dt; player.shield=Math.max(0,player.shield-dt);
+  if((keys.has('KeyF')||keys.has('KeyJ')) && player.shootCd<=0){
+    const count=player.weapon;
+    for(let i=0;i<count;i++){
+      bullets.push({x:player.x+(player.facing>0?player.w: -16), y:player.y+28+i*8, w:22, h:16, vx:player.facing*(520+player.weapon*30), life:1.1, dmg:1});
+    }
+    player.shootCd = player.weapon>2?0.12:0.18;
+  }
+  if(keys.has('KeyE')) interact();
+}
+
+let interactLatch=false;
+function interact(){
+  if(interactLatch) return; interactLatch=true;
+  for(const e of level.entities){
+    if(!aabb(player,e)) continue;
+    if(e.type==='switch'){ e._on=!e._on; if(e._on) activateTargets(e.targets); toast(e._on?'SWITCH ON':'SWITCH OFF'); }
+    if(e.type==='teleporter' && e.link && e._cd<=0){
+      const dest=level.entities.find(t=>t.id===e.link);
+      if(dest){ player.x=dest.x; player.y=dest.y-20; e._cd=1; dest._cd=1; toast('WHOOSH!'); }
+    }
+  }
+}
+
+function updateGameplay(dt){
+  time+=dt;
+  updateMovingPlatforms(dt);
+  updatePlayer(dt);
+  if(!keys.has('KeyE')) interactLatch=false;
+
+  // pressure plates
+  for(const e of level.entities){
+    if(e.type==='pressurePlate'){
+      const on = aabb(player,e) || level.entities.some(c=>c.type==='crate'&&aabb(c,e));
+      if(on && !e._on){ e._on=true; activateTargets(e.targets); }
+      e._on=on;
+    }
+    if(e.type==='teleporter') e._cd=Math.max(0,(e._cd||0)-dt);
+    if(e.type==='laser'){
+      if(e.period>0) e._lit = (Math.sin(time*(Math.PI*2/e.period))>0);
+      else e._lit = e.on!==false;
+      if(e._lit && aabb(player,e)) damagePlayer(1);
+    }
+  }
+
+  // pickups / keys / cells
+  for(const e of level.entities){
+    if(e._got) continue;
+    if(!aabb(player,e)) continue;
+    if(e.type==='pickup'){
+      e._got=true;
+      if(e.kind==='health'){player.hp=Math.min(player.maxHp,player.hp+2);toast('YUM!');}
+      if(e.kind==='weapon'){player.weapon=Math.min(3,player.weapon+1);toast('PEA UPGRADE!');document.querySelector('#weapon').textContent=player.weapon===1?'PEA':player.weapon===2?'DOUBLE':'SPREAD';}
+      if(e.kind==='shield'){player.shield=8;toast('BUBBLE!');}
+    }
+    if(e.type==='key'){ e._got=true; player.keys++; toast('KEY GET!'); tryUnlockDoors(); }
+    if(e.type==='powerCell'){ e._got=true; player.cells++; toast('POWER CELL!'); tryUnlockDoors(); }
+    if(e.type==='checkpoint'){ e._hit=true; player.checkpoint={x:e.x,y:e.y-10}; toast('CHECKPOINT!'); }
+    if(e.type==='exit'){ win(); }
+  }
+
+  // crates physics light
+  for(const e of level.entities){
+    if(e.type!=='crate') continue;
+    e._vy=(e._vy||0)+1800*dt;
+    const grounded=moveActor(e, (e._vx||0)*dt, e._vy*dt);
+    if(grounded) e._vy=0;
+    if(aabb(player,{x:e.x-2,y:e.y,w:e.w+4,h:e.h})){
+      if(player.x<e.x) e.x=player.x+player.w;
+      else e.x=player.x-e.w;
+      // resolve crate vs solids after push
+      moveActor(e,0,0);
+    }
+  }
+
+  // enemies
+  for(const e of level.entities){
+    if(e.type!=='enemy'||e._alive===false) continue;
+    e._phase+=dt;
+    if(e.kind==='walker'){
+      e.x += (e._dir||1)*(e.move||70)*dt;
+      if(Math.abs(e.x-(e._origin?.x||e.x))>(e.patrol||160)) e._dir*=-1;
+      e.y = e._origin?.y || e.y;
+    } else if(e.kind==='flyer'){
+      e.x = (e._origin?.x||e.x) + Math.sin(e._phase*1.4)*(e.patrol||180);
+      e.y = (e._origin?.y||e.y) + Math.cos(e._phase*1.7)*30;
+    } else if(e.kind==='turret'){
+      e._cd-=dt;
+      if(e._cd<=0 && Math.hypot(player.x-e.x,player.y-e.y)<520){
+        const ang=Math.atan2((player.y+20)-(e.y+e.h/2),(player.x+20)-(e.x+e.w/2));
+        enemyShots.push({x:e.x+e.w/2,y:e.y+e.h/2,w:14,h:14,vx:Math.cos(ang)*280,vy:Math.sin(ang)*280,life:2});
+        e._cd=1.4;
+      }
+    }
+    if(aabb(player,e)) damagePlayer(1);
+  }
+
+  // bullets
+  bullets.forEach(b=>{b.life-=dt; b.x+=b.vx*dt;});
+  bullets = bullets.filter(b=>b.life>0);
+  enemyShots.forEach(b=>{b.life-=dt; b.x+=b.vx*dt; b.y+=b.vy*dt; if(aabb(player,b)){damagePlayer(1);b.life=0;}});
+  enemyShots=enemyShots.filter(b=>b.life>0);
+
+  for(const b of bullets){
+    for(const e of level.entities){
+      if(e.type==='enemy'&&e._alive!==false&&aabb(b,e)){
+        e._hp-=b.dmg; b.life=0;
+        if(e._hp<=0){ e._alive=false; fx.push({x:e.x,y:e.y,s:90,life:.4}); toast('BOOM!'); }
+      }
+      if(e.type==='destructible'&&!e._dead&&aabb(b,e)){
+        e._hp-=b.dmg; b.life=0;
+        if(e._hp<=0){ e._dead=true; e.y=99999; fx.push({x:e.x,y:e.y,s:100,life:.45}); }
+      }
+    }
+  }
+  fx.forEach(f=>f.life-=dt); fx=fx.filter(f=>f.life>0);
+
+  // camera
+  const viewW=canvas.clientWidth/cam.zoom, viewH=canvas.clientHeight/cam.zoom;
+  const tx=player.x+player.w/2-viewW*.42, ty=player.y+player.h/2-viewH*.55;
+  cam.x += (tx-cam.x)*Math.min(1,dt*6);
+  cam.y += (ty-cam.y)*Math.min(1,dt*6);
+  cam.x=clamp(cam.x,0,Math.max(0,level.width-viewW));
+  cam.y=clamp(cam.y,0,Math.max(0,level.height-viewH));
+
+  document.querySelector('#hp').textContent=player.hp;
+  document.querySelector('#cells').textContent=player.cells;
+  document.querySelector('#keys').textContent=player.keys;
+}
+
+function tryUnlockDoors(){
+  for(const e of level.entities){
+    if(e.type!=='door'||!e.locked) continue;
+    if(e.needsKey && player.keys>0){ e.locked=false; player.keys--; toast(`${e.label||'DOOR'} OPEN`); }
+    if(e.needsPower && player.cells>0){ /* still needs switch usually */ }
+    if(e.id==='door_exit' && player.cells>0){
+      // exit still requires switch for spectacle, but allow power note
+    }
+  }
+}
+
+function damagePlayer(n){
+  if(player.invuln>0) return;
+  if(player.shield>0){player.shield=0; player.invuln=.8; toast('SHIELD POP!'); return;}
+  player.hp-=n; player.invuln=1;
+  if(player.hp<=0){
+    toast('OUCH! CHECKPOINT...');
+    player.hp=player.maxHp;
+    player.x=player.checkpoint.x; player.y=player.checkpoint.y;
+    player.vx=0; player.vy=0;
+  }
+}
+function win(){
+  mode='title';
+  document.querySelector('#win').classList.add('show');
+}
+
+function updateEditCamera(dt){
+  const spd=520/cam.zoom;
+  if(keys.has('ArrowLeft')||keys.has('KeyA')) cam.x-=spd*dt;
+  if(keys.has('ArrowRight')||keys.has('KeyD')) cam.x+=spd*dt;
+  if(keys.has('ArrowUp')||keys.has('KeyW')) cam.y-=spd*dt;
+  if(keys.has('ArrowDown')||keys.has('KeyS')) cam.y+=spd*dt;
+  const viewW=canvas.clientWidth/cam.zoom, viewH=canvas.clientHeight/cam.zoom;
+  cam.x=clamp(cam.x,-100,level.width-viewW+100);
+  cam.y=clamp(cam.y,-100,level.height-viewH+100);
+}
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.033,(now-last)/1000); last=now;
+  if(mode==='play') updateGameplay(dt);
+  else if(mode==='edit') updateEditCamera(dt);
+  drawWorld(dt);
+  requestAnimationFrame(frame);
+}
+
+// input
+addEventListener('keydown',e=>{
+  keys.add(e.code);
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) e.preventDefault();
+  if(e.code==='Escape'){ if(mode==='play') openEditor(); else if(mode==='edit') startPlay(); }
+  if(mode==='edit' && (e.metaKey||e.ctrlKey) && e.code==='KeyZ'){ e.preventDefault(); e.shiftKey?redo():undo(); }
+  if(mode==='edit' && (e.code==='Delete' || e.code==='Backspace')){ if(edit.selected){ pushUndo(); level.entities=level.entities.filter(en=>en!==edit.selected); selectEntity(null);} }
+});
+addEventListener('keyup',e=>keys.delete(e.code));
+
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const before=worldFromEvent(e);
+  cam.zoom=clamp(cam.zoom*(e.deltaY>0?.9:1.1), .35, 2.5);
+  const after=worldFromEvent(e);
+  cam.x += before.x-after.x; cam.y += before.y-after.y;
+},{passive:false});
+
+canvas.addEventListener('pointerdown',e=>{
+  if(mode!=='edit') return;
+  canvas.setPointerCapture(e.pointerId);
+  const w=worldFromEvent(e);
+  if(e.button===1 || e.altKey){ edit.pan={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y}; return; }
+  if(edit.linkFrom){
+    const t=hitTest(w.x,w.y);
+    if(t && (t.type==='door'||t.type==='bridge'||t.type==='laser')){
+      pushUndo(); edit.linkFrom.targets=Array.from(new Set([...(edit.linkFrom.targets||[]), t.id]));
+      toast(`Linked ${t.id}`); selectEntity(edit.linkFrom);
+    }
+    edit.linkFrom=null; return;
+  }
+  if(edit.tool==='select'){
+    const t=hitTest(w.x,w.y); selectEntity(t);
+    if(t) edit.drag={ox:w.x-t.x, oy:w.y-t.y, moved:false};
+  } else placeEntity(w.x,w.y);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(mode!=='edit') return;
+  if(edit.pan){ cam.x=edit.pan.cx-(e.clientX-edit.pan.x)/cam.zoom; cam.y=edit.pan.cy-(e.clientY-edit.pan.y)/cam.zoom; return; }
+  if(edit.drag && edit.selected){
+    const w=worldFromEvent(e);
+    if(!edit.drag.moved){ pushUndo(); edit.drag.moved=true; }
+    edit.selected.x=snap(w.x-edit.drag.ox); edit.selected.y=snap(w.y-edit.drag.oy);
+  }
+});
+canvas.addEventListener('pointerup',()=>{ edit.pan=null; edit.drag=null; });
+
+// UI buttons
+document.querySelector('#btnStart').onclick=()=>startPlay();
+document.querySelector('#btnAgain').onclick=()=>startPlay();
+document.querySelector('#btnStartEdit').onclick=()=>openEditor();
+document.querySelector('#btnPlay').onclick=()=>startPlay();
+document.querySelector('#btnEdit').onclick=()=>openEditor();
+document.querySelector('#btnUndo').onclick=undo;
+document.querySelector('#btnRedo').onclick=redo;
+document.querySelector('#btnGrid').onclick=()=>{edit.grid=!edit.grid; document.querySelector('#btnGrid').textContent=edit.grid?'GRID ON':'GRID OFF';};
+document.querySelector('#btnSnap').onclick=()=>{edit.snap=!edit.snap; document.querySelector('#btnSnap').textContent=edit.snap?'SNAP ON':'SNAP OFF';};
+document.querySelector('#btnDup').onclick=()=>{
+  if(!edit.selected)return; pushUndo();
+  const c=cloneLevel({e:edit.selected}).e; c.id=nextId(c.type); c.x+=48; c.y+=48;
+  level.entities.push(c); selectEntity(c);
+};
+document.querySelector('#btnDel').onclick=()=>{ if(!edit.selected)return; pushUndo(); level.entities=level.entities.filter(e=>e!==edit.selected); selectEntity(null); };
+document.querySelector('#lvlW').onchange=e=>{pushUndo(); level.width=Number(e.target.value)||level.width;};
+document.querySelector('#lvlH').onchange=e=>{pushUndo(); level.height=Number(e.target.value)||level.height;};
+document.querySelector('#btnSave').onclick=()=>{
+  const data=cloneLevel(level); delete data._pristine;
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(level.name||'doompickle-level').replace(/\s+/g,'-').toLowerCase()+'.json'; a.click();
+  localStorage.setItem('grannyBoomDoompickleLevel', JSON.stringify(data)); localStorage.setItem('grannyBoomDoompickleUseSave','1');
+  toast('LEVEL SAVED');
+};
+document.querySelector('#btnLoad').onclick=()=>document.querySelector('#fileIn').click();
+document.querySelector('#fileIn').onchange=async ev=>{
+  const f=ev.target.files?.[0]; if(!f)return;
+  level=JSON.parse(await f.text()); level._pristine=cloneLevel(level); resetRuntime(); syncLevelInputs(); toast('LEVEL LOADED'); openEditor();
+};
+
+async function boot(){
+  await loadAssets();
+  let data=null;
+  const res=await fetch('assets/doompickle/levels/factory-01.json?v=2');
+  data=await res.json();
+  try{
+    const saved=localStorage.getItem('grannyBoomDoompickleLevel');
+    // Only use local save if it looks like the same mission name and user opted in via editor save.
+    if(saved){
+      const parsed=JSON.parse(saved);
+      if(parsed && parsed.name && localStorage.getItem('grannyBoomDoompickleUseSave')==='1') data=parsed;
+    }
+  }catch{}
+  level=data; level._pristine=cloneLevel(level);
+  resize(); buildPalette(); syncLevelInputs();
+  requestAnimationFrame(frame);
+}
+boot();
+</script>
+</body>
+</html>
