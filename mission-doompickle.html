@@ -51,12 +51,16 @@
 <div id="wrap">
   <header>
     <h1>MISSION <span>DOOMPICKLE</span></h1>
-    <button class="btn" id="btnPlay">PLAY LEVEL</button>
+    <button class="btn" id="btnPlay">PLAY SCREEN</button>
     <button class="btn hot" id="btnEdit">EDITOR</button>
+    <button class="btn" id="btnPrevScreen" title="Previous screen">◀</button>
+    <button class="btn" id="btnNextScreen" title="Next screen">▶</button>
+    <button class="btn" id="btnRegen" title="Autogenerate this screen">REGEN</button>
     <button class="btn" id="btnSave">SAVE JSON</button>
     <button class="btn" id="btnLoad">LOAD JSON</button>
     <input type="file" id="fileIn" accept="application/json,.json" hidden />
     <span class="grow"></span>
+    <span id="screenTag" style="opacity:.85;font:800 12px system-ui">SCREEN 1/5</span>
     <button class="btn" id="btnUndo" title="Undo">UNDO</button>
     <button class="btn" id="btnRedo" title="Redo">REDO</button>
   </header>
@@ -84,13 +88,13 @@
     <div id="start">
       <div class="card">
         <h2>MISSION <em>DOOMPICKLE</em></h2>
-        <p>Alien factory heist. Explore, climb, shoot, and restore power to the exit gate.</p>
+        <p>Each screen is one packed challenge. Reach the exit portal on the <b>right</b>.</p>
         <p style="font-size:12px;opacity:.8">A/D move · W/S climb · SPACE jump · F shoot · E interact · Esc editor/play</p>
-        <button class="btn ok" id="btnStart" style="font-size:16px;padding:12px 22px;margin-top:8px">START MISSION</button>
+        <button class="btn ok" id="btnStart" style="font-size:16px;padding:12px 22px;margin-top:8px">START SCREEN</button>
         <button class="btn" id="btnStartEdit" style="margin-top:8px">OPEN EDITOR</button>
       </div>
     </div>
-    <div id="win"><div class="card"><h2 style="color:#5dff9a;font:900 40px Impact">FACTORY CLEARED!</h2><p>Doompickle power restored. Granny rides again.</p><button class="btn ok" id="btnAgain">PLAY AGAIN</button></div></div>
+    <div id="win"><div class="card"><h2 style="color:#5dff9a;font:900 40px Impact" id="winTitle">SCREEN CLEARED!</h2><p id="winBody">Exit portal reached.</p><button class="btn ok" id="btnAgain">CONTINUE</button></div></div>
   </div>
 </div>
 <script>
@@ -98,8 +102,9 @@
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
 const ASSET = {
-  bgFar: 'assets/doompickle/bg-far.jpg',
-  bgMid: 'assets/doompickle/bg-mid.png',
+  bgFar: 'assets/doompickle/bg-play.jpg',
+  bgMid: 'assets/doompickle/bg-haze.jpg',
+  bgSplash: 'assets/doompickle/bg-far.jpg',
   grannyR: 'assets/doompickle/granny-right.png',
   grannyL: 'assets/doompickle/granny-left.png',
   walker: 'assets/doompickle/enemy-walker.png',
@@ -116,9 +121,16 @@ const ASSET = {
   station: 'assets/doompickle/deco-station.png',
   cluster: 'assets/doompickle/deco-cluster.png',
   platforms: 'assets/doompickle/platforms.png',
+  bridge: 'assets/doompickle/prop-bridge.png',
   door: 'assets/doompickle/door-exit.png',
   ladder: 'assets/doompickle/ladder.png',
   powerCell: 'assets/doompickle/prop-powercell.png',
+  crate: 'assets/doompickle/prop-crate.png',
+  switch: 'assets/doompickle/prop-switch.png',
+  key: 'assets/doompickle/prop-key.png',
+  destructible: 'assets/doompickle/prop-destructible.png',
+  portal: 'assets/doompickle/prop-portal-purple.png',
+  pressure: 'assets/doompickle/prop-boost.png',
 };
 const images = {};
 function loadImage(src){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
@@ -150,10 +162,14 @@ const TOOLS = [
 let level = null;
 let mode = 'title'; // title | play | edit
 let keys = new Set();
-let cam = {x:0,y:0,zoom:1};
+let cam = {x:0,y:0,zoom:.55};
 let player, bullets, enemyShots, fx, time, toastT;
 let edit = {tool:'platform', selected:null, grid:true, snap:true, drag:null, pan:null, linkFrom:null, undo:[], redo:[], hover:null};
 let uid = 1;
+let screenIndex = 0;
+let screenList = [];
+let pendingAdvance = false;
+const SCREEN_W = 2400, SCREEN_H = 1280;
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const aabb=(a,b)=>a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
@@ -203,11 +219,38 @@ function resetRuntime(){
   }
 }
 
+function fitScreenCamera(hard=false){
+  if(!level) return;
+  const pad=48;
+  const vw=Math.max(320, canvas.clientWidth);
+  const vh=Math.max(240, canvas.clientHeight);
+  const zx=(vw-pad*2)/level.width;
+  const zy=(vh-pad*2)/level.height;
+  // Zoom out so the whole screen arena is visible (Mega Man / Trine room feel).
+  const z=clamp(Math.min(zx, zy, level.screen===false ? 1 : 0.95), .28, 1.15);
+  cam.zoom=hard?z: cam.zoom + (z-cam.zoom)*.35;
+  const viewW=vw/cam.zoom, viewH=vh/cam.zoom;
+  const tx=Math.max(0,(level.width-viewW)/2);
+  const ty=Math.max(0,(level.height-viewH)/2);
+  if(hard || level.screen!==false){
+    cam.x=tx; cam.y=ty;
+  }
+}
+
+function updateScreenTag(){
+  const el=document.querySelector('#screenTag');
+  if(!el) return;
+  const total=Math.max(1, screenList.length||5);
+  const name=level?.name?` · ${level.name}`:'';
+  el.textContent=`SCREEN ${screenIndex+1}/${total}${name}`;
+}
+
 function startPlay(fromCheckpoint=false){
   document.querySelector('#start').classList.add('hidden');
   document.querySelector('#win').classList.remove('show');
   document.querySelector('#editor').classList.remove('open');
   mode='play'; document.querySelector('#modeTag').textContent='PLAY';
+  pendingAdvance=false;
   // Play the current editor/level data; snapshot for restart.
   const snapshot=cloneLevel(level); delete snapshot._pristine;
   level=snapshot; level._pristine=cloneLevel(snapshot);
@@ -220,7 +263,9 @@ function startPlay(fromCheckpoint=false){
     coyote:0, jumpBuf:0
   };
   bullets=[]; enemyShots=[]; fx=[]; time=0;
-  toast('GO GO GRANNY!');
+  fitScreenCamera(true);
+  updateScreenTag();
+  toast(level.subtitle || 'GO GO GRANNY!');
 }
 
 function openEditor(){
@@ -344,12 +389,23 @@ function resize(){
 addEventListener('resize',resize);
 
 function drawPlatform(e,x,y){
-  if(images.platforms && e.style!=='pillar'){
-    const tile=images.platforms;
-    const th=Math.max(24,e.h);
-    for(let ox=0; ox<e.w; ox+=128){
-      const tw=Math.min(128, e.w-ox);
-      ctx.drawImage(tile, 0, 0, Math.min(256,tile.width), tile.height, x+ox, y, tw, th);
+  const img = (e.type==='bridge' && images.bridge) ? images.bridge : images.platforms;
+  if(img && e.style!=='pillar'){
+    // Stretch the HD platform/bridge art; tile only for very long ground strips.
+    const th = Math.max(e.h, e.type==='bridge' ? 48 : 40);
+    const drawH = e.type==='conveyor' ? th : Math.max(th, Math.round(th * 1.35));
+    const drawY = y - (drawH - th) * 0.35;
+    if(e.w > 520 && img.width > 200){
+      const slice = Math.max(180, Math.floor(img.width * 0.42));
+      for(let ox=0; ox<e.w; ox+=slice-24){
+        const tw=Math.min(slice, e.w-ox);
+        ctx.drawImage(img, 0, 0, Math.min(img.width, Math.floor(img.width*tw/slice)), img.height, x+ox, drawY, tw, drawH);
+      }
+    } else {
+      ctx.drawImage(img, x, drawY, e.w, drawH);
+    }
+    if(e.type==='movingPlatform'){
+      ctx.fillStyle='#5dff9aaa'; ctx.fillRect(x+10, y+6, e.w-20, 5);
     }
     return;
   }
@@ -359,50 +415,59 @@ function drawPlatform(e,x,y){
   ctx.fillStyle=g; ctx.fillRect(x,y,e.w,e.h);
   ctx.fillStyle='#2fe7ffcc'; ctx.fillRect(x,y,e.w,4);
   ctx.fillStyle='#ff4ec855'; ctx.fillRect(x,y+e.h-5,e.w,5);
-  ctx.strokeStyle='#d7e7ff88'; ctx.strokeRect(x+.5,y+.5,e.w-1,e.h-1);
 }
 function drawDeco(e){
   const art=e.art==='mushrooms'?images.mushrooms:e.art==='station'?images.station:e.art==='cluster'?images.cluster:images.crystals;
+  ctx.globalAlpha = e.layer==='foreground' ? 0.55 : 0.4;
   if(art) ctx.drawImage(art,e.x,e.y,e.w,e.h);
   else {ctx.fillStyle='#7d5cff88';ctx.fillRect(e.x,e.y,e.w,e.h);}
+  ctx.globalAlpha = 1;
 }
 
 function drawWorld(dt){
   const viewW=canvas.clientWidth, viewH=canvas.clientHeight;
   ctx.clearRect(0,0,viewW,viewH);
-  // sky
+  // deep readable sky — gameplay sits on top of quiet atmosphere, not the splash logo
   const sky=ctx.createLinearGradient(0,0,0,viewH);
-  sky.addColorStop(0,'#143a62'); sky.addColorStop(.55,'#0c2744'); sky.addColorStop(1,'#07131f');
+  sky.addColorStop(0,'#0a1a2e'); sky.addColorStop(.45,'#071422'); sky.addColorStop(1,'#040b14');
   ctx.fillStyle=sky; ctx.fillRect(0,0,viewW,viewH);
 
-  // parallax far
+  // Atmosphere stays visible but quiet — never louder than gameplay
   if(images.bgFar){
-    const px=-cam.x*0.12, py=-cam.y*0.04;
-    const bw=viewW*1.25, bh=viewH*0.78;
-    ctx.globalAlpha=.95;
-    ctx.drawImage(images.bgFar, (px%bw+bw)%bw - bw*0.15, viewH*0.08 + py, bw, bh);
-    ctx.drawImage(images.bgFar, (px%bw+bw)%bw - bw*0.15 + bw-2, viewH*0.08 + py, bw, bh);
+    const px=-cam.x*0.08, py=-cam.y*0.03;
+    const bw=viewW*1.12, bh=viewH*0.62;
+    ctx.globalAlpha=0.52;
+    ctx.drawImage(images.bgFar, (px%bw+bw)%bw - bw*0.08, viewH*0.0 + py, bw, bh);
+    ctx.drawImage(images.bgFar, (px%bw+bw)%bw - bw*0.08 + bw-2, viewH*0.0 + py, bw, bh);
     ctx.globalAlpha=1;
   }
   if(images.bgMid){
-    const px=-cam.x*0.28;
-    const bw=viewW*1.1, bh=viewH*0.42;
-    ctx.globalAlpha=.75;
-    ctx.drawImage(images.bgMid, (px%bw+bw)%bw - 40, viewH*0.38, bw, bh);
-    ctx.drawImage(images.bgMid, (px%bw+bw)%bw - 40 + bw-2, viewH*0.38, bw, bh);
+    const px=-cam.x*0.16;
+    const bw=viewW*1.05, bh=viewH*0.3;
+    ctx.globalAlpha=0.18;
+    ctx.drawImage(images.bgMid, (px%bw+bw)%bw - 20, viewH*0.52, bw, bh);
+    ctx.drawImage(images.bgMid, (px%bw+bw)%bw - 20 + bw-2, viewH*0.52, bw, bh);
     ctx.globalAlpha=1;
   }
+  // Soft lower scrim only — keeps ground readable without killing the sky
+  const veil=ctx.createLinearGradient(0,0,0,viewH);
+  veil.addColorStop(0,'rgba(4,10,18,0.12)');
+  veil.addColorStop(0.45,'rgba(4,10,18,0.28)');
+  veil.addColorStop(1,'rgba(4,10,18,0.55)');
+  ctx.fillStyle=veil; ctx.fillRect(0,0,viewW,viewH);
 
   ctx.save();
   ctx.scale(cam.zoom,cam.zoom);
   ctx.translate(-cam.x,-cam.y);
 
-  // Solid alien ground extending to the horizon line of the level
+  // Light playfield wash so platforms pop without flattening the scene
+  ctx.fillStyle='rgba(6,14,24,0.28)';
+  ctx.fillRect(-80, 160, level.width+160, level.height-140);
   const groundY=level.height-80;
   const gg=ctx.createLinearGradient(0,groundY-120,0,level.height+200);
-  gg.addColorStop(0,'#246b4a'); gg.addColorStop(.5,'#1b553b'); gg.addColorStop(1,'#0f2f22');
+  gg.addColorStop(0,'#163528'); gg.addColorStop(.5,'#102820'); gg.addColorStop(1,'#081610');
   ctx.fillStyle=gg; ctx.fillRect(-400, groundY-40, level.width+800, 500);
-  ctx.fillStyle='#2f8a5c55';
+  ctx.fillStyle='#2f8a5c33';
   for(let x=-400;x<level.width+400;x+=120){ctx.fillRect(x, groundY, 60, 18);}
   // distant factory silhouettes (cheap depth without extra assets)
   ctx.fillStyle='#0a1c2eaa';
@@ -461,60 +526,67 @@ function drawEntity(e){
     }
     if(e.type==='movingPlatform'){ctx.fillStyle='#5dff9a';ctx.fillRect(r.x+8,r.y+8,e.w-16,6);}
   } else if(e.type==='ladder'){
-    if(images.ladder) ctx.drawImage(images.ladder, e.x, e.y, e.w, e.h);
-    else {
-      ctx.fillStyle='#6b4a2b'; ctx.fillRect(e.x+e.w*.35,e.y,e.w*.3,e.h);
-      ctx.fillStyle='#c28a4a';
-      for(let y=e.y+10;y<e.y+e.h;y+=28) ctx.fillRect(e.x+4,y,e.w-8,8);
+    if(images.ladder){
+      const lw=Math.max(e.w*1.6, 56);
+      ctx.drawImage(images.ladder, e.x-(lw-e.w)/2, e.y, lw, e.h);
     }
   } else if(e.type==='door'){
     if(mode==='play' && !e.locked) return;
-    if(images.door) ctx.drawImage(images.door, e.x, e.y, e.w, e.h);
-    else {
-      const g=ctx.createLinearGradient(e.x,e.y,e.x+e.w,e.y);
-      g.addColorStop(0,e.locked?'#6a2038':'#1e6a4a'); g.addColorStop(1,e.locked?'#3a1020':'#0f3a28');
-      ctx.fillStyle=g; ctx.fillRect(e.x,e.y,e.w,e.h);
+    // Locked gates use sealed metal door art (no chroma-magenta portal fill)
+    if(images.door){
+      const dw=e.w*2.1, dh=e.h*1.2;
+      ctx.drawImage(images.door, e.x-(dw-e.w)/2, e.y-(dh-e.h)*0.12, dw, dh);
     }
-    ctx.fillStyle='#ffe45a'; ctx.font='800 12px system-ui'; ctx.fillText(e.label||'DOOR', e.x+6, e.y+20);
   } else if(e.type==='switch'){
-    ctx.fillStyle=e._on?'#5dff9a':'#889'; ctx.fillRect(e.x+8,e.y+20,e.w-16,e.h-20);
-    ctx.fillStyle=e._on?'#ffe45a':'#ff4ec8'; ctx.beginPath(); ctx.arc(e.x+e.w/2,e.y+16,12,0,7); ctx.fill();
+    if(images.switch){
+      const sh=e.h*1.45, sw=e.w*1.5;
+      ctx.globalAlpha = e._on ? 1 : 0.92;
+      ctx.drawImage(images.switch, e.x-(sw-e.w)/2, e.y-(sh-e.h), sw, sh);
+      ctx.globalAlpha=1;
+      if(e._on){ ctx.fillStyle='#5dff9a88'; ctx.beginPath(); ctx.arc(e.x+e.w/2,e.y+10,10,0,7); ctx.fill(); }
+    } else {
+      ctx.fillStyle=e._on?'#5dff9a':'#889'; ctx.fillRect(e.x+8,e.y+20,e.w-16,e.h-20);
+      ctx.fillStyle=e._on?'#ffe45a':'#ff4ec8'; ctx.beginPath(); ctx.arc(e.x+e.w/2,e.y+16,12,0,7); ctx.fill();
+    }
   } else if(e.type==='pressurePlate'){
-    ctx.fillStyle=e._on?'#5dff9a':'#c9a227'; ctx.fillRect(e.x,e.y,e.w,e.h);
+    if(images.pressure) ctx.drawImage(images.pressure, e.x-8, e.y-28, e.w+16, e.h+36);
+    else { ctx.fillStyle=e._on?'#5dff9a':'#c9a227'; ctx.fillRect(e.x,e.y,e.w,e.h); }
   } else if(e.type==='key'){
     if(e._got&&mode==='play')return;
-    ctx.fillStyle='#ffe45a'; ctx.fillRect(e.x+8,e.y+10,e.w-16,e.h-20);
-    ctx.beginPath();ctx.arc(e.x+e.w/2,e.y+14,12,0,7);ctx.fill();
+    if(images.key) ctx.drawImage(images.key, e.x-6, e.y-6, e.w+12, e.h+12);
+    else {
+      ctx.fillStyle='#ffe45a'; ctx.fillRect(e.x+8,e.y+10,e.w-16,e.h-20);
+      ctx.beginPath();ctx.arc(e.x+e.w/2,e.y+14,12,0,7);ctx.fill();
+    }
   } else if(e.type==='powerCell'){
     if(e._got&&mode==='play')return;
     if(images.powerCell) ctx.drawImage(images.powerCell, e.x-8, e.y-20, e.w+16, e.h+28);
-    else {
-      ctx.fillStyle='#2fe7ff'; ctx.fillRect(e.x,e.y,e.w,e.h);
-      ctx.fillStyle='#031018'; ctx.font='900 11px system-ui'; ctx.fillText('CELL',e.x+6,e.y+28);
-    }
   } else if(e.type==='crate'){
-    ctx.fillStyle='#8a5a2b'; ctx.fillRect(e.x,e.y,e.w,e.h);
-    ctx.strokeStyle='#ffd59a'; ctx.strokeRect(e.x,e.y,e.w,e.h);
-    ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+e.w,e.y+e.h);ctx.moveTo(e.x+e.w,e.y);ctx.lineTo(e.x,e.y+e.h);ctx.stroke();
+    if(images.crate) ctx.drawImage(images.crate, e.x-4, e.y-8, e.w+8, e.h+8);
   } else if(e.type==='destructible'){
     if(e._dead&&mode==='play')return;
-    ctx.fillStyle='#5a3148'; ctx.fillRect(e.x,e.y,e.w,e.h);
-    ctx.fillStyle='#ff4ec8'; ctx.fillRect(e.x+8,e.y+10,e.w-16,8);
+    if(images.destructible) ctx.drawImage(images.destructible, e.x-6, e.y-6, e.w+12, e.h+12);
   } else if(e.type==='laser'){
     const lit = mode==='edit' ? e.on!==false : e._lit;
     if(!lit) {ctx.fillStyle='#2fe7ff33';ctx.fillRect(e.x,e.y,e.w,e.h);return;}
     ctx.fillStyle='#ff2a6a'; ctx.shadowColor='#ff2a6a'; ctx.shadowBlur=12;
     ctx.fillRect(e.x,e.y,e.w,e.h); ctx.shadowBlur=0;
   } else if(e.type==='teleporter'){
-    ctx.fillStyle='#7c4dff'; ctx.beginPath(); ctx.ellipse(e.x+e.w/2,e.y+e.h*.7,e.w*.45,e.h*.28,0,0,7); ctx.fill();
-    ctx.strokeStyle='#d9c2ff'; ctx.stroke();
+    if(images.portal) ctx.drawImage(images.portal, e.x-10, e.y-10, e.w+20, e.h+20);
+    else {
+      ctx.fillStyle='#7c4dff'; ctx.beginPath(); ctx.ellipse(e.x+e.w/2,e.y+e.h*.7,e.w*.45,e.h*.28,0,0,7); ctx.fill();
+    }
   } else if(e.type==='checkpoint'){
     ctx.fillStyle=e._hit?'#5dff9a':'#2fe7ff'; ctx.fillRect(e.x+e.w*.4,e.y,8,e.h);
     ctx.fillRect(e.x+e.w*.4,e.y,e.w*.5,24);
   } else if(e.type==='exit'){
-    ctx.fillStyle='#5dff9a55'; ctx.fillRect(e.x,e.y,e.w,e.h);
-    ctx.strokeStyle='#5dff9a'; ctx.strokeRect(e.x,e.y,e.w,e.h);
-    ctx.fillStyle='#5dff9a'; ctx.font='900 18px Impact'; ctx.fillText('EXIT',e.x+20,e.y+40);
+    if(images.portal){
+      ctx.globalAlpha=.95;
+      ctx.drawImage(images.portal, e.x-20, e.y-10, e.w+40, e.h+30);
+      ctx.globalAlpha=1;
+    } else {
+      ctx.fillStyle='#5dff9a55'; ctx.fillRect(e.x,e.y,e.w,e.h);
+    }
   } else if(e.type==='pickup'){
     if(e._got&&mode==='play')return;
     const img=e.kind==='weapon'?images.weapon:e.kind==='shield'?images.shield:images.hp;
@@ -685,7 +757,10 @@ function updateGameplay(dt){
     if(e.type==='key'){ e._got=true; player.keys++; toast('KEY GET!'); tryUnlockDoors(); }
     if(e.type==='powerCell'){ e._got=true; player.cells++; toast('POWER CELL!'); tryUnlockDoors(); }
     if(e.type==='checkpoint'){ e._hit=true; player.checkpoint={x:e.x,y:e.y-10}; toast('CHECKPOINT!'); }
-    if(e.type==='exit'){ win(); }
+    if(e.type==='exit'){
+      const door=level.entities.find(d=>d.id==='door_exit');
+      if(!door || !door.locked) win();
+    }
   }
 
   // crates physics light
@@ -744,11 +819,20 @@ function updateGameplay(dt){
   }
   fx.forEach(f=>f.life-=dt); fx=fx.filter(f=>f.life>0);
 
-  // camera
+  // camera — screen levels stay zoomed out so the full challenge is readable
+  fitScreenCamera(false);
   const viewW=canvas.clientWidth/cam.zoom, viewH=canvas.clientHeight/cam.zoom;
-  const tx=player.x+player.w/2-viewW*.42, ty=player.y+player.h/2-viewH*.55;
-  cam.x += (tx-cam.x)*Math.min(1,dt*6);
-  cam.y += (ty-cam.y)*Math.min(1,dt*6);
+  if(level.screen===false){
+    const tx=player.x+player.w/2-viewW*.42, ty=player.y+player.h/2-viewH*.55;
+    cam.x += (tx-cam.x)*Math.min(1,dt*6);
+    cam.y += (ty-cam.y)*Math.min(1,dt*6);
+  } else {
+    // gentle bias toward player inside the fitted room
+    const tx=clamp(player.x+player.w/2-viewW*.5, 0, Math.max(0,level.width-viewW));
+    const ty=clamp(player.y+player.h/2-viewH*.55, 0, Math.max(0,level.height-viewH));
+    cam.x += (tx-cam.x)*Math.min(1,dt*2.2);
+    cam.y += (ty-cam.y)*Math.min(1,dt*2.2);
+  }
   cam.x=clamp(cam.x,0,Math.max(0,level.width-viewW));
   cam.y=clamp(cam.y,0,Math.max(0,level.height-viewH));
 
@@ -780,8 +864,118 @@ function damagePlayer(n){
   }
 }
 function win(){
+  if(pendingAdvance) return;
+  pendingAdvance=true;
   mode='title';
+  const more = screenIndex+1 < (screenList.length||0);
+  document.querySelector('#winTitle').textContent = more ? 'SCREEN CLEARED!' : 'FACTORY CLEARED!';
+  document.querySelector('#winBody').textContent = more
+    ? `${level.name||'Screen'} done. Next portal warming up…`
+    : 'Doompickle power restored. Granny rides again.';
+  document.querySelector('#btnAgain').textContent = more ? 'NEXT SCREEN' : 'PLAY AGAIN';
   document.querySelector('#win').classList.add('show');
+}
+
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+
+function generateScreenLevel(index=0, seed=42000+index*97){
+  const r=mulberry32(seed>>>0);
+  const pick=a=>a[Math.floor(r()*a.length)];
+  const ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+  const W=SCREEN_W, H=SCREEN_H, GY=H-80;
+  const names=[
+    ['DOOMPICKLE INTAKE','Screen 01 — Intake Shaft'],
+    ['COOLANT CATWALK','Screen 02 — Coolant Catwalk'],
+    ['SPARK STACK','Screen 03 — Spark Stack'],
+    ['MAGENTA VAULT','Screen 04 — Magenta Vault'],
+    ['CORE GATE','Screen 05 — Core Gate'],
+  ];
+  const [name,subtitle]=names[index%names.length];
+  const diff=index;
+  const ents=[]; let n=1;
+  const add=(e)=>{ if(!e.id) e.id=`${e.type}_${n++}`; ents.push(e); return e; };
+
+  add({type:'platform',id:'ground_main',x:0,y:GY,w:W,h:80,style:'metal',layer:'collision'});
+  add({type:'platform',id:'wall_l',x:0,y:80,w:48,h:GY-80,style:'pillar',layer:'collision'});
+  add({type:'platform',id:'wall_r',x:W-48,y:80,w:48,h:GY-280,style:'pillar',layer:'collision'});
+  add({type:'platform',x:60,y:GY-40,w:280,h:40,style:'metal',layer:'collision'});
+
+  const platforms=[];
+  const route=[
+    [360,GY-160,220],[620,GY-300,180],[920,GY-420,200],[1180,GY-260,180],
+    [1420,GY-480,220],[1680,GY-360,200],[1920,GY-220,240],
+  ];
+  for(const [x,y,w] of route){
+    const yy=clamp(y+ri(-30,30),180,GY-120);
+    platforms.push(add({type:'platform',x,y:yy,w,h:36,style:'metal',layer:'collision'}));
+  }
+  for(let i=0;i<4+diff;i++){
+    const x=ri(320,2000), y=ri(200,GY-140), w=pick([160,200,240,280]);
+    platforms.push(add({type:'platform',x,y,w,h:36,style:'metal',layer:'collision'}));
+  }
+  for(const [x,y,h] of [[540,GY-300,260],[1080,GY-420,280],[1540,GY-480,320]]){
+    add({type:'ladder',x,y,w:44,h,layer:'gameplay'});
+  }
+  for(let i=0;i<1+Math.floor(diff/2);i++){
+    const x=700+i*420, y0=GY-140-i*80, y1=y0-220-ri(0,80);
+    add({type:'movingPlatform',x,y:y0,w:160,h:36,style:'metal',path:[[x,y0],[x,y1]],speed:55+diff*10,layer:'collision'});
+  }
+  if(diff>=1) add({type:'conveyor',x:900,y:GY,w:360,h:80,dir:r()>.5?1:-1,speed:100+diff*20,style:'metal',layer:'collision'});
+  for(const x of [800,1300,1750].slice(0,1+diff)){
+    const h=280+ri(0,120); add({type:'laser',x,y:GY-h-40,w:16,h,on:true,period:diff<2?0:+(1.6+r()*1.2).toFixed(2),layer:'gameplay'});
+  }
+  add({type:'destructible',x:1280,y:GY-180,w:56,h:180,hp:2+diff,layer:'collision'});
+  const cellPlat=platforms.reduce((a,b)=> (b.y<a.y?b:a), platforms[0]);
+  add({type:'powerCell',id:'cell_main',x:cellPlat.x+cellPlat.w/2-22,y:cellPlat.y-50,w:44,h:44,layer:'gameplay'});
+  const rightPlats=platforms.filter(p=>p.x>1400);
+  const sp=pick(rightPlats.length?rightPlats:platforms);
+  add({type:'switch',id:'switch_power',x:sp.x+sp.w/2-24,y:sp.y-56,w:48,h:56,targets:['door_exit'],layer:'gameplay'});
+  if(diff>=2){
+    const kp=pick(platforms.filter(p=>p.x<1000).concat(platforms[0]));
+    add({type:'key',x:kp.x+20,y:kp.y-44,w:40,h:40,layer:'gameplay'});
+    add({type:'door',id:'door_cache',x:1700,y:GY-180,w:56,h:180,locked:true,needsKey:true,label:'CACHE',layer:'gameplay'});
+    add({type:'pickup',x:1760,y:GY-60,w:48,h:48,kind:'weapon',layer:'gameplay'});
+    add({type:'pickup',x:1820,y:GY-60,w:48,h:48,kind:'shield',layer:'gameplay'});
+  }
+  if(diff>=3){
+    add({type:'bridge',id:'bridge_1',x:2000,y:GY-200,w:280,h:36,style:'metal',enabled:false,layer:'collision'});
+    ents.find(e=>e.id==='switch_power').targets=['door_exit','bridge_1'];
+  }
+  for(const cx of [220,1000,1500]) add({type:'crate',x:cx,y:GY-64,w:64,h:64,layer:'gameplay'});
+  const enemies=[['walker',480,GY-72,3,70,160],['walker',1100,GY-72,3,80,180],['flyer',900,GY-520,2,90,220]];
+  if(diff>=1) enemies.push(['walker',1600,GY-72,4,85,200]);
+  if(diff>=2) enemies.push(['turret',1450,GY-420,5,0,0]);
+  if(diff>=3) enemies.push(['flyer',1800,GY-480,3,110,200]);
+  if(diff>=4){ enemies.push(['turret',2050,GY-280,6,0,0],['walker',1900,GY-72,5,95,160]); }
+  for(const [kind,x,y,hp,move,patrol] of enemies){
+    add({type:'enemy',x,y,w:70,h:70,kind,hp,move,patrol,layer:'gameplay'});
+  }
+  add({type:'pickup',x:300,y:GY-100,w:48,h:48,kind:'health',layer:'gameplay'});
+  const arts=['crystals','station','cluster','crystals'];
+  for(let x=120;x<W-200;x+=380) add({type:'deco',x,y:GY-180,w:200,h:160,art:arts[((x/380)|0)%arts.length],layer:'background'});
+  const doorX=W-200, doorY=GY-200;
+  add({type:'platform',id:'exit_ledge',x:doorX-80,y:GY-40,w:260,h:40,style:'metal',layer:'collision'});
+  add({type:'door',id:'door_exit',x:doorX,y:doorY,w:64,h:200,locked:true,needsPower:true,label:'EXIT',layer:'gameplay'});
+  add({type:'exit',id:'exit_portal',x:doorX+70,y:doorY+20,w:100,h:160,layer:'gameplay'});
+  return {name, subtitle, width:W, height:H, screen:true, index, seed, spawn:{x:120,y:GY-80}, entities:ents};
+}
+
+async function loadScreen(index, {play=false, generated=null}={}){
+  screenIndex=clamp(index,0, Math.max(0,(screenList.length||5)-1));
+  let data=generated;
+  if(!data){
+    const entry=screenList[screenIndex];
+    const file=entry?.file || `screen-${String(screenIndex+1).padStart(2,'0')}.json`;
+    const res=await fetch(`assets/doompickle/levels/${file}?v=4`);
+    data=await res.json();
+  }
+  data.screen=true;
+  level=data; level._pristine=cloneLevel(level);
+  edit.undo=[]; edit.redo=[];
+  syncLevelInputs(); updateScreenTag(); fitScreenCamera(true);
+  if(play) startPlay();
+  else toast(level.subtitle||level.name||'SCREEN LOADED');
+  return level;
 }
 
 function updateEditCamera(dt){
@@ -854,10 +1048,30 @@ canvas.addEventListener('pointerup',()=>{ edit.pan=null; edit.drag=null; });
 
 // UI buttons
 document.querySelector('#btnStart').onclick=()=>startPlay();
-document.querySelector('#btnAgain').onclick=()=>startPlay();
+document.querySelector('#btnAgain').onclick=async()=>{
+  document.querySelector('#win').classList.remove('show');
+  if(pendingAdvance && screenIndex+1 < (screenList.length||0)){
+    pendingAdvance=false;
+    await loadScreen(screenIndex+1, {play:true});
+  } else {
+    pendingAdvance=false;
+    startPlay();
+  }
+};
 document.querySelector('#btnStartEdit').onclick=()=>openEditor();
 document.querySelector('#btnPlay').onclick=()=>startPlay();
 document.querySelector('#btnEdit').onclick=()=>openEditor();
+document.querySelector('#btnPrevScreen').onclick=async()=>{ await loadScreen(screenIndex-1); openEditor(); };
+document.querySelector('#btnNextScreen').onclick=async()=>{ await loadScreen(screenIndex+1); openEditor(); };
+document.querySelector('#btnRegen').onclick=()=>{
+  const seed=(Date.now()^ (screenIndex*9973))>>>0;
+  const data=generateScreenLevel(screenIndex, seed);
+  level=data; level._pristine=cloneLevel(level);
+  edit.undo=[]; edit.redo=[];
+  syncLevelInputs(); updateScreenTag(); fitScreenCamera(true);
+  toast('REGENERATED · seed '+seed);
+  openEditor();
+};
 document.querySelector('#btnUndo').onclick=undo;
 document.querySelector('#btnRedo').onclick=redo;
 document.querySelector('#btnGrid').onclick=()=>{edit.grid=!edit.grid; document.querySelector('#btnGrid').textContent=edit.grid?'GRID ON':'GRID OFF';};
@@ -885,19 +1099,24 @@ document.querySelector('#fileIn').onchange=async ev=>{
 
 async function boot(){
   await loadAssets();
-  let data=null;
-  const res=await fetch('assets/doompickle/levels/factory-01.json?v=3');
-  data=await res.json();
+  try{
+    const man=await fetch('assets/doompickle/levels/manifest.json?v=4').then(r=>r.json());
+    screenList = man.screens || [];
+  }catch{
+    screenList = [1,2,3,4,5].map(i=>({file:`screen-${String(i).padStart(2,'0')}.json`, index:i-1}));
+  }
+  // Drop stale long-scroll editor saves so new screen packs always load.
   try{
     const saved=localStorage.getItem('grannyBoomDoompickleLevel');
-    // Only use local save if it looks like the same mission name and user opted in via editor save.
     if(saved){
       const parsed=JSON.parse(saved);
-      if(parsed && parsed.name && localStorage.getItem('grannyBoomDoompickleUseSave')==='1') data=parsed;
+      if(!parsed.screen || (parsed.width||0) > 3000){
+        localStorage.removeItem('grannyBoomDoompickleUseSave');
+      }
     }
   }catch{}
-  level=data; level._pristine=cloneLevel(level);
-  resize(); buildPalette(); syncLevelInputs();
+  await loadScreen(0);
+  resize(); buildPalette(); syncLevelInputs(); fitScreenCamera(true);
   requestAnimationFrame(frame);
 }
 boot();

@@ -1,853 +1,541 @@
 {
-  "name": "DOOMPICKLE FACTORY",
-  "subtitle": "Mission 01 \u2014 Power Cell Heist",
-  "width": 7680,
-  "height": 1440,
+  "name": "DOOMPICKLE INTAKE",
+  "subtitle": "Screen 01 \u2014 Intake Shaft",
+  "width": 2400,
+  "height": 1280,
+  "screen": true,
+  "index": 0,
   "spawn": {
-    "x": 160,
-    "y": 1200
+    "x": 120,
+    "y": 1120
   },
   "entities": [
     {
-      "id": "platform_5",
       "type": "platform",
-      "x": 400,
-      "y": 1100,
-      "w": 520,
-      "h": 40,
+      "x": 0,
+      "y": 1200,
+      "w": 2400,
+      "h": 80,
       "style": "metal",
-      "layer": "collision"
+      "layer": "collision",
+      "id": "ground_main"
     },
     {
-      "id": "platform_6",
       "type": "platform",
-      "x": 1050,
-      "y": 960,
-      "w": 420,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
+      "x": 0,
+      "y": 80,
+      "w": 48,
+      "h": 1120,
+      "style": "pillar",
+      "layer": "collision",
+      "id": "wall_l"
     },
     {
-      "id": "platform_7",
+      "type": "platform",
+      "x": 2352,
+      "y": 80,
+      "w": 48,
+      "h": 920,
+      "style": "pillar",
+      "layer": "collision",
+      "id": "wall_r"
+    },
+    {
+      "type": "platform",
+      "x": 60,
+      "y": 1160,
+      "w": 280,
+      "h": 40,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_1"
+    },
+    {
+      "type": "platform",
+      "x": 640,
+      "y": 949,
+      "w": 280,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_2"
+    },
+    {
+      "type": "platform",
+      "x": 720,
+      "y": 800,
+      "w": 200,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_3"
+    },
+    {
+      "type": "platform",
+      "x": 800,
+      "y": 695,
+      "w": 160,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_4"
+    },
+    {
+      "type": "platform",
+      "x": 940,
+      "y": 816,
+      "w": 200,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_5"
+    },
+    {
+      "type": "platform",
+      "x": 1260,
+      "y": 666,
+      "w": 240,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_6"
+    },
+    {
+      "type": "platform",
+      "x": 1340,
+      "y": 540,
+      "w": 200,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_7"
+    },
+    {
+      "type": "platform",
+      "x": 1440,
+      "y": 613,
+      "w": 280,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_8"
+    },
+    {
+      "type": "platform",
+      "x": 1520,
+      "y": 482,
+      "w": 160,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_9"
+    },
+    {
+      "type": "platform",
+      "x": 1680,
+      "y": 334,
+      "w": 280,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_10"
+    },
+    {
       "type": "platform",
       "x": 1600,
-      "y": 820,
-      "w": 380,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_8",
-      "type": "platform",
-      "x": 2100,
-      "y": 700,
-      "w": 500,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_9",
-      "type": "platform",
-      "x": 2800,
-      "y": 880,
-      "w": 460,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_10",
-      "type": "platform",
-      "x": 3400,
-      "y": 720,
-      "w": 520,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_11",
-      "type": "platform",
-      "x": 4100,
-      "y": 980,
-      "w": 400,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_12",
-      "type": "platform",
-      "x": 4700,
-      "y": 820,
-      "w": 480,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_13",
-      "type": "platform",
-      "x": 5400,
-      "y": 680,
-      "w": 560,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_14",
-      "type": "platform",
-      "x": 6200,
-      "y": 900,
-      "w": 500,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_15",
-      "type": "platform",
-      "x": 6900,
-      "y": 1100,
-      "w": 700,
-      "h": 40,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_16",
-      "type": "platform",
-      "x": 80,
-      "y": 520,
-      "w": 360,
+      "y": 868,
+      "w": 160,
       "h": 36,
       "style": "metal",
-      "layer": "collision"
+      "layer": "collision",
+      "id": "platform_11"
     },
     {
-      "id": "deco_17",
-      "type": "deco",
-      "x": 100,
-      "y": 380,
-      "w": 200,
-      "h": 160,
-      "art": "crystals",
-      "layer": "background"
+      "type": "platform",
+      "x": 1920,
+      "y": 731,
+      "w": 280,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_12"
     },
     {
-      "id": "pickup_18",
-      "type": "pickup",
-      "x": 200,
-      "y": 470,
-      "w": 48,
-      "h": 48,
-      "kind": "weapon",
-      "layer": "gameplay"
+      "type": "platform",
+      "x": 360,
+      "y": 1059,
+      "w": 220,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_13"
     },
     {
-      "id": "ladder_19",
-      "type": "ladder",
+      "type": "platform",
+      "x": 620,
+      "y": 918,
+      "w": 180,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_14"
+    },
+    {
+      "type": "platform",
       "x": 920,
-      "y": 1100,
+      "y": 790,
+      "w": 200,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_15"
+    },
+    {
+      "type": "platform",
+      "x": 1180,
+      "y": 966,
+      "w": 180,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_16"
+    },
+    {
+      "type": "platform",
+      "x": 1420,
+      "y": 703,
+      "w": 220,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_17"
+    },
+    {
+      "type": "platform",
+      "x": 1680,
+      "y": 814,
+      "w": 200,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_18"
+    },
+    {
+      "type": "platform",
+      "x": 1920,
+      "y": 957,
+      "w": 240,
+      "h": 36,
+      "style": "metal",
+      "layer": "collision",
+      "id": "platform_19"
+    },
+    {
+      "type": "ladder",
+      "x": 540,
+      "y": 900,
       "w": 44,
       "h": 260,
-      "layer": "gameplay"
+      "layer": "gameplay",
+      "id": "ladder_20"
     },
     {
-      "id": "ladder_20",
       "type": "ladder",
-      "x": 2080,
-      "y": 700,
+      "x": 1080,
+      "y": 780,
       "w": 44,
-      "h": 360,
-      "layer": "gameplay"
+      "h": 280,
+      "layer": "gameplay",
+      "id": "ladder_21"
     },
     {
-      "id": "ladder_21",
       "type": "ladder",
-      "x": 3380,
+      "x": 1540,
       "y": 720,
       "w": 44,
-      "h": 640,
-      "layer": "gameplay"
+      "h": 320,
+      "layer": "gameplay",
+      "id": "ladder_22"
     },
     {
-      "id": "ladder_22",
-      "type": "ladder",
-      "x": 6180,
-      "y": 900,
-      "w": 44,
-      "h": 460,
-      "layer": "gameplay"
-    },
-    {
-      "id": "movingPlatform_23",
       "type": "movingPlatform",
-      "x": 2500,
-      "y": 1200,
-      "w": 180,
-      "h": 36,
-      "style": "metal",
-      "path": [
-        [
-          2500,
-          1200
-        ],
-        [
-          2500,
-          780
-        ]
-      ],
-      "speed": 70,
-      "layer": "collision"
-    },
-    {
-      "id": "movingPlatform_24",
-      "type": "movingPlatform",
-      "x": 5000,
-      "y": 1200,
-      "w": 180,
-      "h": 36,
-      "style": "metal",
-      "path": [
-        [
-          5000,
-          1200
-        ],
-        [
-          5600,
-          1200
-        ],
-        [
-          5600,
-          900
-        ],
-        [
-          5000,
-          900
-        ]
-      ],
-      "speed": 85,
-      "layer": "collision"
-    },
-    {
-      "id": "movingPlatform_25",
-      "type": "movingPlatform",
-      "x": 6500,
-      "y": 1250,
+      "x": 717,
+      "y": 1060,
       "w": 160,
       "h": 36,
       "style": "metal",
       "path": [
         [
-          6500,
-          1250
+          717,
+          1060
         ],
         [
-          6500,
-          950
+          717,
+          811
         ]
       ],
-      "speed": 60,
-      "layer": "collision"
+      "speed": 55,
+      "layer": "collision",
+      "id": "movingPlatform_23"
     },
     {
-      "id": "conveyor_26",
-      "type": "conveyor",
-      "x": 3000,
-      "y": 1360,
-      "w": 400,
-      "h": 80,
-      "dir": 1,
-      "speed": 120,
-      "style": "metal",
-      "layer": "collision"
+      "type": "laser",
+      "x": 800,
+      "y": 880,
+      "w": 16,
+      "h": 280,
+      "on": true,
+      "period": 0,
+      "layer": "gameplay",
+      "id": "laser_24"
     },
     {
-      "id": "cell_main",
+      "type": "destructible",
+      "x": 1280,
+      "y": 1020,
+      "w": 56,
+      "h": 180,
+      "hp": 2,
+      "layer": "collision",
+      "id": "destructible_25"
+    },
+    {
       "type": "powerCell",
-      "x": 3550,
-      "y": 660,
+      "x": 1358,
+      "y": 616,
       "w": 44,
       "h": 44,
-      "layer": "gameplay"
+      "layer": "gameplay",
+      "id": "cell_main"
     },
     {
-      "id": "switch_power",
       "type": "switch",
-      "x": 5550,
-      "y": 620,
+      "x": 2016,
+      "y": 901,
       "w": 48,
       "h": 56,
       "targets": [
-        "door_exit",
-        "bridge_1"
+        "door_exit"
       ],
-      "layer": "gameplay"
+      "layer": "gameplay",
+      "id": "switch_power"
     },
     {
-      "id": "door_exit",
-      "type": "door",
-      "x": 7200,
+      "type": "crate",
+      "x": 220,
+      "y": 1136,
+      "w": 64,
+      "h": 64,
+      "layer": "gameplay",
+      "id": "crate_26"
+    },
+    {
+      "type": "crate",
+      "x": 1000,
+      "y": 1136,
+      "w": 64,
+      "h": 64,
+      "layer": "gameplay",
+      "id": "crate_27"
+    },
+    {
+      "type": "crate",
+      "x": 1500,
+      "y": 1136,
+      "w": 64,
+      "h": 64,
+      "layer": "gameplay",
+      "id": "crate_28"
+    },
+    {
+      "type": "enemy",
+      "x": 480,
+      "y": 1128,
+      "w": 70,
+      "h": 70,
+      "kind": "walker",
+      "hp": 3,
+      "move": 70,
+      "patrol": 160,
+      "layer": "gameplay",
+      "id": "enemy_29"
+    },
+    {
+      "type": "enemy",
+      "x": 1100,
+      "y": 1128,
+      "w": 70,
+      "h": 70,
+      "kind": "walker",
+      "hp": 3,
+      "move": 80,
+      "patrol": 180,
+      "layer": "gameplay",
+      "id": "enemy_30"
+    },
+    {
+      "type": "enemy",
+      "x": 900,
+      "y": 680,
+      "w": 70,
+      "h": 70,
+      "kind": "flyer",
+      "hp": 2,
+      "move": 90,
+      "patrol": 220,
+      "layer": "gameplay",
+      "id": "enemy_31"
+    },
+    {
+      "type": "pickup",
+      "x": 300,
+      "y": 1100,
+      "w": 48,
+      "h": 48,
+      "kind": "health",
+      "layer": "gameplay",
+      "id": "pickup_32"
+    },
+    {
+      "type": "pickup",
+      "x": 1720,
+      "y": 282,
+      "w": 48,
+      "h": 48,
+      "kind": "weapon",
+      "layer": "gameplay",
+      "id": "pickup_33"
+    },
+    {
+      "type": "deco",
+      "x": 120,
+      "y": 1020,
+      "w": 200,
+      "h": 160,
+      "art": "crystals",
+      "layer": "background",
+      "id": "deco_34"
+    },
+    {
+      "type": "deco",
+      "x": 500,
+      "y": 1020,
+      "w": 200,
+      "h": 160,
+      "art": "crystals",
+      "layer": "background",
+      "id": "deco_35"
+    },
+    {
+      "type": "deco",
+      "x": 880,
+      "y": 1020,
+      "w": 200,
+      "h": 160,
+      "art": "station",
+      "layer": "background",
+      "id": "deco_36"
+    },
+    {
+      "type": "deco",
+      "x": 1260,
+      "y": 1020,
+      "w": 200,
+      "h": 160,
+      "art": "cluster",
+      "layer": "background",
+      "id": "deco_37"
+    },
+    {
+      "type": "deco",
+      "x": 1640,
+      "y": 1020,
+      "w": 200,
+      "h": 160,
+      "art": "crystals",
+      "layer": "background",
+      "id": "deco_38"
+    },
+    {
+      "type": "deco",
+      "x": 2020,
+      "y": 1020,
+      "w": 200,
+      "h": 160,
+      "art": "crystals",
+      "layer": "background",
+      "id": "deco_39"
+    },
+    {
+      "type": "deco",
+      "x": 820,
+      "y": 575,
+      "w": 140,
+      "h": 110,
+      "art": "crystals",
+      "layer": "background",
+      "id": "deco_40"
+    },
+    {
+      "type": "deco",
+      "x": 1440,
+      "y": 583,
+      "w": 140,
+      "h": 110,
+      "art": "crystals",
+      "layer": "background",
+      "id": "deco_41"
+    },
+    {
+      "type": "deco",
+      "x": 960,
+      "y": 696,
+      "w": 140,
+      "h": 110,
+      "art": "crystals",
+      "layer": "background",
+      "id": "deco_42"
+    },
+    {
+      "type": "deco",
+      "x": 640,
+      "y": 798,
+      "w": 140,
+      "h": 110,
+      "art": "cluster",
+      "layer": "background",
+      "id": "deco_43"
+    },
+    {
+      "type": "platform",
+      "x": 2120,
       "y": 1160,
+      "w": 260,
+      "h": 40,
+      "style": "metal",
+      "layer": "collision",
+      "id": "exit_ledge"
+    },
+    {
+      "type": "door",
+      "x": 2200,
+      "y": 1000,
       "w": 64,
       "h": 200,
       "locked": true,
       "needsPower": true,
       "label": "EXIT",
-      "layer": "gameplay"
+      "layer": "gameplay",
+      "id": "door_exit"
     },
     {
-      "id": "platform_30",
-      "type": "platform",
-      "x": 6000,
-      "y": 1180,
-      "w": 280,
-      "h": 36,
-      "style": "metal",
-      "layer": "collision"
-    },
-    {
-      "id": "key_31",
-      "type": "key",
-      "x": 1750,
-      "y": 760,
-      "w": 40,
-      "h": 40,
-      "layer": "gameplay"
-    },
-    {
-      "id": "door_armory",
-      "type": "door",
-      "x": 4800,
-      "y": 1180,
-      "w": 56,
-      "h": 180,
-      "locked": true,
-      "needsKey": true,
-      "label": "ARMORY",
-      "layer": "gameplay"
-    },
-    {
-      "id": "pickup_33",
-      "type": "pickup",
-      "x": 4900,
-      "y": 1300,
-      "w": 48,
-      "h": 48,
-      "kind": "health",
-      "layer": "gameplay"
-    },
-    {
-      "id": "pickup_34",
-      "type": "pickup",
-      "x": 5000,
-      "y": 1300,
-      "w": 48,
-      "h": 48,
-      "kind": "shield",
-      "layer": "gameplay"
-    },
-    {
-      "id": "bridge_1",
-      "type": "bridge",
-      "x": 5800,
-      "y": 900,
-      "w": 320,
-      "h": 36,
-      "style": "metal",
-      "enabled": false,
-      "layer": "collision"
-    },
-    {
-      "id": "pressurePlate_36",
-      "type": "pressurePlate",
-      "x": 1200,
-      "y": 1348,
-      "w": 100,
-      "h": 14,
-      "targets": [
-        "secret_wall"
-      ],
-      "layer": "gameplay"
-    },
-    {
-      "id": "destructible_37",
-      "type": "destructible",
-      "x": 1280,
-      "y": 1180,
-      "w": 60,
-      "h": 180,
-      "hp": 3,
-      "layer": "collision"
-    },
-    {
-      "id": "secret_wall",
-      "type": "door",
-      "x": 60,
-      "y": 360,
-      "w": 48,
-      "h": 160,
-      "locked": true,
-      "label": "SECRET",
-      "layer": "gameplay"
-    },
-    {
-      "id": "pickup_39",
-      "type": "pickup",
-      "x": 140,
-      "y": 470,
-      "w": 48,
-      "h": 48,
-      "kind": "health",
-      "layer": "gameplay"
-    },
-    {
-      "id": "crate_40",
-      "type": "crate",
-      "x": 600,
-      "y": 1296,
-      "w": 64,
-      "h": 64,
-      "layer": "gameplay"
-    },
-    {
-      "id": "crate_41",
-      "type": "crate",
-      "x": 3200,
-      "y": 1296,
-      "w": 64,
-      "h": 64,
-      "layer": "gameplay"
-    },
-    {
-      "id": "crate_42",
-      "type": "crate",
-      "x": 7000,
-      "y": 1036,
-      "w": 64,
-      "h": 64,
-      "layer": "gameplay"
-    },
-    {
-      "id": "laser_43",
-      "type": "laser",
-      "x": 2700,
-      "y": 900,
-      "w": 16,
-      "h": 460,
-      "on": true,
-      "period": 0,
-      "layer": "gameplay"
-    },
-    {
-      "id": "laser_44",
-      "type": "laser",
-      "x": 4300,
-      "y": 1000,
-      "w": 16,
-      "h": 360,
-      "on": true,
-      "period": 2.2,
-      "layer": "gameplay"
-    },
-    {
-      "id": "tp_a",
-      "type": "teleporter",
-      "x": 3800,
-      "y": 1300,
-      "w": 70,
-      "h": 60,
-      "link": "tp_b",
-      "layer": "gameplay"
-    },
-    {
-      "id": "tp_b",
-      "type": "teleporter",
-      "x": 6800,
-      "y": 1040,
-      "w": 70,
-      "h": 60,
-      "link": "tp_a",
-      "layer": "gameplay"
-    },
-    {
-      "id": "checkpoint_47",
-      "type": "checkpoint",
-      "x": 4000,
-      "y": 1280,
-      "w": 60,
-      "h": 80,
-      "layer": "gameplay"
-    },
-    {
-      "id": "checkpoint_48",
-      "type": "checkpoint",
-      "x": 6000,
-      "y": 1100,
-      "w": 60,
-      "h": 80,
-      "layer": "gameplay"
-    },
-    {
-      "id": "exit_49",
       "type": "exit",
-      "x": 7400,
-      "y": 1200,
-      "w": 120,
+      "x": 2270,
+      "y": 1020,
+      "w": 100,
       "h": 160,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_50",
-      "type": "enemy",
-      "x": 800,
-      "y": 1280,
-      "w": 72,
-      "h": 72,
-      "kind": "walker",
-      "hp": 3,
-      "move": 80,
-      "patrol": 220,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_51",
-      "type": "enemy",
-      "x": 1500,
-      "y": 1280,
-      "w": 72,
-      "h": 72,
-      "kind": "walker",
-      "hp": 3,
-      "move": 70,
-      "patrol": 180,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_52",
-      "type": "enemy",
-      "x": 2300,
-      "y": 640,
-      "w": 64,
-      "h": 64,
-      "kind": "flyer",
-      "hp": 2,
-      "move": 100,
-      "patrol": 260,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_53",
-      "type": "enemy",
-      "x": 3600,
-      "y": 1280,
-      "w": 72,
-      "h": 72,
-      "kind": "walker",
-      "hp": 4,
-      "move": 60,
-      "patrol": 200,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_54",
-      "type": "enemy",
-      "x": 4200,
-      "y": 920,
-      "w": 70,
-      "h": 70,
-      "kind": "turret",
-      "hp": 5,
-      "move": 0,
-      "patrol": 0,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_55",
-      "type": "enemy",
-      "x": 5200,
-      "y": 1280,
-      "w": 72,
-      "h": 72,
-      "kind": "walker",
-      "hp": 3,
-      "move": 90,
-      "patrol": 240,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_56",
-      "type": "enemy",
-      "x": 5600,
-      "y": 620,
-      "w": 64,
-      "h": 64,
-      "kind": "flyer",
-      "hp": 2,
-      "move": 110,
-      "patrol": 200,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_57",
-      "type": "enemy",
-      "x": 6400,
-      "y": 1280,
-      "w": 72,
-      "h": 72,
-      "kind": "walker",
-      "hp": 4,
-      "move": 75,
-      "patrol": 180,
-      "layer": "gameplay"
-    },
-    {
-      "id": "enemy_58",
-      "type": "enemy",
-      "x": 7100,
-      "y": 1040,
-      "w": 70,
-      "h": 70,
-      "kind": "turret",
-      "hp": 5,
-      "move": 0,
-      "patrol": 0,
-      "layer": "gameplay"
-    },
-    {
-      "id": "deco_59",
-      "type": "deco",
-      "x": 200,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "mushrooms",
-      "layer": "background"
-    },
-    {
-      "id": "deco_60",
-      "type": "deco",
-      "x": 900,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "crystals",
-      "layer": "background"
-    },
-    {
-      "id": "deco_61",
-      "type": "deco",
-      "x": 1800,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "station",
-      "layer": "background"
-    },
-    {
-      "id": "deco_62",
-      "type": "deco",
-      "x": 2600,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "mushrooms",
-      "layer": "background"
-    },
-    {
-      "id": "deco_63",
-      "type": "deco",
-      "x": 3300,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "crystals",
-      "layer": "background"
-    },
-    {
-      "id": "deco_64",
-      "type": "deco",
-      "x": 4500,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "station",
-      "layer": "background"
-    },
-    {
-      "id": "deco_65",
-      "type": "deco",
-      "x": 5300,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "mushrooms",
-      "layer": "background"
-    },
-    {
-      "id": "deco_66",
-      "type": "deco",
-      "x": 6100,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "crystals",
-      "layer": "background"
-    },
-    {
-      "id": "deco_67",
-      "type": "deco",
-      "x": 7000,
-      "y": 1180,
-      "w": 220,
-      "h": 180,
-      "art": "station",
-      "layer": "background"
-    },
-    {
-      "id": "deco_68",
-      "type": "deco",
-      "x": 500,
-      "y": 560,
-      "w": 180,
-      "h": 150,
-      "art": "crystals",
-      "layer": "background"
-    },
-    {
-      "id": "deco_69",
-      "type": "deco",
-      "x": 2000,
-      "y": 560,
-      "w": 180,
-      "h": 150,
-      "art": "mushrooms",
-      "layer": "background"
-    },
-    {
-      "id": "deco_70",
-      "type": "deco",
-      "x": 3900,
-      "y": 560,
-      "w": 180,
-      "h": 150,
-      "art": "crystals",
-      "layer": "background"
-    },
-    {
-      "id": "deco_71",
-      "type": "deco",
-      "x": 5800,
-      "y": 560,
-      "w": 180,
-      "h": 150,
-      "art": "mushrooms",
-      "layer": "background"
-    },
-    {
-      "id": "deco_72",
-      "type": "deco",
-      "x": 1100,
-      "y": 1240,
-      "w": 140,
-      "h": 120,
-      "art": "crystals",
-      "layer": "foreground"
-    },
-    {
-      "id": "deco_73",
-      "type": "deco",
-      "x": 2900,
-      "y": 1240,
-      "w": 140,
-      "h": 120,
-      "art": "crystals",
-      "layer": "foreground"
-    },
-    {
-      "id": "deco_74",
-      "type": "deco",
-      "x": 4800,
-      "y": 1240,
-      "w": 140,
-      "h": 120,
-      "art": "crystals",
-      "layer": "foreground"
-    },
-    {
-      "id": "deco_75",
-      "type": "deco",
-      "x": 6600,
-      "y": 1240,
-      "w": 140,
-      "h": 120,
-      "art": "crystals",
-      "layer": "foreground"
-    },
-    {
-      "id": "platform_76",
-      "type": "platform",
-      "x": 0,
-      "y": 200,
-      "w": 60,
-      "h": 1160,
-      "style": "pillar",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_77",
-      "type": "platform",
-      "x": 1900,
-      "y": 200,
-      "w": 60,
-      "h": 1160,
-      "style": "pillar",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_78",
-      "type": "platform",
-      "x": 3800,
-      "y": 200,
-      "w": 60,
-      "h": 1160,
-      "style": "pillar",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_79",
-      "type": "platform",
-      "x": 5700,
-      "y": 200,
-      "w": 60,
-      "h": 1160,
-      "style": "pillar",
-      "layer": "collision"
-    },
-    {
-      "id": "platform_80",
-      "type": "platform",
-      "x": 7500,
-      "y": 200,
-      "w": 60,
-      "h": 1160,
-      "style": "pillar",
-      "layer": "collision"
-    },
-    {
-      "id": "ground_main",
-      "type": "platform",
-      "x": 0,
-      "y": 1360,
-      "w": 7680,
-      "h": 80,
-      "style": "metal",
-      "layer": "collision"
+      "layer": "gameplay",
+      "id": "exit_portal"
     }
   ]
 }

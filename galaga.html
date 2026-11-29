@@ -27,10 +27,11 @@
   }
   body {
     display: flex; flex-direction: column; align-items: center;
-    min-height: 100%; padding: 12px 12px 24px;
+    min-height: 100%; padding: 12px;
+    overflow: hidden;
   }
   header {
-    width: min(480px, 100%);
+    width: min(calc((100dvh - 86px) * 3 / 2), calc(100vw - 24px));
     display: flex; align-items: center; justify-content: space-between;
     gap: 12px; margin-bottom: 10px;
   }
@@ -50,8 +51,9 @@
   .links a:hover, .links button:hover { border-color: var(--accent); }
   .stage {
     position: relative;
-    width: min(480px, 100%);
-    aspect-ratio: 3 / 4;
+    width: min(calc((100dvh - 86px) * 3 / 2), calc(100vw - 24px));
+    max-height: calc(100dvh - 86px);
+    aspect-ratio: 3 / 2;
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 18px 50px rgba(0,0,0,0.55);
@@ -66,6 +68,50 @@
     font-size: 13px; text-shadow: 0 1px 3px #000;
   }
   .hud strong { color: var(--accent-2); }
+  .checkpoint-hud {
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    width: min(520px, calc(100% - 24px));
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+    text-align: center;
+    transition: transform 160ms ease;
+  }
+  .checkpoint-hud.hidden { display: none; }
+  .checkpoint-hud.close {
+    transform: translateX(-50%) scale(1.08);
+    animation: checkpointPulse 420ms ease-in-out infinite alternate;
+  }
+  .checkpoint-label {
+    margin-bottom: 4px;
+    color: #fff4e8;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-shadow: 0 2px 4px #000;
+  }
+  .checkpoint-track {
+    height: 15px;
+    overflow: hidden;
+    border: 2px solid rgba(255,244,232,0.82);
+    border-radius: 999px;
+    background: rgba(5,3,10,0.82);
+    box-shadow: 0 0 12px rgba(255,138,61,0.28);
+  }
+  .checkpoint-fill {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ff5a3d, #ffc24a, #fff4e8);
+    box-shadow: 0 0 14px #ff8a3d;
+    transition: width 180ms ease-out;
+  }
+  @keyframes checkpointPulse {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.45); }
+  }
   .special-btn {
     position: absolute;
     right: 12px;
@@ -105,14 +151,18 @@
     color: #1a0c08; font-weight: 700; border-radius: 999px;
     padding: 12px 22px; font-size: 15px;
   }
-  .hint {
-    width: min(480px, 100%); margin-top: 12px;
-    color: var(--muted); font-size: 12px; line-height: 1.45;
-  }
-  .hint code {
-    color: var(--accent-2);
-    background: rgba(255,255,255,0.06);
-    padding: 1px 6px; border-radius: 6px;
+  @media (max-width: 520px) {
+    body { padding: 8px; }
+    header {
+      width: min(calc((100dvh - 76px) * 3 / 2), calc(100vw - 16px));
+      margin-bottom: 8px;
+    }
+    header p { display: none; }
+    .stage {
+      width: min(calc((100dvh - 76px) * 3 / 2), calc(100vw - 16px));
+      max-height: calc(100dvh - 76px);
+      border-radius: 12px;
+    }
   }
 </style>
 </head>
@@ -123,18 +173,26 @@
       <p>Prototype clone — power-ups, construction site and horde turret.</p>
     </div>
     <div class="links">
+      <a href="sky-chase.html">Sky Chase →</a>
       <a href="index.html">← Granny Boom</a>
-      <button type="button" id="btnMute">Sound: off</button>
+      <button type="button" id="btnMute">Sound: on</button>
     </div>
   </header>
 
   <div class="stage">
-    <canvas id="game" width="360" height="480"></canvas>
+    <canvas id="game" width="720" height="480"></canvas>
     <div class="hud">
       <div>SCORE <strong id="hudScore">0</strong></div>
       <div>WAVE <strong id="hudWave">1</strong></div>
       <div>LIVES <strong id="hudLives">3</strong></div>
+      <div>TIME <strong id="hudTime">60</strong></div>
       <div>PWR <strong id="hudPower">W1</strong></div>
+    </div>
+    <div class="checkpoint-hud hidden" id="checkpointHud">
+      <div class="checkpoint-label" id="checkpointLabel">20 ALIENS TO +30 SEC</div>
+      <div class="checkpoint-track">
+        <div class="checkpoint-fill" id="checkpointFill"></div>
+      </div>
     </div>
     <button class="special-btn hidden" type="button" id="btnSpecial" aria-label="Activate stored special weapon">
       MEGA<br />CUPCAKE<br />(B)
@@ -146,26 +204,29 @@
     </div>
   </div>
 
-  <p class="hint">
-    Waves 1–2: lighter enemy fire. Fire ramps from wave 3.
-    Gold-package aliens drop medkits, weapon upgrades, armor or rapid fire.
-    Rare packages add slime bombs, cluster ammunition and bubble shields.
-    Store a thermonuclear cupcake and trigger it with <code>B</code> for BOOM BOOM or the SPECIAL button.
-    <strong>Ship capture:</strong> from wave 3 a mothership opens a tractor beam —
-    sit under it to get caught (lose a life); destroy that boss later to free a
-    <code>DUAL FIGHTER</code>. Dodge sideways to escape the beam.
-    Clear three waves to build the central turret, then survive Horde Mode.
-    Dev mode: <code>5</code> advances construction; <code>6</code> starts the turret;
-    <code>7</code> forces a tractor beam after formation settles; <code>8</code> starts Grand-Daddy;
-    <code>9</code> deals 40 boss test damage; <code>0</code> starts the Slime Queen;
-    <code>M</code> starts Mothership Matron.
-  </p>
-
 <script>
 (() => {
-  const W = 360, H = 480;
+  const W = 720, H = 480;
+  const GROUND_LINE_Y = H - 26;
+  const BREACH_Y = GROUND_LINE_Y - 16;
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
+
+  function resizeCanvasBackingStore() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const pixelWidth = Math.max(W, Math.round(rect.width * dpr));
+    const pixelHeight = Math.max(H, Math.round(rect.height * dpr));
+    if (canvas.width === pixelWidth && canvas.height === pixelHeight) return;
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+    ctx.setTransform(pixelWidth / W, 0, 0, pixelHeight / H, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+  }
+
+  resizeCanvasBackingStore();
+  new ResizeObserver(resizeCanvasBackingStore).observe(canvas);
   const overlay = document.getElementById('overlay');
   const btnStart = document.getElementById('btnStart');
   const btnMute = document.getElementById('btnMute');
@@ -173,10 +234,14 @@
   const hudScore = document.getElementById('hudScore');
   const hudWave = document.getElementById('hudWave');
   const hudLives = document.getElementById('hudLives');
+  const hudTime = document.getElementById('hudTime');
   const hudPower = document.getElementById('hudPower');
+  const checkpointHud = document.getElementById('checkpointHud');
+  const checkpointLabel = document.getElementById('checkpointLabel');
+  const checkpointFill = document.getElementById('checkpointFill');
 
   const ASSETS = {
-    granny: 'ships/granny.png',
+    granny: 'ships/granny-forward.png',
     turret: 'assets/turret/granny-horde-turret.png',
     boss: 'monsters/granddaddy.png',
     slimeBoss: 'assets/bosses/slime-queen.png',
@@ -214,10 +279,83 @@
     });
   }
 
-  let muted = true;
+  const SOUND_SRC = {
+    gun: 'assets/sounds/gun1.mp4',
+    death: 'assets/sounds/death.mp4',
+    wave: 'assets/sounds/wave1warning.mp4',
+    upgrade: 'assets/sounds/turret-upgrade.mp4',
+    lockAndLoad: 'assets/sounds/lock-and-load.mp4',
+    siren: 'assets/sounds/siren-alert.mp4',
+    nukeFire: 'assets/sounds/nuke-fire.mp4',
+    nukeExplosion: 'assets/sounds/nuke-explosion.mp4',
+    collect: 'assets/sounds/core-collect.mp4'
+  };
+  const soundTemplates = {};
+  const lastSound = {};
+  Object.entries(SOUND_SRC).forEach(([id, src]) => {
+    const audio = new Audio(src);
+    audio.preload = 'auto';
+    soundTemplates[id] = audio;
+  });
+
+  let muted = false;
+  let battleMusic = null;
+
+  function playSound(id, volume = 0.5, gap = 0, playbackRate = 1) {
+    if (muted) return;
+    const now = performance.now();
+    if (gap && lastSound[id] && now - lastSound[id] < gap * 1000) return;
+    lastSound[id] = now;
+    const template = soundTemplates[id];
+    if (!template || !template.src) return;
+    const clip = new Audio(template.src);
+    clip.volume = Math.max(0, Math.min(1, volume));
+    clip.playbackRate = playbackRate;
+    clip.play().catch(() => {});
+  }
+
+  function startBattleMusic() {
+    if (muted) return;
+    if (!battleMusic) {
+      battleMusic = new Audio('assets/sounds/battle-cry-titans.mp4');
+      battleMusic.preload = 'auto';
+      battleMusic.volume = 0.38;
+      battleMusic.addEventListener('timeupdate', () => {
+        if (battleMusic.currentTime >= 170) battleMusic.currentTime = 30;
+      });
+      const seekToBattle = () => {
+        if (battleMusic && battleMusic.currentTime < 30) battleMusic.currentTime = 30;
+      };
+      if (battleMusic.readyState >= 1) seekToBattle();
+      else battleMusic.addEventListener('loadedmetadata', seekToBattle, { once: true });
+    }
+    battleMusic.play().catch(() => {});
+  }
+
+  function stopBattleMusic() {
+    if (!battleMusic) return;
+    battleMusic.pause();
+    battleMusic.currentTime = 30;
+    battleMusic.playbackRate = 1;
+    battleMusic.volume = 0.38;
+  }
+
+  function setBattleIntensity(danger) {
+    if (!battleMusic) return;
+    const level = Math.max(0, Math.min(1, danger));
+    battleMusic.playbackRate = 1 + level * 0.18;
+    battleMusic.volume = 0.38 + level * 0.12;
+  }
+
   btnMute.onclick = () => {
     muted = !muted;
     btnMute.textContent = muted ? 'Sound: off' : 'Sound: on';
+    if (muted) stopBattleMusic();
+    else {
+      playSound('collect', 0.9, 0);
+      beep(880, 0.12, 'square', 0.08);
+      if (state.running) startBattleMusic();
+    }
   };
 
   // Tiny WebAudio blips — no asset files needed
@@ -244,7 +382,7 @@
     if (e.code === 'Space' && state.running) fire();
     if (e.code === 'KeyB' && state.running) activateSpecial();
     if (DEV_MODE && state.running) {
-      const devDrops = { Digit1: 'slime', Digit2: 'cluster', Digit3: 'shield', Digit4: 'mega' };
+      const devDrops = { Digit1: 'slime', Digit2: 'pierce', Digit3: 'shield', Digit4: 'sonic' };
       if (devDrops[e.code]) spawnDevPickup(devDrops[e.code]);
       if (e.code === 'Digit5') devAdvanceConstruction();
       if (e.code === 'Digit6') startHordeMode();
@@ -256,6 +394,18 @@
       if (e.code === 'Digit9' && state.boss) damageBoss(40);
       if (e.code === 'Digit0') startBossFight('slime');
       if (e.code === 'KeyM') startBossFight('matron');
+      if (e.code === 'KeyK') {
+        state.runKills += 10;
+        state.buildProgress = Math.max(state.buildProgress, Math.min(1, state.runKills / CHECKPOINT_KILLS[1]));
+        updatePowerHud();
+        checkBattleCheckpoint();
+      }
+      if (e.code === 'KeyJ') {
+        state.checkpoint = 1;
+        state.runKills = CHECKPOINT_KILLS[1];
+        checkBattleCheckpoint();
+      }
+      if (e.code === 'KeyT') state.runTimer = 0.1;
     }
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -281,9 +431,17 @@
     score: 0,
     lives: 3,
     wave: 1,
+    runTimer: 60,
+    runElapsed: 0,
+    runKills: 0,
+    checkpoint: 0,
+    formationOffsetX: 0,
+    formationOffsetY: 0,
+    formationDir: 1,
+    formationDanger: 0,
+    dangerWarned: false,
+    piercingReady: false,
     player: null,
-    dual: false,          // freed captured fighter → twin shot
-    captured: false,      // a fighter was sucked into a boss
     bullets: [],
     enemyBullets: [],
     enemies: [],
@@ -304,6 +462,9 @@
     enemyFireLock: 0,
     capturePull: 0,
     buildStage: 0,
+    buildProgress: 0,
+    buildWaveKills: 0,
+    buildWaveTotal: 1,
     buildSequence: null,
     turretMode: false,
     turretArmor: 0,
@@ -323,25 +484,46 @@
   };
 
   const PICKUP_LABELS = {
-    medkit: 'MED KIT +1 LIFE',
-    weapon: 'WEAPON UPGRADE',
-    armor: 'ARMOR ONLINE',
-    rapid: 'RAPID FIRE',
-    shield: 'BUBBLE SHIELD — 3 HITS',
-    cluster: 'CLUSTER CUPCAKES',
-    slime: 'SLIME BOMB!',
-    mega: 'THERMONUCLEAR CUPCAKE READY'
+    sonic: 'SONIC BLAST CRATE',
+    slime: 'SLIME BOMB CRATE',
+    pierce: 'PIERCING CUPCAKE CRATE',
+    shield: 'BUBBLE SHIELD CRATE'
   };
 
   const PICKUP_DEFS = {
-    medkit: { rarity: 'common', weight: 23 },
-    weapon: { rarity: 'common', weight: 20 },
-    rapid:  { rarity: 'common', weight: 15 },
-    shield: { rarity: 'rare',   weight: 16 },
-    cluster:{ rarity: 'rare',   weight: 13 },
-    slime:  { rarity: 'rare',   weight: 10 },
-    mega:   { rarity: 'mega',   weight: 3 }
+    sonic: { rarity: 'rare', weight: 25 },
+    slime: { rarity: 'rare', weight: 25 },
+    pierce: { rarity: 'rare', weight: 25 },
+    shield: { rarity: 'rare', weight: 25 }
   };
+
+  const CHECKPOINT_KILLS = [30, 70];
+  const GRANNY_SHOTS_PER_SECOND = 8;
+
+  function updateCheckpointHud() {
+    hudTime.textContent = String(Math.max(0, Math.ceil(state.runTimer)));
+    if (!state.running) {
+      checkpointHud.classList.add('hidden');
+      return;
+    }
+
+    checkpointHud.classList.remove('hidden');
+    if (state.checkpoint >= 2) {
+      checkpointLabel.textContent = `TURRET MAYHEM · ${state.runKills} KILLS`;
+      checkpointFill.style.width = '100%';
+      checkpointHud.classList.remove('close');
+      return;
+    }
+
+    const start = state.checkpoint === 0 ? 0 : CHECKPOINT_KILLS[0];
+    const goal = CHECKPOINT_KILLS[state.checkpoint];
+    const segmentProgress = Math.max(0, Math.min(1, (state.runKills - start) / (goal - start)));
+    const remaining = Math.max(0, goal - state.runKills);
+    const reward = state.checkpoint === 0 ? '+30 SECONDS' : 'TURRET FINALE';
+    checkpointLabel.textContent = `${remaining} ALIENS TO ${reward}`;
+    checkpointFill.style.width = `${segmentProgress * 100}%`;
+    checkpointHud.classList.toggle('close', segmentProgress >= 0.72);
+  }
 
   function rollPickupType() {
     let roll = Math.random() * 100;
@@ -349,7 +531,7 @@
       roll -= def.weight;
       if (roll < 0) return type;
     }
-    return 'medkit';
+    return 'sonic';
   }
 
   function updatePowerHud() {
@@ -358,15 +540,27 @@
     const cluster = state.clusterTimer > 0 ? ` C${Math.ceil(state.clusterTimer)}` : '';
     const build = state.turretMode
       ? ` T${state.turretArmor}`
-      : state.buildStage > 0 ? ` B${state.buildStage}/3` : '';
+      : state.buildProgress > 0 ? ` B${Math.round(state.buildProgress * 100)}%` : '';
     hudPower.textContent = `W${state.weaponLevel}${armor}${rapid}${cluster}${build}`;
   }
 
   function updateSpecialUI() {
     btnSpecial.classList.toggle('hidden', !state.special || !state.running);
-    if (state.special === 'super_slime') {
+    if (state.special === 'sonic') {
+      btnSpecial.innerHTML = 'SONIC<br />BLAST<br />(B)';
+      btnSpecial.style.background = 'radial-gradient(circle at 35% 30%, #fff4e8, #2cc9ff 58%, #08285c)';
+    } else if (state.special === 'slime') {
+      btnSpecial.innerHTML = 'SLIME<br />BOMB<br />(B)';
+      btnSpecial.style.background = 'radial-gradient(circle at 35% 30%, #9cff49, #178c2d 68%, #031d0a)';
+    } else if (state.special === 'super_slime') {
       btnSpecial.innerHTML = 'SUPER<br />SLIME<br />(B)';
       btnSpecial.style.background = 'radial-gradient(circle at 35% 30%, #9cff49, #178c2d 68%, #031d0a)';
+    } else if (state.special === 'pierce') {
+      btnSpecial.innerHTML = 'PIERCE<br />SHOT<br />(B)';
+      btnSpecial.style.background = 'radial-gradient(circle at 35% 30%, #fff8ac, #ff8a3d 58%, #6f1528)';
+    } else if (state.special === 'shield') {
+      btnSpecial.innerHTML = 'BUBBLE<br />SHIELD<br />(B)';
+      btnSpecial.style.background = 'radial-gradient(circle at 35% 30%, #d7fbff, #36a9ff 58%, #21338c)';
     } else if (state.special === 'reverse_tractor') {
       btnSpecial.innerHTML = 'REVERSE<br />BEAM<br />(B)';
       btnSpecial.style.background = 'radial-gradient(circle at 35% 30%, #77edff, #4b28ac 68%, #10052d)';
@@ -382,14 +576,17 @@
   // because 30+ aliens could still fire independently. Early waves now have
   // both a hard on-screen bullet cap and a minimum gap between enemy shots.
   function enemyBulletCap() {
-    if (state.wave === 1) return 4;
-    if (state.wave === 2) return 6;
-    return Math.min(18, 6 + (state.wave - 2) * 2);
+    const dangerBonus = Math.floor(state.formationDanger * 4);
+    if (state.wave === 1) return 4 + dangerBonus;
+    if (state.wave === 2) return 6 + dangerBonus;
+    return Math.min(22, 6 + (state.wave - 2) * 2 + dangerBonus);
   }
   function enemyFireInterval() {
-    if (state.wave === 1) return 0.82;
-    if (state.wave === 2) return 0.62;
-    return Math.max(0.2, 0.54 - (state.wave - 2) * 0.045);
+    let base;
+    if (state.wave === 1) base = 0.82;
+    else if (state.wave === 2) base = 0.62;
+    else base = Math.max(0.2, 0.54 - (state.wave - 2) * 0.045);
+    return base * (1 - state.formationDanger * 0.35);
   }
   function canEnemyFire() {
     return state.enemyFireLock <= 0 && state.enemyBullets.length < enemyBulletCap();
@@ -412,7 +609,11 @@
       y: H - 42,
       w: 44,
       h: 52,
-      cooldown: 0
+      cooldown: 0,
+      moveDir: 1,
+      shuffleT: 0,
+      moving: 0,
+      recoil: 0
     };
     state.capturePull = 0;
     state.invuln = 1.5;
@@ -428,20 +629,20 @@
   }
 
   function formationSlots(wave) {
-    // Classic-ish: 5 rows × up to 8 cols, top rows tougher
+    // Wide arena: twice the original formation density across five ranks.
     const rows = [
-      { kind: 'boss', count: Math.min(4, 2 + Math.floor(wave / 2)), rank: 4, hp: 3, score: 400 },
-      { kind: 'mid', count: 6, rank: 3, hp: 2, score: 80 },
-      { kind: 'mid', count: 8, rank: 2, hp: 1, score: 60 },
-      { kind: 'bee', count: 8, rank: 1, hp: 1, score: 50 },
-      { kind: 'bee', count: 10, rank: 0, hp: 1, score: 40 }
+      { kind: 'boss', count: Math.min(8, 2 * (2 + Math.floor(wave / 2))), rank: 4, hp: 3, score: 400 },
+      { kind: 'mid', count: 12, rank: 3, hp: 2, score: 80 },
+      { kind: 'mid', count: 16, rank: 2, hp: 1, score: 60 },
+      { kind: 'bee', count: 16, rank: 1, hp: 1, score: 50 },
+      { kind: 'bee', count: 20, rank: 0, hp: 1, score: 40 }
     ];
     const slots = [];
     const top = 70;
     const rowGap = 38;
     rows.forEach((row, ri) => {
       const count = row.count;
-      const gap = Math.min(36, (W - 40) / count);
+      const gap = Math.min(68, (W - 80) / count);
       const startX = (W - (count - 1) * gap) / 2;
       for (let i = 0; i < count; i++) {
         slots.push({
@@ -466,6 +667,12 @@
     state.enemyFireLock = 1.1;
     state.tractor = null;
     state.tractorForced = false;
+    state.formationOffsetX = 0;
+    state.formationOffsetY = 0;
+    state.formationDir = 1;
+    state.formationDanger = 0;
+    state.dangerWarned = false;
+    setBattleIntensity(0);
     state.entryDone = false;
     state.diveCooldown = 2.2;
     const slots = formationSlots(state.wave);
@@ -501,7 +708,10 @@
         shootT: 0.8 + Math.random()
       });
     });
+    state.buildWaveKills = 0;
+    state.buildWaveTotal = Math.max(1, slots.length);
     flashMsg('WAVE ' + state.wave);
+      playSound('wave', 0.86, 1.8);
     beep(220, 0.08); beep(330, 0.1);
   }
 
@@ -520,7 +730,12 @@
     state.bullets = [];
     state.pickups = [];
     state.entryDone = false;
-    state.buildSequence = { stage, t: 0, duration: 2.35 };
+    state.buildSequence = {
+      stage,
+      t: 0,
+      duration: 2.35,
+      startProgress: state.buildProgress
+    };
     state.invuln = 3;
     const labels = ['FOUNDATION INCOMING', 'CHASSIS ASSEMBLY', 'CANNON + CORE'];
     flashMsg(labels[stage - 1]);
@@ -531,6 +746,7 @@
     if (!state.buildSequence) return;
     const stage = state.buildSequence.stage;
     state.buildStage = Math.max(state.buildStage, stage);
+    state.buildProgress = Math.max(state.buildProgress, stage / 3);
     state.buildSequence = null;
     updatePowerHud();
     state.shake = stage === 1 ? 0.35 : 0.18;
@@ -576,8 +792,9 @@
     state.buildSequence = null;
     state.buildStage = 3;
     state.turretMode = true;
-    state.turretArmor = 12;
-    state.hordeTimer = 20;
+    state.buildProgress = 1;
+    state.turretArmor = 24;
+    state.hordeTimer = state.runTimer;
     state.hordeIntro = 1.4;
     state.hordeSpawnTimer = 1.55;
     state.hordeKills = 0;
@@ -592,6 +809,7 @@
     state.invuln = 2;
     updatePowerHud();
     flashMsg('GRANNY—GET IN THE TURRET!');
+    playSound('lockAndLoad', 0.88, 0.8);
     beep(330, 0.12); beep(440, 0.12); beep(660, 0.2);
   }
 
@@ -603,6 +821,8 @@
     state.turretMode = false;
     state.turretArmor = 0;
     state.buildStage = 0;
+    state.buildProgress = 0;
+    state.buildWaveKills = 0;
     state.enemies = [];
     state.enemyBullets = [];
     state.bullets = [];
@@ -616,6 +836,8 @@
     state.turretMode = false;
     state.turretArmor = 0;
     state.buildStage = 0;
+    state.buildProgress = 0;
+    state.buildWaveKills = 0;
     state.buildSequence = null;
     state.enemies = [];
     state.enemyBullets = [];
@@ -833,10 +1055,7 @@
         state.player.y = Math.max(H - 125, state.player.y - 42 * dt);
         if (boss.beamHold >= 0.9) {
           boss.beamHold = 0;
-          if (state.dual) {
-            state.dual = false;
-            flashMsg('MATRON STOLE THE DUAL FIGHTER!');
-          } else if (state.weaponLevel > 1) {
+          if (state.weaponLevel > 1) {
             state.weaponLevel -= 1;
             flashMsg('MATRON STOLE A WEAPON LEVEL!');
           } else {
@@ -1020,6 +1239,43 @@
 
   function activateSpecial() {
     if (!state.running || !state.special || state.nuke) return;
+    if (state.special === 'sonic') {
+      state.special = null;
+      state.formationOffsetY = Math.max(0, state.formationOffsetY - 24);
+      for (const e of state.enemies) {
+        if (e.mode === 'form' || e.mode === 'return') e.y = Math.max(e.fy, e.y - 24);
+      }
+      state.enemyBullets = [];
+      state.blastRings.push({ type: 'sonic', x: W / 2, y: H * 0.42, r: 18, life: 1 });
+      state.shake = 0.45;
+      updateSpecialUI();
+      flashMsg('SONIC BLAST — FORMATION PUSHED BACK!');
+      beep(180, 0.45, 'sine', 0.08);
+      return;
+    }
+    if (state.special === 'slime') {
+      state.special = null;
+      triggerSlimeBomb();
+      updateSpecialUI();
+      return;
+    }
+    if (state.special === 'pierce') {
+      state.special = null;
+      state.piercingReady = true;
+      updateSpecialUI();
+      flashMsg('NEXT CUPCAKE PIERCES A WHOLE COLUMN!');
+      beep(760, 0.16, 'square', 0.055);
+      return;
+    }
+    if (state.special === 'shield') {
+      state.special = null;
+      state.armor = 3;
+      updateSpecialUI();
+      updatePowerHud();
+      flashMsg('BUBBLE SHIELD — 3 HITS!');
+      beep(520, 0.2, 'sine', 0.06);
+      return;
+    }
     if (state.special === 'reverse_tractor') {
       if (!state.boss && state.enemies.length === 0) {
         flashMsg('SAVE THE REVERSE BEAM FOR THE NEXT WAVE!');
@@ -1053,6 +1309,7 @@
     state.nuke = { t: 0, detonated: false };
     updateSpecialUI();
     flashMsg('THERMONUCLEAR CUPCAKE ARMED!');
+    playSound('nukeFire', 0.78, 0.2);
     beep(180, 0.18, 'square', 0.05);
     setTimeout(() => beep(150, 0.22, 'square', 0.05), 260);
   }
@@ -1075,21 +1332,27 @@
           cluster: i === 2
         });
       }
+      playSound('gun', 0.58, 0.075, 0.86);
       beep(110, 0.035, 'sawtooth', 0.035);
       return;
     }
     const rapidMul = state.rapidTimer > 0 ? 0.52 : 1;
-    p.cooldown = (state.dual ? 0.18 : 0.22) * rapidMul;
+    p.cooldown = (1 / GRANNY_SHOTS_PER_SECOND) * rapidMul;
+    p.recoil = 1;
+    const piercing = state.piercingReady;
+    state.piercingReady = false;
     const mk = (ox, vx = 0) => ({
       x: p.x + ox,
-      y: p.y - 24,
+      y: p.y - 40,
       vy: -420,
       vx,
       r: 4,
       from: 'player',
+      piercing,
+      hitIds: [],
       cluster: state.clusterTimer > 0
     });
-    const clusters = state.dual ? [-12, 12] : [0];
+    const clusters = [0];
     for (const center of clusters) {
       if (state.weaponLevel === 1) state.bullets.push(mk(center));
       else if (state.weaponLevel === 2) {
@@ -1098,14 +1361,47 @@
         state.bullets.push(mk(center - 7, -42), mk(center), mk(center + 7, 42));
       }
     }
+    playSound('gun', 0.48, 0.09, 1 + (state.weaponLevel - 1) * 0.08);
     beep(660, 0.04, 'square', 0.025);
+  }
+
+  function checkBattleCheckpoint() {
+    if (state.checkpoint === 0 && state.runKills >= CHECKPOINT_KILLS[0]) {
+      state.checkpoint = 1;
+      state.runTimer += 30;
+      state.shake = 0.45;
+      flashMsg('TIME EXTENDED +30!');
+      playSound('upgrade', 0.78, 0.3);
+      beep(440, 0.08); beep(660, 0.1); beep(880, 0.16);
+    } else if (state.checkpoint === 1 && state.runKills >= CHECKPOINT_KILLS[1]) {
+      state.checkpoint = 2;
+      state.runTimer = 30;
+      state.shake = 0.75;
+      startHordeMode();
+      flashMsg('TURRET ONLINE · FINAL 30 SEC!');
+      playSound('siren', 0.92, 1);
+      playSound('upgrade', 0.9, 0.3);
+      beep(330, 0.1); beep(550, 0.12); beep(880, 0.22);
+    }
+    updateCheckpointHud();
   }
 
   function killEnemy(e, award = true, allowDrop = true) {
     if (award) {
       state.score += e.score * (e.mode === 'dive' ? 2 : 1);
+      state.runKills += 1;
       hudScore.textContent = String(state.score);
     }
+    if (e.mode !== 'horde' && !state.boss && !state.turretMode && state.buildStage < 3) {
+      state.buildWaveKills = Math.min(state.buildWaveTotal, state.buildWaveKills + 1);
+      const waveProgress = state.buildWaveKills / state.buildWaveTotal;
+      state.buildProgress = Math.max(
+        state.buildProgress,
+        Math.min(1, (state.buildStage + waveProgress) / 3)
+      );
+      updatePowerHud();
+    }
+    playSound('death', 0.52, 0.045, 0.92 + Math.random() * 0.16);
     burst(e.x, e.y, e.rank);
     beep(140 + e.rank * 40, 0.07, 'sawtooth', 0.04);
     if (allowDrop && e.carrying) {
@@ -1123,6 +1419,7 @@
       state.tractor = null;
       state.capturePull = 0;
     }
+    if (award) checkBattleCheckpoint();
   }
 
   function damageEnemy(e, amount = 1, allowDrop = true) {
@@ -1130,14 +1427,7 @@
     e.hp -= amount;
     if (e.hp <= 0) {
       if (e.mode === 'horde') state.hordeKills += 1;
-      const wasBossWithCapture = e.canTractor && state.captured && !state.dual;
       killEnemy(e, true, allowDrop);
-      if (wasBossWithCapture) {
-        state.dual = true;
-        state.captured = false;
-        flashMsg('DUAL FIGHTER!');
-        beep(520, 0.08); beep(780, 0.1);
-      }
     } else {
       burst(e.x, e.y, e.rank);
     }
@@ -1160,6 +1450,7 @@
   function detonateThermonuclearCupcake() {
     if (!state.nuke || state.nuke.detonated) return;
     state.nuke.detonated = true;
+    playSound('nukeExplosion', 0.92, 0.15);
     state.enemyBullets = [];
     if (state.boss) damageBoss(Math.ceil(state.boss.maxHp * 0.3));
     for (const e of [...state.enemies]) damageEnemy(e, 99, false);
@@ -1182,6 +1473,7 @@
   }
 
   function hitPlayer() {
+    if (DEV_MODE) return;
     if (state.invuln > 0) return;
     if (state.turretMode) {
       state.turretArmor = Math.max(0, state.turretArmor - 1);
@@ -1205,7 +1497,6 @@
     hudLives.textContent = String(state.lives);
     burst(state.player.x, state.player.y, 4);
     beep(90, 0.2, 'triangle', 0.06);
-    state.dual = false;
     state.weaponLevel = Math.max(1, state.weaponLevel - 1);
     state.rapidTimer = 0;
     updatePowerHud();
@@ -1218,27 +1509,10 @@
   }
 
   function collectPickup(drop) {
-    if (drop.type === 'medkit') {
-      state.lives = Math.min(5, state.lives + 1);
-      hudLives.textContent = String(state.lives);
-    } else if (drop.type === 'weapon') {
-      if (state.weaponLevel < 3) state.weaponLevel += 1;
-      else state.score += 500;
-    } else if (drop.type === 'armor') {
-      state.armor = Math.min(3, state.armor + 1);
-    } else if (drop.type === 'rapid') {
-      state.rapidTimer = Math.max(state.rapidTimer, 12);
-    } else if (drop.type === 'shield') {
-      state.armor = 3;
-    } else if (drop.type === 'cluster') {
-      state.clusterTimer = Math.max(state.clusterTimer, 12);
-    } else if (drop.type === 'slime') {
-      triggerSlimeBomb();
-    } else if (drop.type === 'mega') {
-      state.special = 'mega';
-      updateSpecialUI();
-    }
+    state.special = drop.type;
+    updateSpecialUI();
     flashMsg(PICKUP_LABELS[drop.type]);
+    playSound('collect', 0.68, 0.12);
     beep(440, 0.07, 'square', 0.04);
     beep(660, 0.1, 'square', 0.04);
     updatePowerHud();
@@ -1247,6 +1521,9 @@
   function gameOver() {
     state.running = false;
     state.over = true;
+    stopBattleMusic();
+    playSound('death', 0.72, 0.2, 0.82);
+    updateCheckpointHud();
     updateSpecialUI();
     overlay.classList.remove('hidden');
     overlay.querySelector('h2').textContent = 'Wave crashed';
@@ -1254,9 +1531,24 @@
     btnStart.textContent = 'Retry';
   }
 
+  function finishRun() {
+    state.running = false;
+    state.over = true;
+    state.runTimer = 0;
+    stopBattleMusic();
+    updateCheckpointHud();
+    updateSpecialUI();
+    overlay.classList.remove('hidden');
+    overlay.querySelector('h2').textContent = state.checkpoint >= 2 ? 'Turret triumph!' : 'Reward complete!';
+    overlay.querySelector('p').textContent =
+      `${state.runKills} aliens blasted · score ${state.score} · ${Math.round(state.runElapsed)} seconds.`;
+    btnStart.textContent = 'Play again';
+    beep(440, 0.1); beep(660, 0.12); beep(880, 0.2);
+  }
+
   function beginTractor(e) {
     if (!e || e.mode === 'tractor') return false;
-    if (state.tractor || state.dual) return false;
+    if (state.tractor) return false;
     e.mode = 'tractor';
     e.t = 0;
     e.dive = null;
@@ -1277,11 +1569,10 @@
       targetX: toward + (Math.random() * 80 - 40),
       spin: (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random())
     };
-    // Capture beam: mothership bosses only. Guaranteed once from wave 3
-    // (see dive scheduler); after that ~50% of boss dives can try it
-    // until a ship is already captured or dual is active.
+    // Tractor beam: mothership bosses only. It remains a dodge hazard, but no
+    // longer creates a second Granny fighter; the turret owns the power climax.
     const wantTractor = opts.forceTractor || (
-      e.canTractor && !state.captured && !state.dual && state.wave >= 3 && Math.random() < 0.5
+      e.canTractor && state.wave >= 3 && Math.random() < 0.5
     );
     if (wantTractor && beginTractor(e)) return;
   }
@@ -1296,6 +1587,14 @@
     if (state.messageT > 0) state.messageT -= dt;
 
     if (!state.running) return;
+
+    state.runTimer = Math.max(0, state.runTimer - dt);
+    state.runElapsed += dt;
+    updateCheckpointHud();
+    if (state.runTimer <= 0) {
+      finishRun();
+      return;
+    }
 
     const p = state.player;
     if (state.shake > 0) {
@@ -1344,6 +1643,13 @@
     updateBoss(dt);
     if (state.buildSequence) {
       state.buildSequence.t += dt;
+      const seq = state.buildSequence;
+      const u = Math.min(1, seq.t / seq.duration);
+      const eased = 1 - Math.pow(1 - u, 3);
+      state.buildProgress = Math.max(
+        state.buildProgress,
+        seq.startProgress + (seq.stage / 3 - seq.startProgress) * eased
+      );
       p.x += (W / 2 - p.x) * Math.min(1, dt * 2.5);
       p.y += (H - 42 - p.y) * Math.min(1, dt * 3);
       state.enemyBullets = [];
@@ -1352,15 +1658,11 @@
     }
     if (state.turretMode) {
       if (state.hordeIntro > 0) state.hordeIntro = Math.max(0, state.hordeIntro - dt);
-      state.hordeTimer = Math.max(0, state.hordeTimer - dt);
+      state.hordeTimer = state.runTimer;
       state.hordeSpawnTimer -= dt;
       if (state.hordeIntro <= 0 && state.hordeSpawnTimer <= 0) {
         spawnHordeGroup();
         state.hordeSpawnTimer = Math.max(0.32, 0.62 - (20 - state.hordeTimer) * 0.012);
-      }
-      if (state.hordeTimer <= 0) {
-        endHordeMode();
-        return;
       }
     }
 
@@ -1372,6 +1674,7 @@
     const moveSpeed = standingInSlime ? 78 : 220;
 
     // move
+    const oldX = p.x;
     let vx = 0;
     if (keys.ArrowLeft || keys.KeyA) vx -= 1;
     if (keys.ArrowRight || keys.KeyD) vx += 1;
@@ -1384,6 +1687,13 @@
       p.x += vx * moveSpeed * dt;
     }
     p.x = Math.max(24, Math.min(W - 24, p.x));
+    const moved = p.x - oldX;
+    p.moving += ((Math.abs(moved) > 0.08 ? 1 : 0) - p.moving) * Math.min(1, dt * 12);
+    if (Math.abs(moved) > 0.08) {
+      p.moveDir = moved < 0 ? -1 : 1;
+      p.shuffleT += dt * (10 + Math.min(8, Math.abs(moved) / Math.max(dt, 0.001) * 0.035));
+    }
+    if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 8);
 
     // Horde turret fires continuously; Granny's normal weapon still requires input.
     if (state.turretMode || keys.Space || pointerDown) fire();
@@ -1450,6 +1760,50 @@
       if (ring.life <= 0) state.blastRings.splice(i, 1);
     }
 
+    // Space-Invaders pressure: the surviving wall sweeps, drops and accelerates.
+    if (state.entryDone && !state.turretMode && !state.boss && !state.buildSequence && state.enemies.length) {
+      const formationEnemies = state.enemies.filter(e => e.mode !== 'horde' && e.mode !== 'bossEscort');
+      if (formationEnemies.length) {
+        const minFx = Math.min(...formationEnemies.map(e => e.fx));
+        const maxFx = Math.max(...formationEnemies.map(e => e.fx));
+        const lowestBase = Math.max(...formationEnemies.map(e => e.fy));
+        const destroyed = Math.max(0, state.buildWaveTotal - formationEnemies.length);
+        const waveSpeedMultiplier = state.wave === 1 ? 0.7 : 1;
+        const sweepSpeed = (28 + state.wave * 3 + destroyed * 0.9) * waveSpeedMultiplier;
+        state.formationOffsetX += state.formationDir * sweepSpeed * dt;
+
+        const leftLimit = 28 - minFx;
+        const rightLimit = W - 28 - maxFx;
+        if (state.formationOffsetX <= leftLimit || state.formationOffsetX >= rightLimit) {
+          state.formationOffsetX = Math.max(leftLimit, Math.min(rightLimit, state.formationOffsetX));
+          state.formationDir *= -1;
+          state.formationOffsetY += 12;
+          state.shake = Math.max(state.shake, 0.08);
+          const stepDanger = Math.max(0, Math.min(1, (lowestBase + state.formationOffsetY - lowestBase) / (BREACH_Y - lowestBase)));
+          beep(115 + stepDanger * 220, 0.055, 'square', 0.028 + stepDanger * 0.025);
+        }
+
+        state.formationDanger = Math.max(
+          0,
+          Math.min(1, state.formationOffsetY / Math.max(1, BREACH_Y - lowestBase))
+        );
+        setBattleIntensity(state.formationDanger);
+        if (state.formationDanger >= 0.72 && !state.dangerWarned) {
+          state.dangerWarned = true;
+          playSound('siren', 0.5, 8);
+        } else if (state.formationDanger < 0.55) {
+          state.dangerWarned = false;
+        }
+
+        if (lowestBase + state.formationOffsetY >= BREACH_Y) {
+          gameOver();
+          overlay.querySelector('h2').textContent = 'Aliens broke through!';
+          overlay.querySelector('p').textContent = `${state.runKills} blasted · the formation reached Granny.`;
+          return;
+        }
+      }
+    }
+
     // enemies
     let allInForm = true;
     for (const e of state.enemies) {
@@ -1470,15 +1824,14 @@
         e.angle = Math.sin(u * Math.PI * 2) * 0.4;
         if (u >= 1) { e.mode = 'form'; e.x = e.fx; e.y = e.fy; e.angle = 0; }
       } else if (e.mode === 'form') {
-        // gentle bob in formation
-        e.x = e.fx + Math.sin(performance.now() / 700 + e.fy) * 4;
-        e.y = e.fy + Math.sin(performance.now() / 900 + e.fx) * 2;
+        e.x = e.fx + state.formationOffsetX + Math.sin(performance.now() / 700 + e.fy) * 3;
+        e.y = e.fy + state.formationOffsetY + Math.sin(performance.now() / 900 + e.fx) * 2;
         e.shootT -= dt;
         if (e.shootT <= 0 && canEnemyFire()) {
           e.shootT = formShootCooldown();
           state.enemyBullets.push({
             x: e.x, y: e.y + 12,
-            vy: 140 + state.wave * 8,
+            vy: 140 + state.wave * 8 + state.formationDanger * 50,
             vx: (p.x - e.x) * 0.15
           });
           commitEnemyFire();
@@ -1498,7 +1851,12 @@
         e.shootT -= dt;
         if (e.shootT <= 0 && canEnemyFire()) {
           e.shootT = diveShootCooldown();
-          state.enemyBullets.push({ x: e.x, y: e.y + 10, vy: 180, vx: (p.x - e.x) * 0.2 });
+          state.enemyBullets.push({
+            x: e.x,
+            y: e.y + 10,
+            vy: 180 + state.formationDanger * 50,
+            vx: (p.x - e.x) * 0.2
+          });
           commitEnemyFire();
         }
         if (Math.hypot(e.x - p.x, e.y - p.y) < 26) hitPlayer();
@@ -1512,8 +1870,8 @@
       } else if (e.mode === 'return') {
         allInForm = false;
         const u = Math.min(1, e.t / 0.9);
-        e.y = -30 + (e.fy + 30) * u;
-        e.x = e.fx;
+        e.y = -30 + (e.fy + state.formationOffsetY + 30) * u;
+        e.x = e.fx + state.formationOffsetX;
         e.angle = 0;
         if (u >= 1) e.mode = 'form';
       } else if (e.mode === 'horde') {
@@ -1584,11 +1942,8 @@
             p.x += (e.x - p.x) * dt * 4.2;
             p.y += (e.y + 2 - p.y) * dt * 3.2;
             if (state.capturePull >= 1 && Math.hypot(p.x - e.x, p.y - (e.y + 2)) < 8) {
-              state.captured = true;
-              state.lives = Math.max(0, state.lives); // keep life count; ship stolen
-              flashMsg('SHIP CAPTURED!');
+              flashMsg('TRACTOR HIT!');
               beep(100, 0.25);
-              // player respawns if lives remain
               state.lives -= 1;
               hudLives.textContent = String(state.lives);
               if (state.lives <= 0) { gameOver(); return; }
@@ -1607,8 +1962,9 @@
           }
         } else if (tr.phase === 'up') {
           e.y -= 90 * dt;
-          if (e.y <= e.fy) {
-            e.y = e.fy; e.x = e.fx;
+          if (e.y <= e.fy + state.formationOffsetY) {
+            e.y = e.fy + state.formationOffsetY;
+            e.x = e.fx + state.formationOffsetX;
             e.mode = 'form';
             state.tractor = null;
             state.capturePull = 0;
@@ -1621,8 +1977,8 @@
 
     // dive scheduler
     if (state.entryDone && state.enemies.length) {
-      // Wave 3+: guarantee one tractor demo if the player hasn't seen capture yet
-      if (state.wave >= 3 && !state.tractorForced && !state.captured && !state.dual && !state.tractor) {
+      // Wave 3+: guarantee one tractor hazard per wave.
+      if (state.wave >= 3 && !state.tractorForced && !state.tractor) {
         const boss = state.enemies.find(e => e.canTractor && e.mode === 'form');
         if (boss) {
           state.tractorForced = true;
@@ -1634,13 +1990,16 @@
       if (state.diveCooldown <= 0) {
         const candidates = state.enemies.filter(e => e.mode === 'form');
         if (candidates.length) {
-          const n = Math.min(candidates.length, 1 + Math.floor(Math.random() * Math.min(3, 1 + state.wave / 2)));
+          const baseAttackers = 1 + Math.floor(Math.random() * Math.min(3, 1 + state.wave / 2));
+          const n = Math.min(candidates.length, baseAttackers + Math.floor(state.formationDanger * 3));
           for (let i = 0; i < n; i++) {
             const pick = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
             if (pick) startDive(pick);
           }
         }
-        state.diveCooldown = Math.max(0.7, 2.4 - state.wave * 0.12) + Math.random() * 0.6;
+        state.diveCooldown =
+          Math.max(0.45, 2.4 - state.wave * 0.12 - state.formationDanger * 1.1)
+          + Math.random() * 0.45;
       }
     }
 
@@ -1667,8 +2026,10 @@
       }
       let hit = false;
       for (const e of state.enemies) {
+        if (b.piercing && b.hitIds && b.hitIds.includes(e.id)) continue;
         if (Math.hypot(b.x - e.x, b.y - e.y) < 18) {
           hit = true;
+          if (b.piercing && b.hitIds) b.hitIds.push(e.id);
           if (b.cluster) {
             const targets = state.enemies.filter(target =>
               Math.hypot(target.x - e.x, target.y - e.y) <= 58
@@ -1679,10 +2040,10 @@
           } else {
             damageEnemy(e, b.damage || 1);
           }
-          break;
+          if (!b.piercing) break;
         }
       }
-      if (hit) state.bullets.splice(i, 1);
+      if (hit && !b.piercing) state.bullets.splice(i, 1);
     }
 
     // wave clear
@@ -1711,36 +2072,100 @@
     ctx.restore();
   }
 
+  function drawShufflingGranny(player, alpha) {
+    const moving = player.moving || 0;
+    const stride = Math.sin(player.shuffleT || 0);
+    const bob = Math.abs(stride) * 2.2 * moving;
+    const lean = stride * 0.045 * moving;
+    const squash = 1 - Math.abs(stride) * 0.035 * moving;
+    const recoil = (player.recoil || 0) * 4.5;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(player.x, player.y + bob + recoil);
+    ctx.scale(player.moveDir || 1, squash);
+    ctx.rotate(lean);
+    ctx.drawImage(imgs.granny, -25, -40, 50, 79);
+    ctx.restore();
+  }
+
+  function drawTacticalCrate(type, x, y, size, angle = 0) {
+    const styles = {
+      sonic: { color: '#41dcff', mark: ')))' },
+      slime: { color: '#79ff42', mark: 'S' },
+      pierce: { color: '#ffc24a', mark: '↑' },
+      shield: { color: '#7fa8ff', mark: '◇' }
+    };
+    const style = styles[type] || styles.sonic;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.shadowColor = style.color;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#17131f';
+    ctx.fillRect(-size / 2, -size / 2, size, size);
+    ctx.strokeStyle = style.color;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-size / 2 + 1.5, -size / 2 + 1.5, size - 3, size - 3);
+    ctx.fillStyle = style.color;
+    ctx.fillRect(-size / 2 + 5, -2, size - 10, 4);
+    ctx.fillStyle = '#fff4e8';
+    ctx.font = `900 ${type === 'sonic' ? 8 : 15}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(style.mark, 0, 0);
+    ctx.restore();
+  }
+
   function drawConstructionSite() {
+    if (state.turretMode) return;
     const seq = state.buildSequence;
-    const active = !!seq || state.turretMode;
-    const baseAlpha = state.turretMode ? 0.42 : active ? 0.34 : 0.2;
+    const progress = Math.max(0, Math.min(1, state.buildProgress));
+    const building = !state.boss && progress < 1;
+    const baseAlpha = building ? 0.34 : 0.1;
     const cx = W / 2;
     const groundY = H - 25;
+    const turretSize = 142;
+    const turretY = groundY - 64;
+    const turretTop = turretY - turretSize / 2;
+    const turretBottom = turretY + turretSize / 2;
+    const buildLineY = turretBottom - turretSize * progress;
+    const now = performance.now() / 1000;
+    const siteLeft = cx - 114;
+    const siteRight = cx + 114;
+    const railLeft = cx - 150;
+    const railRight = cx + 150;
 
     ctx.save();
     ctx.globalAlpha = baseAlpha;
 
-    // Central fenced worksite and horizontal rail. Entire layer is visual only.
+    // Central fenced worksite and powered floor rail. Entire layer is visual only.
     ctx.fillStyle = '#17131f';
-    ctx.fillRect(66, H - 74, W - 132, 58);
+    ctx.fillRect(siteLeft, H - 74, siteRight - siteLeft, 58);
     ctx.strokeStyle = '#ffc24a';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 5]);
-    ctx.strokeRect(70, H - 70, W - 140, 50);
+    ctx.strokeRect(cx - 110, H - 70, 220, 50);
     ctx.setLineDash([]);
     ctx.fillStyle = '#737080';
-    ctx.fillRect(30, groundY, W - 60, 5);
+    ctx.fillRect(railLeft, groundY, railRight - railLeft, 5);
     ctx.fillStyle = '#ffc24a';
-    for (let x = 36; x < W - 32; x += 24) ctx.fillRect(x, groundY + 1, 12, 3);
+    for (let x = railLeft + 6; x < railRight - 2; x += 24) {
+      const pulse = 0.35 + (Math.sin(now * 5 + x) + 1) * 0.25;
+      ctx.globalAlpha = baseAlpha * pulse;
+      ctx.fillRect(x, groundY + 1, 12, 3);
+    }
+    ctx.globalAlpha = baseAlpha;
 
-    // Two genuinely on-site cranes, framing the turret without collision.
+    // Two animated gantry cranes track across the build and keep their hooks moving.
     const cranes = [
-      { x: 92, dir: 1 },
-      { x: W - 92, dir: -1 }
+      { x: cx - 88, dir: 1, phase: 0 },
+      { x: cx + 88, dir: -1, phase: Math.PI }
     ];
     for (const crane of cranes) {
       const topY = 292;
+      const trolleyX = cx + crane.dir * (24 + Math.sin(now * 1.7 + crane.phase) * 14);
+      const hookY = Math.max(topY + 36, buildLineY + Math.sin(now * 3 + crane.phase) * 4);
       ctx.strokeStyle = '#b7a26a';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -1759,96 +2184,111 @@
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(crane.x, topY);
-      ctx.lineTo(cx + crane.dir * 15, topY - 18);
+      ctx.lineTo(cx + crane.dir * 58, topY - 18);
       ctx.stroke();
+      ctx.fillStyle = '#ffc24a';
+      ctx.fillRect(trolleyX - 5, topY - 22, 10, 7);
       ctx.lineWidth = 1;
       ctx.strokeStyle = '#d8d0bc';
       ctx.beginPath();
-      ctx.moveTo(crane.x, topY);
-      ctx.lineTo(cx, groundY - 10);
+      ctx.moveTo(trolleyX, topY - 15);
+      ctx.lineTo(trolleyX, hookY);
       ctx.stroke();
-    }
-
-    // Guy wires converge on the growing central structure.
-    ctx.strokeStyle = '#8fa3b8';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(82, 306); ctx.lineTo(cx - 28, groundY - 24);
-    ctx.moveTo(W - 82, 306); ctx.lineTo(cx + 28, groundY - 24);
-    ctx.stroke();
-
-    // Ghost blueprint previews the finished shape before any parts arrive.
-    ctx.globalAlpha *= 0.7;
-    ctx.strokeStyle = '#57d8ff';
-    ctx.setLineDash([3, 4]);
-    ctx.strokeRect(cx - 34, groundY - 39, 68, 34);
-    ctx.beginPath();
-    ctx.moveTo(cx - 18, groundY - 39);
-    ctx.lineTo(cx - 18, groundY - 67);
-    ctx.lineTo(cx + 25, groundY - 67);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = baseAlpha;
-
-    // Permanently installed pieces.
-    if (state.buildStage >= 1) {
-      ctx.fillStyle = '#6f7078';
-      ctx.fillRect(cx - 46, groundY - 12, 92, 12);
-      ctx.fillStyle = '#9b9da7';
-      ctx.fillRect(cx - 38, groundY - 16, 76, 5);
-    }
-    if (state.buildStage >= 2) {
-      ctx.fillStyle = '#323747';
-      ctx.fillRect(cx - 34, groundY - 45, 68, 31);
       ctx.strokeStyle = '#ff8a3d';
       ctx.lineWidth = 2;
-      ctx.strokeRect(cx - 34, groundY - 45, 68, 31);
-      ctx.fillStyle = '#4bd8ff';
       ctx.beginPath();
-      ctx.arc(cx, groundY - 29, 8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (state.buildStage >= 3 && !state.turretMode) {
-      ctx.fillStyle = '#555b6d';
-      ctx.fillRect(cx - 18, groundY - 68, 36, 24);
-      ctx.fillStyle = '#ff8a3d';
-      ctx.fillRect(cx - 25, groundY - 76, 10, 32);
-      ctx.fillRect(cx - 5, groundY - 79, 10, 35);
-      ctx.fillRect(cx + 15, groundY - 76, 10, 32);
+      ctx.arc(trolleyX, hookY + 4, 5, Math.PI, 0);
+      ctx.stroke();
     }
 
-    // Current crane delivery descends into the middle of the site.
-    if (seq) {
-      const u = Math.min(1, seq.t / (seq.duration * 0.72));
-      const eased = 1 - Math.pow(1 - u, 3);
-      const targetY = seq.stage === 1 ? groundY - 10 : seq.stage === 2 ? groundY - 31 : groundY - 62;
-      const partY = 270 + (targetY - 270) * eased;
-      const hookX = seq.stage % 2 ? cx - 8 : cx + 8;
+    // Moving assembly arms stay attached to the current build edge.
+    ctx.strokeStyle = '#8fa3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 104, groundY - 13);
+    ctx.lineTo(cx - 55, buildLineY + 14);
+    ctx.lineTo(cx - 24 + Math.sin(now * 2.8) * 8, buildLineY);
+    ctx.moveTo(cx + 104, groundY - 13);
+    ctx.lineTo(cx + 55, buildLineY + 14);
+    ctx.lineTo(cx + 24 + Math.sin(now * 2.8 + Math.PI) * 8, buildLineY);
+    ctx.stroke();
+    ctx.fillStyle = '#4bd8ff';
+    ctx.beginPath();
+    ctx.arc(cx - 24 + Math.sin(now * 2.8) * 8, buildLineY, 3, 0, Math.PI * 2);
+    ctx.arc(cx + 24 + Math.sin(now * 2.8 + Math.PI) * 8, buildLineY, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // The real turret is the build: a blueprint remains visible and the finished
+    // sprite is revealed upward a little more with every alien destroyed.
+    if (imgs.turret) {
+      ctx.save();
+      ctx.filter = 'grayscale(1) brightness(0.2) contrast(0.7)';
+      drawImg(imgs.turret, cx, turretY, turretSize, turretSize, 0, baseAlpha * 0.02);
+      ctx.restore();
+      if (progress > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(cx - turretSize / 2, buildLineY, turretSize, turretBottom - buildLineY);
+        ctx.clip();
+        if (building) ctx.filter = 'grayscale(0.98) brightness(0.35)';
+        ctx.shadowColor = '#ff8a3d';
+        ctx.shadowBlur = 12;
+        drawImg(
+          imgs.turret,
+          cx,
+          turretY,
+          turretSize,
+          turretSize,
+          0,
+          building ? 0.18 + progress * 0.22 : 0.8
+        );
+        ctx.restore();
+      }
+    } else {
+      ctx.globalAlpha = baseAlpha;
+      ctx.fillStyle = '#303645';
+      ctx.fillRect(cx - 48, groundY - 12, 96, 12);
+      if (progress > 0.33) ctx.fillRect(cx - 38, groundY - 48, 76, 36);
+      if (progress > 0.66) ctx.fillRect(cx - 22, groundY - 78, 44, 30);
+    }
+
+    // A hot seam and constant welding sparks make the site feel continuously active.
+    if (building && progress > 0.005) {
       ctx.globalAlpha = 0.9;
-      ctx.strokeStyle = '#e8e1cf';
+      ctx.strokeStyle = '#57d8ff';
+      ctx.shadowColor = '#57d8ff';
+      ctx.shadowBlur = 10;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(seq.stage % 2 ? 110 : W - 110, 278);
-      ctx.lineTo(hookX, partY - 14);
+      ctx.moveTo(cx - 42, buildLineY);
+      ctx.lineTo(cx + 42, buildLineY);
       ctx.stroke();
-      ctx.fillStyle = seq.stage === 1 ? '#9b9da7' : seq.stage === 2 ? '#3d4353' : '#ff8a3d';
-      if (seq.stage === 1) ctx.fillRect(cx - 45, partY - 7, 90, 14);
-      else if (seq.stage === 2) ctx.fillRect(cx - 33, partY - 17, 66, 34);
-      else {
-        ctx.fillRect(cx - 26, partY - 8, 52, 16);
-        ctx.fillRect(cx - 20, partY - 26, 9, 28);
-        ctx.fillRect(cx - 4, partY - 30, 9, 32);
-        ctx.fillRect(cx + 12, partY - 26, 9, 28);
+
+      const sparkCount = seq ? 26 : 16;
+      for (let i = 0; i < sparkCount; i++) {
+        const cycle = (now * (2.5 + (i % 3)) + i * 0.173) % 1;
+        const side = i % 2 ? -1 : 1;
+        const originX = cx + side * (18 + Math.sin(now * 3 + i) * 10);
+        const angle = side * (0.25 + (i % 7) * 0.16);
+        const distance = cycle * (12 + (i % 5) * 5);
+        const sx = originX + Math.sin(angle) * distance;
+        const sy = buildLineY + cycle * cycle * 24 - Math.cos(angle) * distance;
+        ctx.globalAlpha = (1 - cycle) * (seq ? 1 : 0.82);
+        ctx.fillStyle = i % 3 ? '#ffc24a' : '#fff4e8';
+        ctx.fillRect(sx, sy, i % 4 === 0 ? 3 : 2, i % 4 === 0 ? 3 : 2);
       }
-      // Welding sparks intensify near touchdown.
-      if (u > 0.62) {
-        ctx.fillStyle = '#ffc24a';
-        for (let i = 0; i < 12; i++) {
-          const a = i * 2.4 + performance.now() / 80;
-          const rr = 8 + (i % 4) * 4;
-          ctx.fillRect(cx + Math.cos(a) * rr, targetY + Math.sin(a) * rr, 2, 2);
-        }
-      }
+      ctx.shadowBlur = 0;
+    }
+
+    // Stage completion runs a rotating calibration ring instead of dropping a fake block.
+    if (seq) {
+      const u = Math.min(1, seq.t / seq.duration);
+      ctx.globalAlpha = 0.35 + Math.sin(seq.t * 12) * 0.18;
+      ctx.strokeStyle = '#ffc24a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, turretY, 38 + u * 30, now * 4, now * 4 + Math.PI * 1.35);
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -1889,7 +2329,7 @@
 
     const hop = state.hordeIntro > 0 ? Math.min(1, 1 - state.hordeIntro / 1.4) : 1;
     const grannyY = y + 12 - hop * 42;
-    drawImg(imgs.granny, x, grannyY, 38, 45, 0, 1);
+    drawImg(imgs.granny, x, grannyY, 32, 51, 0, 1);
   }
 
   function draw() {
@@ -1930,6 +2370,7 @@
       ctx.lineWidth = ring.type === 'nuke' ? 12 : 5;
       ctx.strokeStyle = ring.type === 'slime'
         ? '#79ff42'
+        : ring.type === 'sonic' ? '#41dcff'
         : ring.type === 'tractor' ? '#79e8ff'
         : ring.type === 'nuke' ? '#fff4e8' : '#ff8a3d';
       ctx.shadowColor = ctx.strokeStyle;
@@ -1982,8 +2423,8 @@
         imgs.granny,
         state.player.x,
         state.player.y,
-        48 * scale,
-        56 * scale,
+        50 * scale,
+        79 * scale,
         state.capturePull * 0.35,
         alpha
       );
@@ -2158,11 +2599,7 @@
       ctx.save();
       ctx.shadowColor = '#ffc24a';
       ctx.shadowBlur = 12;
-      drawImg(
-        imgs.pickups && imgs.pickups[drop.type],
-        drop.x, drop.y, 30 * pulse, 30 * pulse,
-        Math.sin(drop.spin) * 0.12
-      );
+      drawTacticalCrate(drop.type, drop.x, drop.y, 30 * pulse, Math.sin(drop.spin) * 0.12);
       ctx.restore();
     }
 
@@ -2205,12 +2642,7 @@
           }
           ctx.restore();
         }
-        if (state.dual) {
-          drawImg(imgs.granny, state.player.x - 16, state.player.y, 40, 48, 0, alpha);
-          drawImg(imgs.granny, state.player.x + 16, state.player.y, 40, 48, 0, alpha);
-        } else {
-          drawImg(imgs.granny, state.player.x, state.player.y, 48, 56, 0, alpha);
-        }
+        drawShufflingGranny(state.player, alpha);
       }
     }
 
@@ -2219,10 +2651,10 @@
       ctx.fillStyle = '#ffc24a';
       ctx.font = '900 15px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`HORDE MODE ${Math.ceil(state.hordeTimer)}s`, W / 2, 48);
+      ctx.fillText(`HORDE MODE ${Math.ceil(state.hordeTimer)}s`, W / 2, 82);
       ctx.fillStyle = '#4bd8ff';
       ctx.font = 'bold 11px sans-serif';
-      ctx.fillText(`TURRET ARMOR ${state.turretArmor} · KILLS ${state.hordeKills}`, W / 2, 64);
+      ctx.fillText(`TURRET ARMOR ${state.turretArmor} · KILLS ${state.hordeKills}`, W / 2, 97);
       ctx.restore();
     }
 
@@ -2284,8 +2716,16 @@
     state.score = 0;
     state.lives = 3;
     state.wave = 1;
-    state.dual = false;
-    state.captured = false;
+    state.runTimer = DEV_MODE ? 600 : 60;
+    state.runElapsed = 0;
+    state.runKills = 0;
+    state.checkpoint = 0;
+    state.formationOffsetX = 0;
+    state.formationOffsetY = 0;
+    state.formationDir = 1;
+    state.formationDanger = 0;
+    state.dangerWarned = false;
+    state.piercingReady = false;
     state.weaponLevel = 1;
     state.armor = 0;
     state.rapidTimer = 0;
@@ -2297,6 +2737,9 @@
     state.enemyFireLock = 0;
     state.capturePull = 0;
     state.buildStage = 0;
+    state.buildProgress = 0;
+    state.buildWaveKills = 0;
+    state.buildWaveTotal = 1;
     state.buildSequence = null;
     state.turretMode = false;
     state.turretArmor = 0;
@@ -2317,13 +2760,17 @@
     hudScore.textContent = '0';
     hudWave.textContent = '1';
     hudLives.textContent = '3';
+    hudTime.textContent = String(Math.ceil(state.runTimer));
     updatePowerHud();
+    updateCheckpointHud();
     updateSpecialUI();
     overlay.classList.add('hidden');
+    playSound('lockAndLoad', 1, 0);
+    startBattleMusic();
     starfield();
     resetPlayer();
     spawnWave();
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   }
 
   btnStart.addEventListener('click', startGame);

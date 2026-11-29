@@ -1,0 +1,36 @@
+{
+  "screens": [
+    {
+      "file": "screen-01.json",
+      "name": "DOOMPICKLE INTAKE",
+      "subtitle": "Screen 01 \u2014 Intake Shaft",
+      "index": 0
+    },
+    {
+      "file": "screen-02.json",
+      "name": "COOLANT CATWALK",
+      "subtitle": "Screen 02 \u2014 Coolant Catwalk",
+      "index": 1
+    },
+    {
+      "file": "screen-03.json",
+      "name": "SPARK STACK",
+      "subtitle": "Screen 03 \u2014 Spark Stack",
+      "index": 2
+    },
+    {
+      "file": "screen-04.json",
+      "name": "MAGENTA VAULT",
+      "subtitle": "Screen 04 \u2014 Magenta Vault",
+      "index": 3
+    },
+    {
+      "file": "screen-05.json",
+      "name": "CORE GATE",
+      "subtitle": "Screen 05 \u2014 Core Gate",
+      "index": 4
+    }
+  ],
+  "screenWidth": 2400,
+  "screenHeight": 1280
+}

@@ -1,0 +1,22 @@
+Arcade audio credits
+====================
+Fire SFX (Pixabay / Freesound — trimmed for arcade punch):
+  fire_ion.wav      — media_man_uk lazer-gun (Cobalt Ion)
+  fire_rail.wav     — freesound_community laser-zap (Fleet Interceptor)
+  fire_shotgun.wav  — freesound_community shotgun-03 (Desert / Iron)
+  fire_plasma.wav   — daviddumaisaudio sci-fi warped single-shot (Royal Plasma)
+  fire_orb.wav      — flutie8211 ray-gun-blast (Thunder Bug)
+  fire_rocket.wav   — sci-fi-launch-4 (Neon Toy Rocket)
+  fire_cupcake.wav  — freesound_community cannon-shot (Granny / Nova)
+  fire_ion_alt.wav  — sound-work futuristic-gun-shot (spare)
+
+Other SFX (CC0 — free for any use, attribution optional):
+  Kenney Digital Audio — https://kenney.nl / https://opengameart.org
+    hit, death, pickup, wave (and older fire_*.mp3 backups in _kenney_bak/)
+  messersm — SpaceSFX1 — https://opengameart.org/content/space-sound-effects
+    explode_small / med / big (.ogg)
+
+Music (playlist — advances on track end):
+  galactic_march.mp3 — "Galactic March" (Suno) — lead track
+  starblaster_toccata.mp3 — "Starblaster Toccata" (Suno)
+  music_action.mp3 / music_loop.mp3 — earlier placeholders (unused)

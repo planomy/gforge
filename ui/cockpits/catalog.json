@@ -1,0 +1,65 @@
+{
+  "note": "Gunports normalized 0–1 of frame — tuned to muzzle tips / orb centres / rocket racks.",
+  "frame": { "w": 1586, "h": 992 },
+  "shipMap": {
+    "mk1": "cobalt_ion",
+    "mk2": "fleet_interceptor",
+    "mk3": "desert_gunship",
+    "mk4": "iron_dreadnought",
+    "mk5": "neon_rocket",
+    "granny": "thunder_bug"
+  },
+  "cockpits": [
+    {
+      "id": "cobalt_ion",
+      "ammo": "ion",
+      "ports": [
+        { "x": 0.252, "y": 0.668 }, { "x": 0.295, "y": 0.652 },
+        { "x": 0.705, "y": 0.652 }, { "x": 0.748, "y": 0.668 }
+      ]
+    },
+    {
+      "id": "fleet_interceptor",
+      "ammo": "rail",
+      "ports": [
+        { "x": 0.295, "y": 0.530 }, { "x": 0.360, "y": 0.640 },
+        { "x": 0.640, "y": 0.640 }, { "x": 0.705, "y": 0.530 }
+      ]
+    },
+    {
+      "id": "desert_gunship",
+      "ammo": "shotgun",
+      "ports": [
+        { "x": 0.265, "y": 0.585 }, { "x": 0.385, "y": 0.680 },
+        { "x": 0.615, "y": 0.680 }, { "x": 0.735, "y": 0.585 }
+      ]
+    },
+    {
+      "id": "iron_dreadnought",
+      "ammo": "shotgun",
+      "ports": [
+        { "x": 0.275, "y": 0.575 }, { "x": 0.380, "y": 0.675 },
+        { "x": 0.620, "y": 0.675 }, { "x": 0.725, "y": 0.575 }
+      ]
+    },
+    {
+      "id": "royal_plasma",
+      "ammo": "plasma",
+      "ports": [
+        { "x": 0.228, "y": 0.678 }, { "x": 0.268, "y": 0.662 },
+        { "x": 0.732, "y": 0.662 }, { "x": 0.772, "y": 0.678 },
+        { "x": 0.145, "y": 0.470 }, { "x": 0.855, "y": 0.470 }
+      ]
+    },
+    {
+      "id": "thunder_bug",
+      "ammo": "orb",
+      "ports": [{ "x": 0.265, "y": 0.615 }, { "x": 0.735, "y": 0.615 }]
+    },
+    {
+      "id": "neon_rocket",
+      "ammo": "candy_rocket",
+      "ports": [{ "x": 0.250, "y": 0.605 }, { "x": 0.750, "y": 0.605 }]
+    }
+  ]
+}
