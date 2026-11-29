@@ -1,7 +1,9 @@
 /** Vertical-slice screen router: hub → forge → shop → fight → results. */
 (function (global) {
   const V2_KEY = 'grannyboom.v2';
-  const MISSION_ID = 'dialogue-first-contact-quips';
+  let MISSION_ID = 'dialogue-first-contact-quips';
+  const isHook = () => MISSION_ID === 'hook-crash-test';
+  const engine = () => isHook() ? global.ForgeHook : global.ForgeDialogue;
 
   const slice = {
     screen: 'hub', // hub | forge | shop | results
@@ -107,11 +109,11 @@
     const rec = missionRecord();
     const wrap = el('div', { class: 'slice-screen slice-hub' });
     wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Next-gen vertical slice'));
-    wrap.appendChild(el('h2', { class: 'slice-title' }, 'Dialogue Forge'));
-    const reward = (global.forgeRewardFor && global.forgeRewardFor('dialogue'))
+    wrap.appendChild(el('h2', { class: 'slice-title' }, isHook() ? 'Hook Forge' : 'Dialogue Forge'));
+    const reward = (global.forgeRewardFor && global.forgeRewardFor(isHook() ? 'hook' : 'dialogue'))
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
     wrap.appendChild(el('p', { class: 'slice-opener' },
-      'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: '
+      (isHook() ? 'Play one prototype set of six hook activities. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
       + reward.name + '.'));
 
     const card = el('div', { class: 'slice-mission-card' });
@@ -145,12 +147,12 @@
 
   function goForge() {
     const m = mission();
-    if (!m || !global.ForgeDialogue) {
+    if (!m || !engine()) {
       toast && toast('Dialogue Forge data missing', '⚠️');
       return;
     }
     if (wantDevSkip()) {
-      slice.session = global.ForgeDialogue.startSession(m);
+      slice.session = engine().startSession(m);
       slice.session.wrongChecks = 0;
       slice.session.paragon = true;
       slice.session.budget = 100;
@@ -159,10 +161,10 @@
       return;
     }
     slice.screen = 'forge';
-    slice.session = global.ForgeDialogue.startSession(m);
+    slice.session = engine().startSession(m);
     const root = mountRoot();
     if (!root) return;
-    global.ForgeDialogue.render(root, {
+    engine().render(root, {
       mission: m,
       session: slice.session,
       onBack: () => goHub(),
@@ -174,8 +176,8 @@
     slice.screen = 'shop';
     if (!slice.session) {
       const m = mission();
-      slice.session = global.ForgeDialogue
-        ? global.ForgeDialogue.startSession(m)
+      slice.session = engine()
+        ? engine().startSession(m)
         : { budget: 70 };
       slice.session.budget = 70;
     }
@@ -266,7 +268,7 @@
     const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '18px' } });
     btns.appendChild(el('button', {
       type: 'button', class: 'btn warn lg', onclick: () => goHub()
-    }, 'Back to Dialogue hub'));
+    }, isHook() ? 'Back to Hook hub' : 'Back to Dialogue hub'));
     btns.appendChild(el('button', {
       type: 'button', class: 'btn primary lg',
       onclick: () => { if (typeof render === 'function') render(); }
@@ -285,7 +287,8 @@
     });
   }
 
-  function enter() {
+  function enter(forgeId) {
+    MISSION_ID = forgeId === 'hook' ? 'hook-crash-test' : 'dialogue-first-contact-quips';
     syncV2FromState();
     goHub();
   }

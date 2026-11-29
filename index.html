@@ -4213,6 +4213,7 @@
 <script src="js/stories-extra.js"></script>
 <script src="js/missions-data.js"></script>
 <script src="js/forge-dialogue.js"></script>
+<script src="js/forge-hook.js"></script>
 <script src="js/loadout-shop.js"></script>
 <script src="js/slice-app.js"></script>
 <script>
@@ -6925,7 +6926,7 @@ function start(name) {
 const FORGES = [
   { id: 'sentence', name: 'Sentence Forge', blurb: 'Precise paragraphs — pick the best words, then type them out.', art: 'forges/sentence.png', mode: 'full' },
   { id: 'dialogue', name: 'Dialogue Forge', blurb: 'Speech marks, tags, and who-said-what — then load the guns.', art: 'forges/dialogue.png', mode: 'full' },
-  { id: 'hook', name: 'Hook Forge', blurb: 'Openings that grab — tension, curiosity, in media res.', art: 'forges/hook.png', mode: 'preview',
+  { id: 'hook', name: 'Hook Forge', blurb: 'Openings that grab — tension, curiosity, in media res.', art: 'forges/hook.png', mode: 'full',
     tips: ['Start mid-action or mid-trouble — skip the alarm-clock wake-up.', 'Ask a question the reader needs answered.', 'Drop one concrete detail that feels wrong or dangerous.'] },
   { id: 'power', name: 'Power Words', blurb: 'Upgrade weak vocabulary without purple prose.', art: 'forges/power.png', mode: 'preview',
     tips: ['Swap vague verbs (went, got, did) for ones that show how.', 'One strong word beats three fancy ones.', 'Keep the voice of a kid writer — clear, not thesaurus-y.'] },
@@ -6944,8 +6945,8 @@ function openForge(forgeId) {
     renderSentenceForge(app);
     return;
   }
-  if (forgeId === 'dialogue') {
-    if (window.SliceApp) window.SliceApp.enter();
+  if (forgeId === 'dialogue' || forgeId === 'hook') {
+    if (window.SliceApp) window.SliceApp.enter(forgeId);
     else toast('Dialogue Forge failed to load', '⚠️');
     return;
   }
