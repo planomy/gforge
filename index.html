@@ -5683,10 +5683,12 @@ function openPetShop(forTopic) {
 }
 
 function buildCritterNest() {
-  const slotCount = CRITTER_TOPICS.length;
+  // The header has exactly six story-category nests. Extra Forge rewards remain in the pet gallery.
+  const nestTopics = TOPICS.map(t => t.id);
+  const slotCount = nestTopics.length;
   const nest = el('div', { class: 'critter-nest', title: 'Critter nest' });
   for (let i = 0; i < slotCount; i++) {
-    const topic = CRITTER_TOPICS[i] || null;
+    const topic = nestTopics[i] || null;
     const c = getCritterRecord(topic);
     const def = topic ? CRITTER_DEFS[topic] : null;
     const isEgg = c && !c.hatched;
