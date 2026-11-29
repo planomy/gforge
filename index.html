@@ -6627,7 +6627,7 @@ function openSkillTree(){
    else{label='BUY';fn=()=>buy(u);}
    return el('button',{type:'button',class:'av-buy '+(active?'active':has?'owned':''),disabled,onclick:e=>{e.stopPropagation();if(fn)fn();}},label);
   };
-  const launch=u=>{const trialLoadout={offensive:null,defensive:null,special:null,[u.slot]:u.id};closeModal();startArcade({training:true,reward:false,granny:false,duration:15000,trainingFocus:u.id,trialLoadout,trialShip:getEquippedShip().id});};
+  const launch=u=>{const trialLoadout={offensive:null,defensive:null,special:null,[u.slot]:u.id};closeModal();startArcade({training:true,reward:false,granny:false,duration:5000,trainingFocus:u.id,trainingPreview:true,trialLoadout,trialShip:getEquippedShip().id});};
   const header=el('header',{class:'av-header'},el('div',{class:'av-brand'},'GRANNY BOOM'),el('div',{class:'av-heading'},el('h2',{},'THE ARMOURY 2.0'),el('p',{},'EQUIP • UPGRADE • TEST • DOMINATE')),el('div',{class:'av-wallet'},el('img',{src:'ui/hud/coins.png',alt:''}),el('div',{},el('strong',{},state.coins.toLocaleString()),el('small',{},'COINS'))),el('button',{class:'av-close',type:'button',onclick:closeModal,'aria-label':'Close Armoury'},'×'));
   wrap.appendChild(header);
   const layout=el('div',{class:'av-layout'}),catalog=el('div',{class:'av-catalog'}),side=el('aside',{class:'av-side'});
@@ -6651,7 +6651,7 @@ function openSkillTree(){
    slots.appendChild(node);
   }
   load.appendChild(slots);side.appendChild(load);
-  const detail=el('section',{class:'av-detail av-'+selected.slot},el('div',{class:'av-detail-art'},armouryArt(selected,'large')),el('h3',{},selected.name),el('p',{},selected.description),el('div',{class:'av-detail-meta'},'Unlock: '+selected.missions+' missions · '+selected.cost.toLocaleString()+' coins'),purchaseButton(selected),el('button',{class:'av-test',type:'button',onclick:()=>launch(selected)},'▶ TEST WEAPON',el('small',{},'15 SECONDS • FREE TRIAL • NO REWARDS')));
+  const detail=el('section',{class:'av-detail av-'+selected.slot},el('div',{class:'av-detail-art'},armouryArt(selected,'large')),el('h3',{},selected.name),el('p',{},selected.description),el('div',{class:'av-detail-meta'},'Unlock: '+selected.missions+' missions · '+selected.cost.toLocaleString()+' coins'),purchaseButton(selected),el('button',{class:'av-test',type:'button',onclick:()=>launch(selected)},'▶ TEST WEAPON',el('small',{},'5 SECONDS • FREE TRIAL • NO REWARDS')));
   side.appendChild(detail);
   if(DEV_MODE)side.appendChild(el('button',{class:'btn ghost',onclick:openArmouryDevConsole},'DEV CONSOLE'));
   layout.append(catalog,side);wrap.appendChild(layout);
@@ -6661,14 +6661,14 @@ function openSkillTree(){
 function openArmouryRange(id){
  const A=ArmouryV2, item=A.byId(id);
  const trial={offensive:null,defensive:null,special:null};
- if(item)trial[item.slot]=id;
- const wrap=el('div',{class:'skill-tree'},el('h2',{},'WEAPONS TESTING RANGE'),el('p',{},'Try any equipment for free. No XP, coins, badges or records are awarded.'));
+ if(item&&state.armouryV2.owned.includes(id))trial[item.slot]=id;
+ const wrap=el('div',{class:'skill-tree'},el('h2',{},'WEAPONS TESTING RANGE'),el('p',{},'Test combinations of your purchased equipment and unlocked cockpits for five seconds. No rewards are awarded.'));
  const makeSelect=(items,value)=>{const sel=el('select',{});for(const [v,name] of items)sel.appendChild(el('option',{value:v},name));sel.value=value;return sel;};
  const selectors={};
- for(const slot of A.slots){const sel=makeSelect([['','Empty'],...A.catalog.filter(x=>x.slot===slot).map(x=>[x.id,x.name])],trial[slot]||'');selectors[slot]=sel;wrap.appendChild(el('label',{class:'armoury-test-label'},slot.toUpperCase(),sel));}
- const ship=makeSelect(SHIPS.filter(x=>!x.hidden).map(x=>[x.id,cockpitForShip(x.id).name]),getEquippedShip().id);
+ for(const slot of A.slots){const sel=makeSelect([['','Empty'],...A.catalog.filter(x=>x.slot===slot&&state.armouryV2.owned.includes(x.id)).map(x=>[x.id,x.name])],trial[slot]||'');selectors[slot]=sel;wrap.appendChild(el('label',{class:'armoury-test-label'},slot.toUpperCase(),sel));}
+ const ship=makeSelect(SHIPS.filter(x=>!x.hidden&&state.ships.owned.includes(x.id)).map(x=>[x.id,cockpitForShip(x.id).name]),getEquippedShip().id);
  wrap.appendChild(el('label',{class:'armoury-test-label'},'COCKPIT',ship));
- wrap.appendChild(el('button',{class:'btn primary lg',onclick:()=>{const loadout=Object.fromEntries(A.slots.map(slot=>[slot,selectors[slot].value||null]));closeModal();startArcade({training:true,reward:false,granny:false,duration:15000,trainingFocus:Object.values(loadout).find(Boolean)||null,trialLoadout:loadout,trialShip:ship.value});}},'LAUNCH TEST BATTLE'));
+ wrap.appendChild(el('button',{class:'btn primary lg',onclick:()=>{const loadout=Object.fromEntries(A.slots.map(slot=>[slot,selectors[slot].value||null]));closeModal();startArcade({training:true,reward:false,granny:false,duration:5000,trainingFocus:Object.values(loadout).find(Boolean)||null,trialLoadout:loadout,trialShip:ship.value});}},'LAUNCH TEST BATTLE'));
  wrap.appendChild(el('button',{class:'btn ghost',onclick:()=>{closeModal();openSkillTree();}},'Back to Armoury'));
  closeModal();openModal(wrap);
 }
@@ -9677,7 +9677,7 @@ function startArcade(opts = {}) {
   arcAudio.musicDuck = 1;
   const training=opts.training===true;
   const reward = !training && opts.reward !== false;
-  const trialLoadout=Object.fromEntries(ArmouryV2.slots.map(slot=>{const id=opts.trialLoadout?.[slot];return [slot,ArmouryV2.byId(id)?.slot===slot?id:null];}));
+  const trialLoadout=Object.fromEntries(ArmouryV2.slots.map(slot=>{const id=opts.trialLoadout?.[slot];const allowed=opts.trainingPreview===true?id===opts.trainingFocus:state.armouryV2.owned.includes(id);return [slot,ArmouryV2.byId(id)?.slot===slot&&allowed?id:null];}));
   const fromLevel = opts.level || 1;
   // Granny random event: opts.granny lets dev/test paths force her in/out;
   // otherwise we roll based on the pity counter.
@@ -9698,18 +9698,18 @@ function startArcade(opts = {}) {
   // Streak-of-5 reward: arcade rounds become 90 seconds instead of 60.
   // (Granny rounds get the same bonus — no reason to penalise her.)
   const streakBonus = opts.duration ? false : hasStreakUnlock('extended_round');
-  const duration = training ? 15000 : (opts.duration || (streakBonus ? 90000 : 60000));
+  const duration = training ? 5000 : (opts.duration || (streakBonus ? 90000 : 60000));
   // For a Granny round we override the ship for the run only — we don't
   // touch state.ships.equipped, so the player's real ship is restored
   // automatically next run.
-  const equipped = (training&&SHIPS.find(s=>s.id===opts.trialShip&&!s.hidden))||getEquippedShip();
+  const equipped = (training&&SHIPS.find(s=>s.id===opts.trialShip&&!s.hidden&&state.ships.owned.includes(s.id)))||getEquippedShip();
   const grannyDef = SHIPS.find(s => s.id === 'granny');
   const shipDef = (grannyRound && grannyDef) ? grannyDef : equipped;
   let cockpitDef = cockpitForShip(shipDef.id);
   // Optional: ?cockpit=neon_rocket (or any ARC_COCKPITS id) for HUD ammo tests
   try {
     const cq = new URLSearchParams(location.search).get('cockpit');
-    if (cq && ARC_COCKPITS.some(c => c.id === cq)) cockpitDef = getCockpitDef(cq);
+    if (cq && !training && ARC_COCKPITS.some(c => c.id === cq)) cockpitDef = getCockpitDef(cq);
   } catch (_) {}
   const sidekickTopic = getActiveSidekickTopic();
   const sidekickImg = sidekickTopic ? preloadCritterImg(sidekickTopic, 'critter') : null;
@@ -9804,6 +9804,7 @@ function startArcade(opts = {}) {
     if (!arcade) return;
     // Test / practice launches can skip the cinematic chain so the round
     // is controllable immediately (SAVE US pause was trapping ?arcade tests).
+    if(training){arcade.paused=false;hideArcOverlay();return;}
     if (opts.skipIntro) {
       arcade.paused = false;
       showGetReady();
@@ -11330,20 +11331,21 @@ function arcadeLoop(ts) {
     if (!arcade.resultShown) {
       arcade.resultShown = true;
       const run=arcade;
-      setTimeout(() => {if(arcade===run&&run.active)showArcadeResult();}, 600);
+      setTimeout(() => {if(arcade===run&&run.active)showArcadeResult();}, run.training?0:600);
     }
   }
 }
 function configureTrainingScenario(a){
  const r=a.armouryRuntime,def=a.armoury.defensive;
- r.nextOff=700;r.nextSpecial=700;r.nextEmp=900;
+ r.nextOff=200;r.nextSpecial=200;r.nextEmp=350;
+ for(const e of a.enemies){if(e.mode==='swoop'){e.x=e.homeX;e.y=e.homeY;e.drawScale=e.baseScale||1;e.mode=e.arcDiver?'hold':'form';}}
  if(def==='repair'){a.lives=Math.max(1,a.lives-1);a.livesLostThisGame++;a.livesLostInWave++;}
  if(def==='core'){a.livesLostThisGame+=Math.max(0,a.lives-1);a.lives=1;}
  if(['bubble','emp','freeze','core'].includes(def)){
  const z=arcPilotZone();
  a.enemyBullets.push({x:z.x,y:z.y-70,w:5,h:12,vy:.12},{x:z.x-25,y:z.y-110,w:5,h:12,vy:.12});
  }
- if(a.armoury.offensive==='doom'){a.enemies=[];a.bossSpawnedThisGame=true;spawnBoss();}
+ if(a.armoury.offensive==='doom'){a.enemies=[];a.bossSpawnedThisGame=true;spawnBoss();a.boss.t=2200;a.boss.y=140;}
 }
 function armouryTick(a,dt){
  const r=a.armouryRuntime;if(!r)return;
@@ -11363,13 +11365,13 @@ function armouryTick(a,dt){
   let pool=targets(),last=nearest(a.player.x,a.player.y,pool);
   if(last){const points=[{x:a.player.x,y:a.player.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,2,null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+450});r.nextOff=t+10000;announce('CHAIN LIGHTNING','');}
  }
- if(def==='repair'&&!r.repairUsed&&t>=(a.training?1200:30000)&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
+ if(def==='repair'&&!r.repairUsed&&t>=(a.training?350:30000)&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
  if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)>240);if(a.enemyBullets.length<before){r.nextEmp=t+10000;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
  if(def==='core'&&!r.coreUsed&&a.lives===1){r.coreUsed=true;a.player.invuln=Math.max(a.player.invuln||0,5000);ring(a.player.x,a.player.y,'#ffe66d',100);announce('INVINCIBILITY CORE','5 SECONDS');}
  if(def==='freeze'&&!r.freezeUsed&&(a.boss||a.enemyBullets.some(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)<85))){r.freezeUsed=true;r.freezeUntil=t+3000;ring(a.player.x,a.player.y,'#a9edff',300);announce('TIME FREEZE','3 SECONDS');}
  if(sp==='wingman'&&t>=r.nextSpecial&&fire('wingman')){r.nextSpecial=t+2200;ring(a.player.x+45,a.player.y,'#63e9ff',30);}
  if(sp==='recipe'&&t>=r.nextSpecial&&fire('cupcake')){r.nextSpecial=t+15000;announce('SECRET RECIPE','CUPCAKE AWAY');}
- if(sp==='blackhole'&&!r.blackholeUsed&&t>=(a.training?1200:18000)&&targets().length>=4){const pool=targets().slice(0,8);r.blackholeUsed=true;r.blackhole={x:pool.reduce((n,e)=>n+e.x,0)/pool.length,y:pool.reduce((n,e)=>n+e.y,0)/pool.length,end:t+1400};announce('BLACK HOLE','GRAVITY WELL');}
+ if(sp==='blackhole'&&!r.blackholeUsed&&t>=(a.training?350:18000)&&targets().length>=4){const pool=targets().slice(0,8);r.blackholeUsed=true;r.blackhole={x:pool.reduce((n,e)=>n+e.x,0)/pool.length,y:pool.reduce((n,e)=>n+e.y,0)/pool.length,end:t+1400};announce('BLACK HOLE','GRAVITY WELL');}
  if(r.blackhole){const h=r.blackhole;for(const e of targets()){if(Math.hypot(e.x-h.x,e.y-h.y)<220){const k=Math.min(.12,dt*.003);e.x+=(h.x-e.x)*k;e.y+=(h.y-e.y)*k;e.homeX=e.x;e.homeY=e.y;if(e.mode==='dive'||e.mode==='swoop'){e.mode='form';e.diveStyle=null;}}}if(t>=h.end){for(const e of targets())if(Math.hypot(e.x-h.x,e.y-h.y)<125)hurtArcadeAlien(e,8,null);spawnBigExplosion(h.x,h.y,1.5);ring(h.x,h.y,'#cf8dff',140);r.blackhole=null;}}
  r.fx=r.fx.filter(f=>f.until>t);
 }
@@ -11451,7 +11453,7 @@ function updateArcade(dt) {
   }
   a.fireTimer = (a.fireTimer || 0) - dt;
   fireGate = forgeShotInterval(a,fireGate);
-  if (ARC_KEYS.fire && a.fireTimer <= 0) {
+  if ((ARC_KEYS.fire || a.training) && a.fireTimer <= 0) {
     a.fireTimer = fireGate;
     a.lastFire = performance.now();
     const ports = arcHudGunports();
@@ -14119,7 +14121,7 @@ function showArcadeResult() {
   const a = arcade;
   if(!a||a.rewardsGranted)return;
   a.rewardsGranted=true;
-  if(a.training){if(ArmouryV2.byId(a.trainingFocus))armourySelection=a.trainingFocus;endArcade();render();openSkillTree();toast('15-second trial complete. No rewards recorded.','🎯');return;}
+  if(a.training){if(ArmouryV2.byId(a.trainingFocus))armourySelection=a.trainingFocus;endArcade();render();openSkillTree();toast('Five-second trial complete. No rewards recorded.','🎯');return;}
   if(a.reward)state.coins+=Math.max(0,Math.floor((a.coins||0)*(a.armoury?.special==='magnet'?1.2:1)));
   let score = a.score;
   if (a.upgradeId === 'campaign_ace') score = Math.round(score * 1.25);
