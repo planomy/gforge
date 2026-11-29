@@ -1,6 +1,6 @@
 /** Vertical-slice screen router: hub → forge → shop → fight → results. */
 (function (global) {
-  const V2_KEY = 'grannyboom.v2';
+  const V2_KEY = 'grannyboom.armoury-dev.slice.v2';
   let MISSION_ID = 'dialogue-first-contact-quips';
   const isHook = () => MISSION_ID.startsWith('hook-');
   const isPower = () => MISSION_ID.startsWith('power-');
