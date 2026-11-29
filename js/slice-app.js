@@ -72,7 +72,7 @@
   function awardLiteracy(session,m){
     if(!session||!m||!session.done||session.cleared!==6||session.missionId!==m.id||session.literacyXpAwarded||wantDevSkip())return 0;
     const v2=syncV2FromState(),prev=v2.missions[m.id]||{};
-    const xp=literacyXp(m.level,session.paragon,!!prev.complete);
+    const xp=Math.round(literacyXp(m.level,session.paragon,!!prev.complete)*(typeof hasStreakUnlock==='function'&&hasStreakUnlock('golden_forge')?1.1:1));
     session.literacyXpAwarded=xp;
     state.totalXpEarned=Math.max(state.totalXpEarned||0,state.points||0)+xp;
     state.points+=xp;
@@ -82,6 +82,9 @@
     if(typeof syncShipUnlocks==='function')syncShipUnlocks(false);
     if(typeof bumpDailyStreak==='function')bumpDailyStreak();
     if(typeof checkStreakUnlocks==='function')checkStreakUnlocks();
+    if(session.paragon&&typeof ownsUpgrade==='function'&&ownsUpgrade('paragon_overdrive'))state.arcadeFireBoost=true;
+    if(typeof pushHistory==='function')pushHistory({storyId:m.id,title:m.title,topic:m.strand,level:m.level,perfect:session.paragon,xp});
+    if(typeof checkBadges==='function')checkBadges();
     saveState();
     return xp;
   }

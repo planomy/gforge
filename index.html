@@ -4499,12 +4499,12 @@ if (!Array.isArray(state.paragraphs)) state.paragraphs = [];
 
 /* --------------------- BADGES --------------------- */
 const BADGES = {
-  apprentice: { name: 'Forge Apprentice', icon: '🔨', desc: 'Forge your first paragraph.' },
+  apprentice: { name: 'Forge Apprentice', icon: '🔨', desc: 'Complete your first writing mission.' },
   smith:      { name: 'Sentence Smith',   icon: '⚒️', desc: 'Forge 5 paragraphs.' },
   master:     { name: 'Master Smith',     icon: '🏆', desc: 'Forge every story in the library.' },
   perfect:    { name: 'Flawless Forge',   icon: '✨', desc: 'Build a sentence with no wrong picks.' },
-  paragon:    { name: 'Paragon',          icon: '💎', desc: 'Forge a paragraph with zero wrong picks.' },
-  l3:         { name: 'Three-Level Forge', icon: '🥇', desc: 'Complete a Level 3 story.' },
+  paragon:    { name: 'Paragon',          icon: '💎', desc: 'Complete a writing mission with zero wrong checks.' },
+  l3:         { name: 'Three-Level Forge', icon: '🥇', desc: 'Complete a Level 3 writing mission.' },
   streak5:    { name: 'On Fire',          icon: '🔥', desc: 'Reach a 5-day forge streak.' },
   veteran:    { name: "Granny Boom's Favourite Child", icon: '🎖️', desc: 'Reach a 50-day forge streak.' },
   arcade:     { name: 'Arcade Ace',       icon: '🕹️', desc: 'Score 200+ in the reward game.' },
@@ -5193,7 +5193,7 @@ function totalStoryCount() {
   return STORIES.length;
 }
 function campaignAceGate() {
-  return Math.ceil(totalStoryCount() * 0.75);
+  return Math.ceil(totalForgeMissions() * 0.75);
 }
 function isThemeComplete(topic) {
   const need = storiesPerTopic(topic);
@@ -6143,6 +6143,14 @@ function buildBabyGalleryEl() {
 }
 
 /* --------------------- SKILL TREE --------------------- */
+function allForgeMissionRecords(){
+  const records=window.SliceApp?window.SliceApp.loadV2().missions:{};
+  return Object.values(window.SLICE_MISSIONS||{}).filter(m=>records[m.id]&&records[m.id].complete).map(m=>({id:m.id,level:m.level,perfect:!!records[m.id].paragon,strand:m.strand}));
+}
+function countAllForges(){return countStoriesCompleted()+allForgeMissionRecords().length;}
+function totalForgeMissions(){return totalStoryCount()+Object.keys(window.SLICE_MISSIONS||{}).length;}
+function countAllParagons(){return countParagons()+allForgeMissionRecords().filter(m=>m.perfect).length;}
+function countAllLevelForges(level){return countLevelStories(level)+allForgeMissionRecords().filter(m=>m.level===level).length;}
 function countStoriesCompleted() {
   return Object.keys(state.completed || {}).length;
 }
@@ -6154,26 +6162,26 @@ function countLevelStories(level) {
 }
 const UPGRADES = [
   { id: 'rapid_fire', tier: 1, name: 'Rapid Fire', icon: '⚡', cost: 300,
-    desc: 'Fire 15% faster.', gate: 'Forge 3 stories',
-    check: () => countStoriesCompleted() >= 3 },
+    desc: 'Fire 15% faster.', gate: 'Complete 3 missions',
+    check: () => countAllForges() >= 3 },
   { id: 'wide_spread', tier: 1, name: 'Wide Spread', icon: '💥', cost: 400,
-    desc: 'Three bullets in a tight spread.', gate: '1 Paragon paragraph',
-    check: () => countParagons() >= 1 },
+    desc: 'Three bullets in a tight spread.', gate: '1 Paragon mission',
+    check: () => countAllParagons() >= 1 },
   { id: 'sturdy_hull', tier: 1, name: 'Sturdy Hull', icon: '🛡️', cost: 350,
-    desc: 'Start with 4 lives.', gate: 'Forge 6 stories',
-    check: () => countStoriesCompleted() >= 6 },
+    desc: 'Start with 4 lives.', gate: 'Complete 6 missions',
+    check: () => countAllForges() >= 6 },
   { id: 'piercing_round', tier: 2, name: 'Piercing Round', icon: '➡️', cost: 800,
     desc: 'Every 4th shot pierces one extra alien.', gate: '3 Paragons',
-    check: () => countParagons() >= 3 },
+    check: () => countAllParagons() >= 3 },
   { id: 'score_magnet', tier: 2, name: 'Score Magnet', icon: '🧲', cost: 600,
     desc: '+2 score per alien kill.', gate: 'Earn 2,000 XP total',
     check: () => (state.totalXpEarned || 0) >= 2000 },
   { id: 'focus_burst', tier: 2, name: 'Focus Burst', icon: '🔥', cost: 750,
-    desc: 'Once per run: 3s double fire rate.', gate: 'Forge 2 Level-2 stories',
-    check: () => countLevelStories(2) >= 2 },
+    desc: 'Once per run: 3s double fire rate.', gate: 'Complete 2 Level-2 missions',
+    check: () => countAllLevelForges(2) >= 2 },
   { id: 'slow_mo', tier: 3, name: 'Slow-Mo Bubble', icon: '🫧', cost: 1200,
-    desc: 'Once per run: 2s slow enemies when boss appears.', gate: '1 perfect L3 story',
-    check: () => STORIES.some(s => s.level === 3 && state.completed[s.id] && state.completed[s.id].perfect) },
+    desc: 'Once per run: 2s slow enemies when boss appears.', gate: '1 perfect L3 mission',
+    check: () => STORIES.some(s => s.level === 3 && state.completed[s.id] && state.completed[s.id].perfect) || allForgeMissionRecords().some(m=>m.level===3&&m.perfect) },
   { id: 'mother_buster', tier: 3, name: 'Mother Buster', icon: '🚀', cost: 1000,
     desc: 'Double damage vs mid-boss motherships.', gate: 'Defeat a mid-boss once',
     check: () => !!state.motherDefeated },
@@ -6185,10 +6193,10 @@ const UPGRADES = [
     check: () => (state.dailyQuestClaims || 0) >= 5 },
   { id: 'paragon_overdrive', tier: 4, name: 'Paragon Overdrive', icon: '💎', cost: 2500,
     desc: 'After a Paragon forge, next arcade +20% fire rate.', gate: '5 Paragons',
-    check: () => countParagons() >= 5 },
+    check: () => countAllParagons() >= 5 },
   { id: 'campaign_ace', tier: 4, name: 'Campaign Ace', icon: '🏆', cost: 3000,
-    desc: '+25% arcade score.', gate: 'Forge 75% of all stories',
-    check: () => countStoriesCompleted() >= campaignAceGate() }
+    desc: '+25% arcade score.', gate: 'Complete 75% of all missions',
+    check: () => countAllForges() >= campaignAceGate() }
 ];
 function getEquippedUpgrade() {
   const id = state.upgrades && state.upgrades.equipped;
@@ -6211,7 +6219,7 @@ function initArcadeUpgrades(a) {
   if (!isGranny && a.upgradeId === 'rapid_fire') a.fireCooldown = Math.round(a.fireCooldown * 0.85);
   if (a.upgradeId === 'sturdy_hull') a.lives = 4;
   if (state.arcadeFireBoost) {
-    a.fireCooldown = Math.round(a.fireCooldown * 0.8);
+    a.paragonOverdrive = true;
     state.arcadeFireBoost = false;
     saveState();
   }
@@ -6302,7 +6310,10 @@ function awardBadge(id) {
 }
 function checkBadges() {
   const forged = countStoriesCompleted();
-  if (forged >= 1)  awardBadge('apprentice');
+  const all = countAllForges();
+  if (countAllParagons() >= 1) awardBadge('paragon');
+  if (countAllLevelForges(3) >= 1) awardBadge('l3');
+  if (all >= 1)  awardBadge('apprentice');
   if (forged >= 5)  awardBadge('smith');
   if (forged >= totalStoryCount()) awardBadge('master');
   if (state.streak >= 5) awardBadge('streak5');
@@ -7780,13 +7791,13 @@ function renderProgress() {
   head.appendChild(el('h1', { style: { margin: '6px 0 4px', fontSize: '28px' } }, `${state.name}'s Forge`));
 
   const totalDone = state.paragraphs.length;
-  const totalPerfect = Object.values(state.completed).filter(c => c.perfect).length;
+  const totalPerfect = countAllParagons();
   const hero = el('div', { class: 'progress-hero' });
   hero.appendChild(el('div', { class: 'ph-stat gold' },
     el('div', { class: 'k' }, 'XP'), el('div', { class: 'v' }, String(state.points)),
     el('div', { class: 'sub' }, `Streak ${state.streak} 🔥`)));
   hero.appendChild(el('div', { class: 'ph-stat accent' },
-    el('div', { class: 'k' }, 'Stories forged'), el('div', { class: 'v' }, `${countStoriesCompleted()} / ${totalStoryCount()}`),
+    el('div', { class: 'k' }, 'Missions completed'), el('div', { class: 'v' }, `${countAllForges()} / ${totalForgeMissions()}`),
     el('div', { class: 'sub' }, `${totalPerfect} paragon 💎`)));
   hero.appendChild(el('div', { class: 'ph-stat' },
     el('div', { class: 'k' }, 'Badges'), el('div', { class: 'v' }, `${state.badges.length} / ${Object.keys(BADGES).length}`),
@@ -7818,6 +7829,19 @@ function renderProgress() {
     page.appendChild(tBox);
   }
 
+  // All five additional writing Forges.
+  const records=window.SliceApp?window.SliceApp.loadV2().missions:{};
+  for(const [strand,label] of Object.entries({dialogue:'Dialogue Forge',hook:'Hook Forge',power:'Power Words',sense:'Sense Forge',fixit:'Fix-It Forge'})){
+    const missions=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===strand);
+    const panel=el('div',{class:'panel topic-matrix'});
+    panel.appendChild(el('h3',{},label+' · '+missions.filter(m=>records[m.id]?.complete).length+' / '+missions.length+' completed'));
+    for(const level of [1,2,3]){
+      const row=el('div',{class:'matrix-row'},el('div',{class:'lbl'},'L'+level));
+      for(const m of missions.filter(m=>m.level===level)){const rec=records[m.id];row.appendChild(el('div',{class:'matrix-cell'+(rec?.complete?(rec.paragon?' perfect':' done'):'' )},(rec?.complete?(rec.paragon?'💎 ':'✓ '):'· ')+m.title));}
+      panel.appendChild(row);
+    }
+    page.appendChild(panel);
+  }
   // Recent activity
   const recent = el('div', { class: 'panel' });
   recent.appendChild(el('div', { class: 'section-title', style: { margin: '0 0 6px' } }, 'Recent activity'));
@@ -7873,6 +7897,7 @@ function openTrophyModal() {
       });
       if (ok) {
         localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem('grannyboom.v2');
         for (const oldKey of LEGACY_STORE_KEYS) {
           try { localStorage.removeItem(oldKey); } catch (_) {}
         }
@@ -9707,6 +9732,7 @@ function applyArcWeaponStats() {
   if (arcade.upgradeId === 'rapid_fire' && w !== 'nova') cd = Math.round(cd * 0.85);
   if (arcade.sliceLoadout && arcade.sliceLoadout.ammoPack) cd = Math.round(cd * 0.85);
   if (arcade.forgeParagon) cd = Math.round(cd * 0.92);
+  if (arcade.paragonOverdrive) cd = Math.round(cd * 0.8);
   arcade.fireCooldown = cd;
 }
 /** Cockpit turret muzzles (screen space) → world X with current camera. */
