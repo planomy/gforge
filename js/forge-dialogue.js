@@ -263,9 +263,9 @@
     function paintLive() {
       liveBody.innerHTML = '';
       let anyLine = false;
-      // Prior conversations (locked) + current picks — only rows with text
+      // Current conversation only — only rows with text
       screens.forEach((screen, si) => {
-        if (si > screenIdx()) return;
+        if (si !== screenIdx()) return;
         const picksArr = session.picks[si] || [];
         (screen.turns || []).forEach((turn, ti) => {
           const picks = picksArr[ti] || { line: null, tag: null };
