@@ -1,0 +1,304 @@
+/** Vertical-slice screen router: hub → forge → shop → fight → results. */
+(function (global) {
+  const V2_KEY = 'grannyboom.v2';
+  const MISSION_ID = 'dialogue-first-contact-quips';
+
+  const slice = {
+    screen: 'hub', // hub | forge | shop | results
+    session: null,
+    loadout: null,
+    lastResult: null
+  };
+
+  function defaultV2() {
+    return {
+      name: '',
+      xp: 0,
+      missions: {}
+    };
+  }
+
+  function loadV2() {
+    try {
+      const raw = localStorage.getItem(V2_KEY);
+      if (raw) {
+        const data = Object.assign(defaultV2(), JSON.parse(raw));
+        if (!data.missions || typeof data.missions !== 'object') data.missions = {};
+        return data;
+      }
+    } catch (_) {}
+    // One-shot import name + XP from live v1 state when present
+    const v2 = defaultV2();
+    try {
+      if (typeof state !== 'undefined' && state) {
+        if (state.name) v2.name = state.name;
+        if (typeof state.points === 'number') v2.xp = state.points;
+      }
+    } catch (_) {}
+    saveV2(v2);
+    return v2;
+  }
+
+  function saveV2(data) {
+    try { localStorage.setItem(V2_KEY, JSON.stringify(data || loadV2())); } catch (_) {}
+  }
+
+  function syncV2FromState() {
+    const v2 = loadV2();
+    if (typeof state !== 'undefined' && state) {
+      if (state.name) v2.name = state.name;
+      if (typeof state.points === 'number') v2.xp = state.points;
+    }
+    saveV2(v2);
+    return v2;
+  }
+
+  function missionRecord() {
+    const v2 = loadV2();
+    return v2.missions[MISSION_ID] || { complete: false, bestScore: 0 };
+  }
+
+  function markMissionComplete(score, xpEarned) {
+    const v2 = syncV2FromState();
+    const prev = v2.missions[MISSION_ID] || { complete: false, bestScore: 0 };
+    v2.missions[MISSION_ID] = {
+      complete: true,
+      bestScore: Math.max(prev.bestScore | 0, score | 0),
+      lastXp: xpEarned | 0
+    };
+    if (typeof state !== 'undefined' && state && typeof state.points === 'number') {
+      v2.xp = state.points;
+      v2.name = state.name || v2.name;
+    }
+    saveV2(v2);
+    return v2.missions[MISSION_ID];
+  }
+
+  function mission() {
+    return (global.SLICE_MISSIONS && global.SLICE_MISSIONS[MISSION_ID]) || null;
+  }
+
+  function wantDevSkip() {
+    try {
+      const p = new URLSearchParams(location.search);
+      if (p.get('dev') === 'slice') return true;
+      if (p.has('dev') && p.get('slice') === '1') return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function mountRoot() {
+    const app = document.getElementById('app');
+    if (!app) return null;
+    app.innerHTML = '';
+    if (typeof topbar === 'function') app.appendChild(topbar());
+    const root = el('div', { id: 'sliceRoot', class: 'slice-root' });
+    app.appendChild(root);
+    return root;
+  }
+
+  function goHub() {
+    slice.screen = 'hub';
+    slice.session = null;
+    slice.loadout = null;
+    const root = mountRoot();
+    if (!root) return;
+    const m = mission();
+    const rec = missionRecord();
+    const wrap = el('div', { class: 'slice-screen slice-hub' });
+    wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Next-gen vertical slice'));
+    wrap.appendChild(el('h2', { class: 'slice-title' }, 'Dialogue Forge'));
+    const reward = (global.forgeRewardFor && global.forgeRewardFor('dialogue'))
+      || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
+    wrap.appendChild(el('p', { class: 'slice-opener' },
+      'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: '
+      + reward.name + '.'));
+
+    const card = el('div', { class: 'slice-mission-card' });
+    card.appendChild(el('div', { class: 'slice-mission-meta' },
+      `${(m && m.strandName) || 'Dialogue Forge'} · L${(m && m.level) || 1} · Reward: ${reward.name}`));
+    card.appendChild(el('h3', {}, (m && m.title) || "Let's practice our dialogue"));
+    card.appendChild(el('p', {}, (m && m.opener) || ''));
+    card.appendChild(el('p', {
+      style: { color: 'var(--muted)', fontSize: '13px', margin: '0 0 10px' }
+    }, reward.blurb));
+    if (rec.complete) {
+      card.appendChild(el('div', { class: 'slice-complete-badge' },
+        `Completed · best score ${rec.bestScore | 0}`));
+    }
+    card.appendChild(el('button', {
+      type: 'button',
+      class: 'btn primary lg',
+      onclick: () => goForge()
+    }, rec.complete ? 'Play again →' : 'Start Mission →'));
+    wrap.appendChild(card);
+
+    wrap.appendChild(el('button', {
+      type: 'button',
+      class: 'btn',
+      style: { marginTop: '16px' },
+      onclick: () => { if (typeof render === 'function') render(); }
+    }, '← All forges'));
+
+    root.appendChild(wrap);
+  }
+
+  function goForge() {
+    const m = mission();
+    if (!m || !global.ForgeDialogue) {
+      toast && toast('Dialogue Forge data missing', '⚠️');
+      return;
+    }
+    if (wantDevSkip()) {
+      slice.session = global.ForgeDialogue.startSession(m);
+      slice.session.wrongChecks = 0;
+      slice.session.paragon = true;
+      slice.session.budget = 100;
+      slice.session.done = true;
+      goShop();
+      return;
+    }
+    slice.screen = 'forge';
+    slice.session = global.ForgeDialogue.startSession(m);
+    const root = mountRoot();
+    if (!root) return;
+    global.ForgeDialogue.render(root, {
+      mission: m,
+      session: slice.session,
+      onBack: () => goHub(),
+      onComplete: () => goShop()
+    });
+  }
+
+  function goShop() {
+    slice.screen = 'shop';
+    if (!slice.session) {
+      const m = mission();
+      slice.session = global.ForgeDialogue
+        ? global.ForgeDialogue.startSession(m)
+        : { budget: 70 };
+      slice.session.budget = 70;
+    }
+    // Paragon = zero wrong Checks across all six screens
+    if (slice.session.done) {
+      slice.session.paragon = !slice.session.firstTryFail && (slice.session.wrongChecks | 0) === 0;
+      if (global.ForgeDialogue && typeof global.ForgeDialogue.calcBudget === 'function') {
+        slice.session.budget = global.ForgeDialogue.calcBudget(slice.session);
+      } else if (slice.session.paragon) {
+        slice.session.budget = 100;
+      }
+    }
+    const budget = slice.session.budget | 0;
+    const reward = (global.forgeRewardFor && global.forgeRewardFor(slice.session.rewardId || 'dialogue'))
+      || null;
+    slice.loadout = (global.LoadoutShop && global.LoadoutShop.emptyLoadout)
+      ? global.LoadoutShop.emptyLoadout()
+      : { items: ['cadet'], spent: 0 };
+    const root = mountRoot();
+    if (!root) return;
+    if (!global.LoadoutShop) {
+      root.appendChild(el('p', {}, 'Loadout shop missing.'));
+      return;
+    }
+    global.LoadoutShop.render(root, {
+      budget,
+      loadout: slice.loadout,
+      reward,
+      paragon: !!slice.session.paragon,
+      onBack: () => goForge(),
+      onLaunch: (lo) => launchFight(lo)
+    });
+  }
+
+  function launchFight(loadout) {
+    slice.loadout = loadout;
+    const flags = global.LoadoutShop
+      ? global.LoadoutShop.toArcadeFlags(loadout)
+      : {};
+    slice.screen = 'fight';
+    if (typeof startArcade !== 'function') {
+      toast && toast('Arcade not ready', '⚠️');
+      return;
+    }
+    startArcade({
+      reward: true,
+      level: 1,
+      granny: false,
+      skipIntro: true,
+      duration: 60000,
+      sliceMissionId: MISSION_ID,
+      loadout: flags,
+      waveBudget: slice.session && slice.session.budget,
+      forgeParagon: !!(slice.session && slice.session.paragon)
+    });
+  }
+
+  function showResults(payload) {
+    slice.screen = 'results';
+    slice.lastResult = payload || {};
+    const score = payload.score | 0;
+    const xp = payload.xpEarned | 0;
+    const survived = !!payload.survived;
+    const rec = markMissionComplete(score, xp);
+    const root = mountRoot();
+    if (!root) return;
+    const wrap = el('div', { class: 'slice-screen slice-results' });
+    wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Mission results'));
+    wrap.appendChild(el('h2', { class: 'slice-title' },
+      survived ? 'Sky held!' : 'Glass cracked'));
+    const m = mission();
+    const missionTitle = (m && m.title) || 'Dialogue Forge';
+    wrap.appendChild(el('p', { class: 'slice-opener' },
+      survived
+        ? `You finished ${missionTitle} with lives left. Score ${score}.`
+        : `Tough fight — score ${score}. Mission still counts as forged.`));
+    const row = el('div', { class: 'stat-row' });
+    row.appendChild(el('div', { class: 'stat' },
+      el('div', { class: 'k' }, 'Score'),
+      el('div', { class: 'v' }, String(score))));
+    row.appendChild(el('div', { class: 'stat' },
+      el('div', { class: 'k' }, 'XP'),
+      el('div', { class: 'v' }, `+${xp}`)));
+    row.appendChild(el('div', { class: 'stat' },
+      el('div', { class: 'k' }, 'Best'),
+      el('div', { class: 'v' }, String(rec.bestScore | 0))));
+    wrap.appendChild(row);
+    const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '18px' } });
+    btns.appendChild(el('button', {
+      type: 'button', class: 'btn warn lg', onclick: () => goHub()
+    }, 'Back to Dialogue hub'));
+    btns.appendChild(el('button', {
+      type: 'button', class: 'btn primary lg',
+      onclick: () => { if (typeof render === 'function') render(); }
+    }, 'Home →'));
+    wrap.appendChild(btns);
+    root.appendChild(wrap);
+  }
+
+  /** Called from showArcadeResult when arcade.sliceMissionId is set. */
+  function onArcadeFinished(arcadeObj, meta) {
+    showResults({
+      score: meta.score | 0,
+      xpEarned: meta.xpEarned | 0,
+      survived: !!meta.survived,
+      waves: meta.waves | 0
+    });
+  }
+
+  function enter() {
+    syncV2FromState();
+    goHub();
+  }
+
+  global.SliceApp = {
+    enter,
+    goHub,
+    goForge,
+    goShop,
+    showResults,
+    onArcadeFinished,
+    loadV2,
+    missionId: MISSION_ID,
+    getState: () => slice
+  };
+})(window);

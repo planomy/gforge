@@ -940,9 +940,10 @@
     padding: 20px; box-shadow: var(--shadow); backdrop-filter: blur(8px);
   }
 
-  /* Hero */
-  .hero { margin-top: 18px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  /* Hero — forge column gets the weight */
+  .hero { margin-top: 18px; display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; }
   @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+  .hero > .panel { overflow: visible; }
   .hero h1 {
     margin: 0 0 8px; font-size: clamp(28px, 4vw, 40px); line-height: 1.05;
     background: linear-gradient(120deg, #fff, #ffd9b8 60%, #ffaa66);
@@ -1028,9 +1029,67 @@
     backdrop-filter: blur(4px);
     line-height: 1.5;
   }
+
+  /* Forge selector — square tiles, full art visible */
+  .forge-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 18px;
+    margin: 14px 0 20px;
+    padding: 6px 4px 10px; /* room for hover lift + drop-shadow */
+    width: 100%;
+    overflow: visible;
+  }
+  .forge-tab {
+    position: relative;
+    background: transparent; border: none; padding: 0; cursor: pointer;
+    transition: transform .15s ease, filter .25s ease;
+    filter: brightness(0.95) saturate(1) drop-shadow(0 6px 16px rgba(0,0,0,0.5));
+    display: block;
+    width: 100%; min-width: 0; line-height: 0;
+    aspect-ratio: 1 / 1;
+    overflow: visible;
+  }
+  .forge-tab:hover {
+    transform: translateY(-4px) scale(1.02);
+    filter: brightness(1.08) saturate(1.12)
+            drop-shadow(0 10px 24px rgba(0,0,0,0.55))
+            drop-shadow(0 0 20px var(--tab-glow, rgba(255,138,61,0.6)));
+  }
+  .forge-tab[data-forge="sentence"] { --tab-glow: rgba(255,154,61,0.65); }
+  .forge-tab[data-forge="dialogue"] { --tab-glow: rgba(107,227,255,0.65); }
+  .forge-tab[data-forge="hook"]     { --tab-glow: rgba(255,90,180,0.6); }
+  .forge-tab[data-forge="power"]    { --tab-glow: rgba(255,220,70,0.65); }
+  .forge-tab[data-forge="sense"]    { --tab-glow: rgba(80,220,180,0.6); }
+  .forge-tab[data-forge="fixit"]    { --tab-glow: rgba(130,170,220,0.6); }
+  .forge-tab img {
+    width: 100%; height: 100%;
+    object-fit: contain; display: block; pointer-events: none;
+  }
+  .forge-back {
+    margin: 0 0 10px;
+  }
+  .forge-stub-card {
+    margin-top: 14px; padding: 16px 18px; border-radius: 14px;
+    background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.1);
+  }
+  .forge-stub-card h3 {
+    margin: 0 0 8px; font-size: 15px; color: #ffe8c8; letter-spacing: 0.04em;
+  }
+  .forge-stub-card p {
+    margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.5;
+  }
+  .forge-stub-card ul {
+    margin: 0; padding-left: 18px; color: #fff4e8; font-size: 14px; line-height: 1.55;
+  }
+  .slice-home-card { display: none; } /* retired — forge selector replaces */
+  @media (max-width: 720px) {
+    .forge-tabs { gap: 10px 12px; margin: 14px 0 16px; }
+  }
   @media (max-width: 520px) {
     .topic-tab img { height: 38px; }
     .topic-tabs { gap: 6px 8px; margin: 10px 0 12px; }
+    .forge-tabs { gap: 8px 8px; margin: 12px 0 14px; }
     .topic-tab .progress { font-size: 9px; padding: 1px 5px; top: 1px; right: 3px; }
   }
 
@@ -2129,6 +2188,434 @@
     .matrix-row { grid-template-columns: 22px minmax(0, 1fr); }
     .matrix-row .matrix-cell:nth-child(3) { grid-column: 2; }
   }
+
+  /* —— Dialogue Forge vertical slice —— */
+  .slice-root { max-width: 920px; margin: 12px auto 40px; padding: 0 12px; }
+  .slice-screen { background: linear-gradient(160deg, rgba(42,21,48,0.92), rgba(20,13,32,0.95));
+    border: 1px solid rgba(255,180,90,0.28); border-radius: 16px; padding: 22px 22px 20px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.35); }
+  .slice-kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #7ecbff; font-weight: 800; margin-bottom: 6px; }
+  .slice-title { margin: 0 0 8px; font-size: clamp(26px, 4vw, 36px); color: #fff4e8; }
+  .slice-opener { margin: 0 0 10px; color: var(--muted); line-height: 1.55; }
+  .forge-dialogue .slice-kicker { margin: 0; align-self: center; }
+  .forge-dialogue .slice-title { margin: 0 0 4px; font-size: clamp(24px, 3.6vw, 32px); }
+  .forge-dialogue .slice-opener { margin: 0 0 6px; max-width: 52ch; font-size: 14px; line-height: 1.4; }
+  .forge-dialogue .slice-status { margin: 0 0 10px; font-size: 13px; }
+  .slice-mission-card { background: rgba(0,0,0,0.28); border: 1px solid rgba(255,160,80,0.35);
+    border-radius: 12px; padding: 16px; }
+  .slice-mission-meta { font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+    color: #ffd27a; text-transform: uppercase; margin-bottom: 6px; }
+  .slice-mission-card h3 { margin: 0 0 8px; color: #fff; }
+  .slice-complete-badge { display: inline-block; margin: 8px 0 12px; padding: 4px 10px;
+    border-radius: 999px; background: rgba(74,222,128,0.15); border: 1px solid rgba(74,222,128,0.45);
+    color: #9dffc0; font-weight: 700; font-size: 13px; }
+  .slice-home-card { margin: 16px 0 8px; padding: 14px 16px; border-radius: 12px;
+    background: linear-gradient(135deg, rgba(60,28,80,0.55), rgba(30,12,40,0.7));
+    border: 1px solid rgba(126,203,255,0.35); }
+  .slice-home-card h3 { margin: 0 0 6px; color: #fff4e8; font-size: 18px; }
+  .slice-home-card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .slice-status { font-weight: 700; color: #ffd27a; margin-bottom: 12px; }
+  .slice-tip { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px;
+    background: rgba(255,90,122,0.12); border: 1px solid rgba(255,90,122,0.45);
+    color: #ffc4ce; font-weight: 600; line-height: 1.4; }
+  .forge-turns { display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px; }
+  .forge-conv-title { font-weight: 800; color: #ffe8c8; font-size: 15px;
+    letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 2px; }
+  .forge-turn { padding: 12px 12px 4px; border-radius: 10px; background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.08); }
+  .forge-turn.has-wrong { border-color: rgba(255,90,122,0.4); }
+  .forge-turn-speaker { font-weight: 900; color: #fff4e8; font-size: 17px; margin-bottom: 10px; }
+  .forge-slot { margin-bottom: 10px; }
+  .forge-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .forge-opt { cursor: pointer; text-align: left; padding: 8px 10px; border-radius: 8px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+    color: #fff4e8; font-weight: 600; font-size: 14px; max-width: 100%; }
+  .forge-opt:hover:not(:disabled) { border-color: rgba(255,180,90,0.55); }
+  .forge-opt.selected { border-color: #ff9a3d; background: rgba(255,138,61,0.18); }
+  .forge-opt.wrong { border-color: #ff5a7a; background: rgba(255,90,122,0.18); }
+  .forge-opt.correct { border-color: #4ade80; }
+  .forge-live { margin-top: 4px; padding: 14px 14px 16px; border-radius: 12px;
+    background: rgba(0,0,0,0.35); border: 1px solid rgba(126,203,255,0.28); }
+  .forge-live-label { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #7ecbff; font-weight: 800; margin-bottom: 10px; }
+  .forge-live-body { display: flex; flex-direction: column; gap: 10px; min-height: 72px; margin-bottom: 14px; }
+  .forge-live-empty { color: var(--muted); font-size: 14px; font-style: italic; }
+  .forge-live-line { display: grid; grid-template-columns: minmax(88px, 120px) 1fr; gap: 8px 12px;
+    padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.04);
+    border: 1px solid transparent; }
+  .forge-live-line.is-filled { border-color: rgba(255,255,255,0.1); }
+  .forge-live-line.is-wrong { border-color: rgba(255,90,122,0.45); background: rgba(255,90,122,0.08); }
+  .forge-live-who { font-weight: 800; color: #ffd27a; }
+  .forge-live-text { color: #fff4e8; line-height: 1.45; font-weight: 600; }
+  .forge-live-line.is-locked { opacity: 0.85; }
+  .forge-live-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .forge-live-actions .btn { flex: 1 1 140px; }
+  .forge-btn-hidden { display: none !important; }
+  .forge-btn-pulse {
+    animation: forgeNextPulse 0.85s ease-in-out infinite;
+    filter: brightness(1.08);
+  }
+  @keyframes forgeNextPulse {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow: 0 0 0 0 rgba(255,194,74,0.2), 0 8px 20px rgba(255,120,40,0.25);
+    }
+    50% {
+      transform: scale(1.07);
+      box-shadow: 0 0 28px 8px rgba(255,194,74,0.55), 0 10px 28px rgba(255,120,40,0.4);
+    }
+  }
+  .forge-dialogue { position: relative; }
+  .forge-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin: 0 0 8px;
+  }
+  .forge-head-copy { min-width: 0; margin: 0; }
+  .forge-hud {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    align-items: stretch;
+    margin: 0;
+    flex: 0 1 auto;
+  }
+  .forge-hud.flash-up .forge-hud-card.is-coins {
+    animation: forgeHudBumpUp 0.7s ease;
+  }
+  .forge-hud.flash-down .forge-hud-card.is-coins {
+    animation: forgeHudBumpDown 0.7s ease;
+  }
+  @keyframes forgeHudBumpUp {
+    0%, 100% { transform: scale(1); }
+    40% { transform: scale(1.05); border-color: rgba(74,222,128,0.85);
+      box-shadow: 0 0 22px rgba(74,222,128,0.3); }
+  }
+  @keyframes forgeHudBumpDown {
+    0%, 100% { transform: scale(1); }
+    40% { transform: scale(1.04); border-color: rgba(255,90,122,0.85);
+      box-shadow: 0 0 22px rgba(255,90,122,0.28); }
+  }
+  .forge-hud-card {
+    display: flex; gap: 6px; align-items: center;
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: linear-gradient(160deg, rgba(36,22,14,0.95), rgba(14,10,18,0.96));
+    border: 2px solid rgba(255,180,90,0.35);
+    box-shadow: 0 6px 14px rgba(0,0,0,0.28);
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .forge-hud-card.is-coins {
+    border-color: rgba(255,194,74,0.65);
+    background: linear-gradient(160deg, rgba(56,36,10,0.96), rgba(22,14,8,0.96));
+  }
+  .forge-hud-card.is-chats { border-color: rgba(126,203,255,0.45); }
+  .forge-hud-card.is-para.is-live {
+    border-color: rgba(255,228,90,0.75);
+    box-shadow: 0 0 14px rgba(255,220,100,0.2);
+  }
+  .forge-hud-card.is-para.is-broken {
+    border-color: rgba(255,90,122,0.45);
+    opacity: 0.92;
+  }
+  .forge-hud-ico {
+    flex: 0 0 auto; width: 34px; height: 34px; line-height: 0;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.45));
+  }
+  .forge-hud-ico img {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+    pointer-events: none;
+  }
+  .forge-hud-card.is-para.is-broken .forge-hud-ico {
+    filter: grayscale(0.85) brightness(0.75) drop-shadow(0 2px 6px rgba(0,0,0,0.45));
+  }
+  .forge-hud-body { min-width: 0; flex: 1; }
+  .forge-hud-label {
+    font-size: 9px; font-weight: 900; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #ffd27a; margin-bottom: 0;
+  }
+  .forge-hud-card.is-chats .forge-hud-label { color: #7ecbff; }
+  .forge-hud-card.is-para.is-live .forge-hud-label { color: #ffe45a; }
+  .forge-hud-card.is-para.is-broken .forge-hud-label { color: #ff8fa3; }
+  .forge-hud-row {
+    display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap;
+  }
+  .forge-hud-num {
+    font-size: 20px; font-weight: 900; line-height: 1;
+    color: #fff4e8; letter-spacing: -0.02em;
+  }
+  .forge-hud-card.is-coins .forge-hud-num {
+    color: #ffe45a;
+    text-shadow: 0 0 12px rgba(255,194,74,0.45);
+  }
+  .forge-hud-of {
+    font-size: 13px; font-weight: 800; color: #9bb4c8;
+  }
+  .forge-hud-para-state {
+    font-size: 20px !important;
+  }
+  .forge-hud-card.is-para.is-live .forge-hud-para-state { color: #ffe45a; }
+  .forge-hud-card.is-para.is-broken .forge-hud-para-state { color: #ff8fa3; }
+  .forge-hud-delta {
+    font-size: 13px; font-weight: 900;
+    animation: forgeGainPop 0.55s cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+  .forge-hud-delta.is-up { color: #9dffc0; }
+  .forge-hud-delta.is-down { color: #ff8fa3; }
+  @keyframes forgeGainPop {
+    from { transform: scale(0.6) translateY(6px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .forge-hud-dots {
+    display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap;
+  }
+  .forge-hud-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(126,203,255,0.25);
+  }
+  .forge-hud-dot.is-on {
+    background: #7ecbff;
+    box-shadow: 0 0 6px rgba(126,203,255,0.55);
+    border-color: #a8e0ff;
+  }
+  .forge-hud-dot.is-now {
+    background: #ff9a3d;
+    border-color: #ffc24a;
+    box-shadow: 0 0 6px rgba(255,154,61,0.55);
+    animation: forgeDotPulse 1s ease-in-out infinite;
+  }
+  @keyframes forgeDotPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+  }
+  @media (max-width: 720px) {
+    .forge-top { flex-wrap: wrap; }
+    .forge-hud { width: 100%; }
+    .forge-dialogue .slice-opener { max-width: none; }
+  }
+  .forge-clear-burst {
+    position: absolute; inset: -2px; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; pointer-events: none; overflow: hidden;
+    border-radius: 16px;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(255,138,61,0.28) 0%, transparent 42%),
+      radial-gradient(ellipse at center, rgba(8,4,14,0.88) 0%, rgba(8,4,14,0.55) 58%, rgba(8,4,14,0.2) 100%);
+    animation: forgeBurstIn 0.28s ease-out both;
+  }
+  .forge-clear-burst.is-paragon {
+    background:
+      radial-gradient(circle at 50% 40%, rgba(255,220,100,0.42) 0%, transparent 48%),
+      radial-gradient(circle at 30% 70%, rgba(255,90,180,0.18) 0%, transparent 40%),
+      radial-gradient(circle at 70% 25%, rgba(74,222,128,0.16) 0%, transparent 38%),
+      radial-gradient(ellipse at center, rgba(10,6,4,0.9) 0%, rgba(10,6,4,0.5) 60%, transparent 100%);
+  }
+  .forge-clear-burst.is-out { animation: forgeBurstOut 0.45s ease-in both; }
+  .forge-clear-burst.is-shake { animation: forgeBurstIn 0.28s ease-out both, forgeCelebrateShake 0.55s ease-out; }
+  .forge-fx-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .forge-shock {
+    position: absolute; left: 50%; top: 46%; width: 40px; height: 40px;
+    border: 3px solid rgba(255,194,74,0.85); border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.2); opacity: 0.95;
+    animation: forgeShock 0.85s cubic-bezier(0.15, 0.75, 0.25, 1) forwards;
+  }
+  .forge-shock.s2 { animation-delay: 0.08s; border-color: rgba(255,90,61,0.7); }
+  .forge-shock.s3 { animation-delay: 0.16s; border-color: rgba(255,220,120,0.75); }
+  .forge-clear-burst.is-paragon .forge-shock { border-width: 4px; }
+  .forge-spark {
+    position: absolute; left: 50%; top: 46%; width: 8px; height: 8px; margin: -4px;
+    border-radius: 2px; opacity: 1;
+    background: #ffc24a;
+    box-shadow: 0 0 10px currentColor;
+    animation: forgeSparkFly 0.9s ease-out forwards;
+  }
+  .forge-ray {
+    position: absolute; left: 50%; top: 46%; width: 4px; height: 140%;
+    margin-left: -2px; margin-top: -70%;
+    background: linear-gradient(to top, transparent, rgba(255,210,100,0.55), transparent);
+    transform-origin: 50% 50%;
+    opacity: 0;
+    animation: forgeRayFlash 0.7s ease-out forwards;
+  }
+  .forge-clear-card {
+    position: relative; z-index: 2;
+    text-align: center; max-width: min(460px, 94%); width: 100%;
+    padding: 32px 28px 26px; border-radius: 22px;
+    background:
+      linear-gradient(145deg, rgba(255,160,60,0.18), transparent 42%),
+      linear-gradient(160deg, rgba(55,30,16,0.97), rgba(14,8,18,0.98));
+    border: 3px solid rgba(255,180,90,0.75);
+    box-shadow:
+      0 0 0 6px rgba(255,138,61,0.12),
+      0 22px 60px rgba(0,0,0,0.65),
+      0 0 80px rgba(255,138,61,0.35);
+    animation: forgeCardSlam 0.65s cubic-bezier(0.18, 1.4, 0.35, 1) both;
+  }
+  .forge-clear-burst.is-paragon .forge-clear-card {
+    border-color: #ffe45a;
+    background:
+      linear-gradient(145deg, rgba(255,230,120,0.28), transparent 45%),
+      linear-gradient(160deg, rgba(72,48,8,0.98), rgba(20,10,6,0.98));
+    box-shadow:
+      0 0 0 8px rgba(255,220,100,0.16),
+      0 24px 70px rgba(0,0,0,0.7),
+      0 0 100px rgba(255,209,102,0.5),
+      inset 0 0 40px rgba(255,220,100,0.12);
+    animation: forgeCardSlam 0.65s cubic-bezier(0.18, 1.4, 0.35, 1) both,
+               forgeParagonGlow 1.2s ease-in-out 0.4s infinite alternate;
+  }
+  .forge-clear-stamp {
+    display: inline-block;
+    margin: 0 0 10px; padding: 6px 14px;
+    border: 3px solid #ff5a3d; border-radius: 8px;
+    color: #ff5a3d; font-weight: 900; font-size: 13px; letter-spacing: 0.22em;
+    text-transform: uppercase; transform: rotate(-8deg);
+    animation: forgeStampIn 0.55s cubic-bezier(0.2, 1.5, 0.35, 1) 0.12s both;
+  }
+  .forge-clear-burst.is-paragon .forge-clear-stamp {
+    border-color: #ffe45a; color: #ffe45a;
+    box-shadow: 0 0 18px rgba(255,228,90,0.35);
+  }
+  .forge-clear-gem {
+    font-size: clamp(56px, 12vw, 84px); line-height: 1; margin-bottom: 4px;
+    filter: drop-shadow(0 0 20px rgba(255,209,102,0.75));
+    animation: forgeGemBoom 0.75s cubic-bezier(0.2, 1.6, 0.35, 1) both;
+  }
+  .forge-clear-kicker {
+    font-size: 13px; letter-spacing: 0.28em; text-transform: uppercase;
+    font-weight: 900; color: #ffb86b; margin-bottom: 4px;
+    animation: forgeKickIn 0.4s ease-out 0.15s both;
+  }
+  .forge-clear-burst.is-paragon .forge-clear-kicker {
+    color: #ffe45a;
+    text-shadow: 0 0 16px rgba(255,228,90,0.55);
+    animation: forgeKickIn 0.4s ease-out 0.15s both, forgeKickPulse 0.7s ease-in-out 0.5s infinite alternate;
+  }
+  .forge-clear-title {
+    margin: 0 0 10px; font-size: clamp(36px, 8vw, 58px); line-height: 0.95;
+    font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase;
+    background: linear-gradient(115deg, #ffffff 10%, #ffe8c8 35%, #ffc24a 60%, #ff8a3d 90%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 0 rgba(0,0,0,0.35));
+    animation: forgeTitleSlam 0.55s cubic-bezier(0.2, 1.5, 0.3, 1) 0.08s both;
+  }
+  .forge-clear-burst.is-paragon .forge-clear-title {
+    background: linear-gradient(110deg, #fff 0%, #ffe45a 28%, #fff7c2 50%, #ffc24a 72%, #fff 100%);
+    background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 24px rgba(255,220,100,0.55)) drop-shadow(0 5px 0 rgba(80,40,0,0.35));
+    animation: forgeTitleSlam 0.55s cubic-bezier(0.2, 1.5, 0.3, 1) 0.08s both,
+               forgeTitleShimmer 1.4s linear 0.5s infinite;
+  }
+  .forge-clear-sub {
+    margin: 0 0 14px; color: #ffe8c8; font-size: clamp(15px, 2.6vw, 18px);
+    font-weight: 800; line-height: 1.35;
+    animation: forgeKickIn 0.4s ease-out 0.22s both;
+  }
+  .forge-clear-burst.is-paragon .forge-clear-sub { color: #fff6d0; }
+  .forge-clear-chips {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    animation: forgeKickIn 0.4s ease-out 0.3s both;
+  }
+  .forge-chip {
+    padding: 7px 12px; border-radius: 999px; font-weight: 900; font-size: 14px;
+    background: rgba(0,0,0,0.45); border: 1px solid rgba(255,194,74,0.55); color: #ffe45a;
+    box-shadow: 0 0 14px rgba(255,194,74,0.2);
+  }
+  .forge-chip.up {
+    color: #9dffc0; border-color: rgba(74,222,128,0.6);
+    animation: forgeChipBounce 0.7s cubic-bezier(0.2, 1.5, 0.35, 1) 0.35s both;
+  }
+  .forge-chip.spend {
+    color: #fff4e8; border-color: rgba(255,255,255,0.25);
+  }
+  .forge-chip.para {
+    color: #ffe45a; border-color: #ffe45a;
+    box-shadow: 0 0 18px rgba(255,228,90,0.4);
+    animation: forgeChipBounce 0.7s cubic-bezier(0.2, 1.5, 0.35, 1) 0.35s both,
+               forgeKickPulse 0.8s ease-in-out 0.8s infinite alternate;
+  }
+  @keyframes forgeBurstIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes forgeBurstOut { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes forgeCelebrateShake {
+    0%, 100% { transform: translateX(0); }
+    15% { transform: translateX(-7px) rotate(-0.4deg); }
+    30% { transform: translateX(7px) rotate(0.4deg); }
+    45% { transform: translateX(-5px); }
+    60% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+  @keyframes forgeShock {
+    to { transform: translate(-50%, -50%) scale(18); opacity: 0; }
+  }
+  @keyframes forgeSparkFly {
+    0% { transform: translate(0,0) scale(1) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(220deg); opacity: 0; }
+  }
+  @keyframes forgeRayFlash {
+    0% { opacity: 0; transform: rotate(var(--rot)) scaleY(0.2); }
+    30% { opacity: 0.85; transform: rotate(var(--rot)) scaleY(1); }
+    100% { opacity: 0; transform: rotate(var(--rot)) scaleY(1.15); }
+  }
+  @keyframes forgeCardSlam {
+    0% { transform: scale(0.35) rotate(-8deg); opacity: 0; }
+    55% { transform: scale(1.08) rotate(1.5deg); opacity: 1; }
+    75% { transform: scale(0.96) rotate(-0.8deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  @keyframes forgeParagonGlow {
+    from { box-shadow: 0 0 0 8px rgba(255,220,100,0.12), 0 24px 70px rgba(0,0,0,0.7), 0 0 70px rgba(255,209,102,0.35); }
+    to { box-shadow: 0 0 0 10px rgba(255,220,100,0.22), 0 24px 70px rgba(0,0,0,0.7), 0 0 110px rgba(255,209,102,0.65); }
+  }
+  @keyframes forgeStampIn {
+    0% { transform: scale(2.4) rotate(-18deg); opacity: 0; }
+    60% { transform: scale(0.92) rotate(-6deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+  }
+  @keyframes forgeGemBoom {
+    0% { transform: scale(0.1) rotate(-40deg); opacity: 0; filter: blur(6px); }
+    60% { transform: scale(1.25) rotate(8deg); opacity: 1; filter: blur(0); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  @keyframes forgeKickIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes forgeKickPulse {
+    from { letter-spacing: 0.28em; filter: brightness(1); }
+    to { letter-spacing: 0.34em; filter: brightness(1.25); }
+  }
+  @keyframes forgeTitleSlam {
+    0% { transform: scale(0.4) translateY(30px); opacity: 0; }
+    70% { transform: scale(1.08) translateY(-4px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); }
+  }
+  @keyframes forgeTitleShimmer {
+    from { background-position: 0% 50%; }
+    to { background-position: 200% 50%; }
+  }
+  @keyframes forgeChipBounce {
+    0% { transform: scale(0.4) translateY(16px); opacity: 0; }
+    70% { transform: scale(1.12) translateY(-3px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); }
+  }
+  .forge-footer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .shop-bank { font-weight: 800; color: #ffe45a; margin-bottom: 12px; }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .shop-card { padding: 12px; border-radius: 10px; background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; gap: 6px; }
+  .shop-card.owned { border-color: rgba(74,222,128,0.45); }
+  .shop-card.cant { opacity: 0.55; }
+  .shop-card-name { font-weight: 800; color: #fff; }
+  .shop-card-blurb { font-size: 13px; color: var(--muted); flex: 1; }
+  .shop-card-cost { font-size: 12px; font-weight: 800; color: #ffd27a; letter-spacing: 0.06em; }
+  .shop-card-state { font-size: 12px; font-weight: 800; color: #9dffc0; }
 
   /* Arcade — immersive playfield sized to the *tab*, not 100dvh
      (dvh includes area under Safari chrome and clips the cockpit top,
@@ -3705,13 +4192,17 @@
 
 <script src="js/stories-data.js"></script>
 <script src="js/stories-extra.js"></script>
+<script src="js/missions-data.js"></script>
+<script src="js/forge-dialogue.js"></script>
+<script src="js/loadout-shop.js"></script>
+<script src="js/slice-app.js"></script>
 <script>
 /* ============================================================
    Granny Boom — Slay aliens while you sharpen your writing (v1.0)
    Game logic in this file; story templates in js/stories-data.js.
    ============================================================ */
 const APP_VERSION = 'v1.0.1';
-const ASSET_VERSION = '2'; // bump when topic/story art changes (cache-bust)
+const ASSET_VERSION = '9'; // bump when topic/forge/story art changes (cache-bust)
 const PROMO_VERSION = '7';
 
 const HOW_TO_PLAY_SLIDES = [
@@ -6411,8 +6902,76 @@ function start(name) {
   state.name = n; saveState(); render();
   maybeShowHowToPlayIntro();
 }
+/** Writing-strand forges — home selector banners (art in forges/). */
+const FORGES = [
+  { id: 'sentence', name: 'Sentence Forge', blurb: 'Precise paragraphs — pick the best words, then type them out.', art: 'forges/sentence.png', mode: 'full' },
+  { id: 'dialogue', name: 'Dialogue Forge', blurb: 'Speech marks, tags, and who-said-what — then load the guns.', art: 'forges/dialogue.png', mode: 'full' },
+  { id: 'hook', name: 'Hook Forge', blurb: 'Openings that grab — tension, curiosity, in media res.', art: 'forges/hook.png', mode: 'preview',
+    tips: ['Start mid-action or mid-trouble — skip the alarm-clock wake-up.', 'Ask a question the reader needs answered.', 'Drop one concrete detail that feels wrong or dangerous.'] },
+  { id: 'power', name: 'Power Words', blurb: 'Upgrade weak vocabulary without purple prose.', art: 'forges/power.png', mode: 'preview',
+    tips: ['Swap vague verbs (went, got, did) for ones that show how.', 'One strong word beats three fancy ones.', 'Keep the voice of a kid writer — clear, not thesaurus-y.'] },
+  { id: 'sense', name: 'Sense Forge', blurb: 'Concrete see / hear / touch / smell / feel detail.', art: 'forges/sense.png', mode: 'preview',
+    tips: ['Name what the character notices first with their body.', 'Prefer specific: “wet chalk” over “bad smell”.', 'Mix senses — don’t only paint pictures.'] },
+  { id: 'fixit', name: 'Fix-It Forge', blurb: 'Spot and correct tense, clutter, and run-ons.', art: 'forges/fixit.png', mode: 'preview',
+    tips: ['Read aloud — if you gasp for air, split the sentence.', 'Check every verb stays in the same time-zone.', 'Cut empty fillers: really, just, very, kind of.'] },
+];
+function openForge(forgeId) {
+  const f = FORGES.find(x => x.id === forgeId);
+  if (!f) return;
+  const app = $('#app');
+  if (!app) return;
+  if (forgeId === 'sentence') {
+    app.innerHTML = '';
+    renderSentenceForge(app);
+    return;
+  }
+  if (forgeId === 'dialogue') {
+    if (window.SliceApp) window.SliceApp.enter();
+    else toast('Dialogue Forge failed to load', '⚠️');
+    return;
+  }
+  app.innerHTML = '';
+  renderForgePreview(app, f);
+}
+function renderForgePreview(app, forge) {
+  app.appendChild(topbar());
+  const hero = el('section', { class: 'hero' });
+  const left = el('div', { class: 'panel' });
+  left.appendChild(el('button', {
+    type: 'button', class: 'btn forge-back', onclick: () => render()
+  }, '← All forges'));
+  left.appendChild(el('h1', {}, forge.name));
+  left.appendChild(el('p', {}, forge.blurb));
+  const reward = (window.forgeRewardFor && window.forgeRewardFor(forge.id)) || null;
+  if (reward) {
+    left.appendChild(el('p', {
+      style: { color: '#ffd27a', fontWeight: '700', margin: '0 0 12px' }
+    }, `Reward: ${reward.name} — ${reward.blurb}`));
+  }
+  const card = el('div', { class: 'forge-stub-card' });
+  card.appendChild(el('h3', {}, 'Workshop warming up'));
+  card.appendChild(el('p', {},
+    'Full missions land here next. Each forge pays out its own fight reward — Paragon (zero wrong Checks) always unlocks the hottest budget. Peek at the craft tips, or jump into Dialogue Forge for a complete run.'));
+  if (forge.tips && forge.tips.length) {
+    const ul = el('ul', {});
+    for (const tip of forge.tips) ul.appendChild(el('li', {}, tip));
+    card.appendChild(ul);
+  }
+  left.appendChild(card);
+  const actions = el('div', { class: 'forge-actions', style: { marginTop: '16px' } });
+  actions.appendChild(el('button', {
+    type: 'button', class: 'btn',
+    onclick: () => openForge('sentence')
+  }, 'Try Sentence Forge'));
+  actions.appendChild(el('button', {
+    type: 'button', class: 'btn primary',
+    onclick: () => openForge('dialogue')
+  }, 'Try Dialogue Forge'));
+  left.appendChild(actions);
+  hero.appendChild(left);
+  app.appendChild(hero);
+}
 function renderHome(app) {
-  if (!TOPICS.some(t => t.id === state.selectedTopic)) state.selectedTopic = 'sport';
   app.appendChild(topbar());
   const hero = el('section', { class: 'hero' });
   const left = el('div', { class: 'panel' });
@@ -6421,29 +6980,26 @@ function renderHome(app) {
     welcomeTitle.appendChild(el('span', { class: 'veteran-tag' }, "Granny Boom's Favourite Child"));
   }
   left.appendChild(welcomeTitle);
-  left.appendChild(el('p', {}, 'Choose a theme then a story below. Pick the best word in every container, then type the sentence out. Forge a full paragraph to unlock a 60-second reward game.'));
-  // Topic tabs
-  const tabs = el('div', { class: 'topic-tabs' });
-  for (const t of TOPICS) {
-    const cnt = STORIES.filter(s => s.topic === t.id && state.completed[s.id]).length;
+  left.appendChild(el('p', {}, 'Pick any writing forge. Each strand teaches a different craft — then powers a 60-second Forge Invaders reward.'));
+
+  const forgeTabs = el('div', { class: 'forge-tabs', role: 'list' });
+  for (const f of FORGES) {
     const tab = el('button', {
-      class: 'topic-tab' + (state.selectedTopic === t.id ? ' active' : ''),
-      'data-topic': t.id,
-      title: t.name,
-      onclick: () => { state.selectedTopic = t.id; saveState(); render(); }
+      type: 'button',
+      class: 'forge-tab',
+      'data-forge': f.id,
+      title: f.name,
+      'aria-label': f.name,
+      onclick: () => openForge(f.id)
     },
-      el('img', { src: `topics/${t.id}.png?v=${ASSET_VERSION}`, alt: t.name }),
-      el('span', { class: 'progress' }, `${cnt}/${storiesPerTopic(t.id)}`)
+      el('img', { src: `${f.art}?v=${ASSET_VERSION}`, alt: f.name, draggable: false })
     );
-    tabs.appendChild(tab);
+    forgeTabs.appendChild(tab);
   }
-  left.appendChild(tabs);
-  const dqTile = buildDailyQuestTile({ compact: true });
-  if (dqTile) left.appendChild(dqTile);
+  left.appendChild(forgeTabs);
   left.appendChild(buildGrannyDailyQuoteEl());
   hero.appendChild(left);
 
-  // Stats card
   const right = el('div', { class: 'panel' });
   const stats = el('div', { class: 'stat-row' });
   stats.style.marginTop = '0';
@@ -6458,7 +7014,61 @@ function renderHome(app) {
   hero.appendChild(right);
   app.appendChild(hero);
 
-  // Stories grid for current topic
+  app.appendChild(el('div', { class: 'footer-note' },
+    'Tip: forge quality funds your fight loadout — sharper writing, hotter guns. ',
+    el('span', { style: { opacity: 0.6 } }, APP_VERSION)));
+}
+/** Sentence Forge interior — theme tabs + stories (former home body). */
+function renderSentenceForge(app) {
+  if (!TOPICS.some(t => t.id === state.selectedTopic)) state.selectedTopic = 'sport';
+  app.appendChild(topbar());
+  const hero = el('section', { class: 'hero' });
+  const left = el('div', { class: 'panel' });
+  left.appendChild(el('button', {
+    type: 'button', class: 'btn forge-back', onclick: () => render()
+  }, '← All forges'));
+  left.appendChild(el('h1', {}, 'Sentence Forge'));
+  left.appendChild(el('p', {}, 'Choose a theme, then a story. Pick the best word in every container, type the sentence out, and unlock a 60-second reward game.'));
+
+  const tabs = el('div', { class: 'topic-tabs' });
+  for (const t of TOPICS) {
+    const cnt = STORIES.filter(s => s.topic === t.id && state.completed[s.id]).length;
+    const tab = el('button', {
+      class: 'topic-tab' + (state.selectedTopic === t.id ? ' active' : ''),
+      'data-topic': t.id,
+      title: t.name,
+      onclick: () => {
+        state.selectedTopic = t.id;
+        saveState();
+        const a = $('#app');
+        if (!a) return;
+        a.innerHTML = '';
+        renderSentenceForge(a);
+      }
+    },
+      el('img', { src: `topics/${t.id}.png?v=${ASSET_VERSION}`, alt: t.name }),
+      el('span', { class: 'progress' }, `${cnt}/${storiesPerTopic(t.id)}`)
+    );
+    tabs.appendChild(tab);
+  }
+  left.appendChild(tabs);
+  const dqTile = buildDailyQuestTile({ compact: true });
+  if (dqTile) left.appendChild(dqTile);
+  left.appendChild(buildGrannyDailyQuoteEl());
+  hero.appendChild(left);
+
+  const right = el('div', { class: 'panel' });
+  const stats = el('div', { class: 'stat-row' });
+  stats.style.marginTop = '0';
+  stats.appendChild(stat('XP', state.points));
+  stats.appendChild(stat('Stories', `${countStoriesCompleted()} / ${totalStoryCount()}`));
+  stats.appendChild(stat('Badges', `${(state.badges || []).length} / ${Object.keys(BADGES).length}`));
+  stats.appendChild(stat('Streak', state.streak + ' 🔥'));
+  right.appendChild(stats);
+  right.appendChild(buildStreakLadderEl());
+  hero.appendChild(right);
+  app.appendChild(hero);
+
   const stories = STORIES.filter(s => s.topic === state.selectedTopic);
   const storiesHeading = el('div', { class: 'section-title' });
   storiesHeading.appendChild(el('img', {
@@ -8152,9 +8762,39 @@ const ARC_KEYMAP = {
   arrowright: 'right', d: 'right',
   ' ': 'fire', spacebar: 'fire', space: 'fire'
 };
+function fireSliceCupcakeReserve() {
+  if (!arcade || !arcade.active || arcade.over || arcade.deathCinematic) return false;
+  if ((arcade.cupcakeCharges | 0) <= 0) return false;
+  arcade.cupcakeCharges -= 1;
+  const ports = arcHudGunports();
+  const aim = arcAimPoint();
+  const novaPorts = ports.length > 2
+    ? [...ports].sort((p, q) => q.y - p.y).slice(0, 2)
+    : ports;
+  noteArcPortFireWorld(novaPorts);
+  for (const p of novaPorts) {
+    const toward = Math.sign(aim.x - p.x) || 1;
+    spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
+      type: 'cupcake', w: 38, h: 60, speed: 0.34,
+      vx: toward * 0.08,
+      targetVx: toward * -0.12,
+      targetVy: -0.36
+    });
+  }
+  pulseCockpitRecoil('heavy', { aimX: aim.x, ports: novaPorts, color: '#a1ff5a' });
+  arcPlayFireSfx('cupcake');
+  toast('Cupcake reserve away!', '🧁');
+  refreshArcArmoryUI();
+  return true;
+}
 function arcKeyDown(e) {
   if (!arcade || !arcade.active) return;
   const k = (e.key || '').toLowerCase();
+  if (k === 'n') {
+    e.preventDefault();
+    fireSliceCupcakeReserve();
+    return;
+  }
   if (k === 'p') {
     if (arcade.warp) return; // can't pause mid-hyperspace
     arcade.paused = !arcade.paused;
@@ -8166,9 +8806,11 @@ function arcKeyDown(e) {
     return;
   }
   if (k === 'm') { arcToggleMute(); return; }
-  // Cycle cockpits — [ previous · ] next (also , / .)
-  if (k === '[' || k === ',') { cycleArcadeCockpit(-1); e.preventDefault(); return; }
-  if (k === ']' || k === '.') { cycleArcadeCockpit(1); e.preventDefault(); return; }
+  // Dev-only HUD/ammo hot-swap — students stay on the equipped starter cockpit
+  if (DEV_MODE || ARC_SHOW_PORTS || ARC_HUDEDIT) {
+    if (k === '[' || k === ',') { cycleArcadeCockpit(-1); e.preventDefault(); return; }
+    if (k === ']' || k === '.') { cycleArcadeCockpit(1); e.preventDefault(); return; }
+  }
   // Dev shortcut: press B to summon the Grand-Daddy instantly (?dev only).
   if (DEV_MODE && k === 'b' && !arcade.boss && !arcade.bossSpawnedThisGame) {
     arcade.bossSpawnedThisGame = true;
@@ -8431,8 +9073,8 @@ function startArcade(opts = {}) {
   }
   // Streak-of-5 reward: arcade rounds become 90 seconds instead of 60.
   // (Granny rounds get the same bonus — no reason to penalise her.)
-  const streakBonus = hasStreakUnlock('extended_round');
-  const duration = streakBonus ? 90000 : 60000;
+  const streakBonus = opts.duration ? false : hasStreakUnlock('extended_round');
+  const duration = opts.duration || (streakBonus ? 90000 : 60000);
   // For a Granny round we override the ship for the run only — we don't
   // touch state.ships.equipped, so the player's real ship is restored
   // automatically next run.
@@ -8477,11 +9119,29 @@ function startArcade(opts = {}) {
     grannyRound, streakBonus,
     shipDef, shipImg: getShipSprite(shipDef.id), shipW: 0, shipH: 0,
     cockpitDef, cockpitId: cockpitDef.id,
-    sidekickTopic, sidekickImg, sidekickW: 0, sidekickH: 0
+    sidekickTopic, sidekickImg, sidekickW: 0, sidekickH: 0,
+    sliceMissionId: opts.sliceMissionId || null,
+    sliceLoadout: opts.loadout || null,
+    wingClip: false,
+    cupcakeCharges: 0,
+    forgeParagon: !!opts.forgeParagon
   };
   arcade.enemies = createWave();
   initArcadeUpgrades(arcade);
   applyArcWeaponStats();
+  // Vertical-slice loadout modifiers (run-only)
+  if (opts.loadout) {
+    if (opts.loadout.ammoPack) {
+      arcade.fireCooldown = Math.round((arcade.fireCooldown || 180) * 0.85);
+    }
+    if (opts.loadout.shield) arcade.lives = (arcade.lives | 0) + 1;
+    if (opts.loadout.wingClip) arcade.wingClip = true;
+    if (opts.loadout.cupcakeReserve) arcade.cupcakeCharges = 1;
+  }
+  if (arcade.forgeParagon) {
+    // Short fire-rate kiss for paragon forges
+    arcade.fireCooldown = Math.round((arcade.fireCooldown || 180) * 0.92);
+  }
   renderArcade();
   refreshArcArmoryUI();
   document.addEventListener('keydown', arcKeyDown);
@@ -9694,8 +10354,28 @@ function renderArcade() {
   const hud = el('div', { class: 'cockpit-hud', id: 'arcCockpitHud' });
   hud.appendChild(el('button', {
     class: 'ct-quit hit', type: 'button',
-    onclick: () => { endArcade(); render(); }
+    onclick: () => {
+      if (arcade && arcade.sliceMissionId && window.SliceApp) {
+        endArcade();
+        window.SliceApp.goHub();
+        return;
+      }
+      endArcade();
+      render();
+    }
   }, 'QUIT'));
+  if (arcade && (arcade.cupcakeCharges | 0) > 0) {
+    hud.appendChild(el('button', {
+      class: 'ct-quit hit', type: 'button', id: 'arcNukeBtn',
+      style: { top: '52px', borderColor: 'rgba(160,255,90,0.55)', color: '#d8ff9a' },
+      onclick: () => {
+        if (fireSliceCupcakeReserve()) {
+          const b = document.getElementById('arcNukeBtn');
+          if (b && !(arcade && arcade.cupcakeCharges)) b.remove();
+        }
+      }
+    }, 'NUKE (N)'));
+  }
   const audioPanel = el('div', { class: 'ct-audio hit' });
   const releaseAudioFocus = (e) => {
     const t = e && e.target;
@@ -10106,6 +10786,16 @@ function updateArcade(dt) {
     } else {
       a.shotCounter = (a.shotCounter || 0) + 1;
       fireCockpitHeroAmmo(ports, aim, weapon);
+      // Slice Wing clip — side pellet every 3rd shot
+      if (a.wingClip && a.shotCounter % 3 === 0 && ports.length) {
+        const p0 = ports[0], p1 = ports[ports.length - 1] || ports[0];
+        spawnArcHudBullet(p0.x - 14, p0.y, aim.x - 70, aim.y, {
+          type: 'pellet', w: 5, h: 5, speed: 0.82, color: '#9ecbff', life: 380, dmg: 1
+        });
+        spawnArcHudBullet(p1.x + 14, p1.y, aim.x + 70, aim.y, {
+          type: 'pellet', w: 5, h: 5, speed: 0.82, color: '#9ecbff', life: 380, dmg: 1
+        });
+      }
       // Pierce armory / streak: extra rail-style punch on top of hero volley
       if (weapon === 'pierce' || (a.upgradeId === 'piercing_round' && a.shotCounter % 4 === 0)) {
         for (const p of ports) {
@@ -12745,6 +13435,14 @@ function showArcadeResult() {
   const bossKilledYou = a.bossSpawnedThisGame && !a.bossDefeated && !a.timeUp; // boss alive AND player died
   const bossSurvived = a.bossSpawnedThisGame && !a.bossDefeated && a.timeUp;   // boss alive AND clock ran out
   saveState();
+  // Dialogue Forge vertical slice — hand off to slice results (no theme-grid modal)
+  if (a.sliceMissionId && window.SliceApp && typeof window.SliceApp.onArcadeFinished === 'function') {
+    const survived = (a.lives | 0) > 0;
+    const meta = { score, xpEarned, survived, waves, livesLost };
+    endArcade();
+    window.SliceApp.onArcadeFinished(a, meta);
+    return;
+  }
   const m = el('div');
   const emoji = bossDef ? '😈'
     : bossSurvived ? '🛡️'
@@ -12990,11 +13688,26 @@ function boot() {
     // forever if the card fails to mount). Still full Forge Invaders gameplay.
     setTimeout(() => {
       startArcade({ reward: false, level: 1, granny: false, skipIntro: true });
-      setTimeout(() => {
-        if (!arcade) return;
-        toast('[ ] cycle HUDs · hold Space to fire', '🎮');
-      }, 700);
+      if (DEV_MODE) {
+        setTimeout(() => {
+          if (!arcade) return;
+          toast('[ ] cycle HUDs (dev) · hold Space to fire', '🎮');
+        }, 700);
+      }
     }, 50);
+    return;
+  }
+  // Dialogue Forge slice: ?dev=slice (skip forge → shop with max budget)
+  let forceSlice = false;
+  try {
+    const p = new URLSearchParams(location.search);
+    forceSlice = p.get('dev') === 'slice' || (p.has('dev') && p.get('slice') === '1');
+  } catch (_) {}
+  if (forceSlice && window.SliceApp) {
+    if (!state.name) { state.name = 'Tester'; saveState(); }
+    state.howToPlaySeen = true;
+    window.SliceApp.enter();
+    setTimeout(() => { if (window.SliceApp) window.SliceApp.goForge(); }, 40);
     return;
   }
   const pending = drainPendingShipUnlock();
