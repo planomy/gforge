@@ -4,9 +4,10 @@
   let MISSION_ID = 'dialogue-first-contact-quips';
   const isHook = () => MISSION_ID.startsWith('hook-');
   const isPower = () => MISSION_ID.startsWith('power-');
-  const strand = () => isPower() ? 'power' : isHook() ? 'hook' : 'dialogue';
-  const forgeName = () => isPower() ? 'Power Words' : isHook() ? 'Hook Forge' : 'Dialogue Forge';
-  const engine = () => isPower() ? global.ForgePower : isHook() ? global.ForgeHook : global.ForgeDialogue;
+  const isSense = () => MISSION_ID.startsWith('sense-');
+  const strand = () => isSense() ? 'sense' : isPower() ? 'power' : isHook() ? 'hook' : 'dialogue';
+  const forgeName = () => isSense() ? 'Sense Forge' : isPower() ? 'Power Words' : isHook() ? 'Hook Forge' : 'Dialogue Forge';
+  const engine = () => isSense() ? global.ForgeSense : isPower() ? global.ForgePower : isHook() ? global.ForgeHook : global.ForgeDialogue;
 
   const slice = {
     screen: 'hub', // hub | forge | shop | results
@@ -118,10 +119,10 @@
     const reward = (global.forgeRewardFor && global.forgeRewardFor(strand()))
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
     wrap.appendChild(el('p', { class: 'slice-opener' },
-      (isPower() ? 'Upgrade six screens of vocabulary. Paragon means 100 coins. Reward: ' : isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
+      (isSense() ? 'Complete six sensory scenes. Paragon means 100 coins. Reward: ' : isPower() ? 'Upgrade six screens of vocabulary. Paragon means 100 coins. Reward: ' : isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
       + reward.name + '.'));
 
-    if((isHook() || isPower()) && engine()){
+    if((isHook() || isPower() || isSense()) && engine()){
       const grid=el('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(235px,1fr))',gap:'12px'}});
       const missions=engine().missions;
       const count=missions.filter(m=>missionRecord(m.id).complete).length;
@@ -315,7 +316,7 @@
   }
 
   function enter(forgeId) {
-    MISSION_ID = forgeId === 'power' ? 'power-mission-1' : forgeId === 'hook' ? 'hook-crash-test' : 'dialogue-first-contact-quips';
+    MISSION_ID = forgeId === 'sense' ? 'sense-mission-1' : forgeId === 'power' ? 'power-mission-1' : forgeId === 'hook' ? 'hook-crash-test' : 'dialogue-first-contact-quips';
     syncV2FromState();
     goHub();
   }
