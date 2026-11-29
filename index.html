@@ -798,7 +798,7 @@
   .hangar .hangar-grid { grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); }
   .hangar .hangar-img-wrap { height:auto; aspect-ratio:1586 / 992; background:radial-gradient(ellipse at center,#243b58,#090c1c 75%); }
   .hangar .hangar-img { width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; }
-  .icon-btn.hangar-btn img { object-fit:contain; background:radial-gradient(ellipse,#456e95,#24354e); border-radius:8px; filter:brightness(2.1) contrast(.92) saturate(1.2) drop-shadow(0 0 5px rgba(80,180,255,.65)) !important; }
+  
   .hangar-sub { text-align: center; color: var(--muted); margin: 0 0 14px; font-size: 14px; }
   .hangar-sub strong { color: var(--gold); }
   .hangar-grid {
@@ -5031,7 +5031,7 @@ function celebrateShipUnlock(ship, onDone) {
     if (equip) {
       state.ships.equipped = ship.id;
       saveState();
-      document.querySelectorAll('.topbar .hangar-btn img').forEach(im=>{im.src=cockpit.src;});
+      document.querySelectorAll('.topbar .hangar-btn img').forEach(im=>{im.src=getEquippedShip().src;});
       toast(`${cockpit.name} equipped!`, '🛸');
     }
     closeModal();
@@ -6896,7 +6896,7 @@ function topbar() {
       // Hangar sits at the right edge — anchor its tooltip on the right
       // so the bubble doesn't get clipped against the viewport edge.
       el('button', { class: 'icon-btn hangar-btn', 'data-tip': 'Hangar — choose your cockpit', 'data-tip-pos': 'left', onclick: openHangar },
-        el('img', { src: cockpitForShip(getEquippedShip().id).src, alt: 'Cockpit Hangar' })
+        el('img', { src: getEquippedShip().src, alt: 'Cockpit Hangar' })
       ),
       el('a', {
         class: 'icon-btn',
@@ -7953,7 +7953,7 @@ function buildShipCard(s) {
   } else if (owned) {
     card.appendChild(el('button', { class: 'btn primary hangar-btn-cta', onclick: () => {
       state.ships.equipped = s.id; saveState(); closeModal(); openHangar();
-      document.querySelectorAll('.topbar .hangar-btn img').forEach(im=>{im.src=cockpit.src;});
+      document.querySelectorAll('.topbar .hangar-btn img').forEach(im=>{im.src=getEquippedShip().src;});
       toast(`${cockpit.name} selected — ready to fly!`, '🛸');
     } }, 'Select'));
   } else if (s.cost <= 0) {
