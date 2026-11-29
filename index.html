@@ -9139,16 +9139,9 @@ function startArcade(opts = {}) {
   applyArcWeaponStats();
   // Vertical-slice loadout modifiers (run-only)
   if (opts.loadout) {
-    if (opts.loadout.ammoPack) {
-      arcade.fireCooldown = Math.round((arcade.fireCooldown || 180) * 0.85);
-    }
     if (opts.loadout.shield) arcade.lives = (arcade.lives | 0) + 1;
     if (opts.loadout.wingClip) arcade.wingClip = true;
     if (opts.loadout.cupcakeReserve) arcade.cupcakeCharges = 1;
-  }
-  if (arcade.forgeParagon) {
-    // Short fire-rate kiss for paragon forges
-    arcade.fireCooldown = Math.round((arcade.fireCooldown || 180) * 0.92);
   }
   renderArcade();
   refreshArcArmoryUI();
@@ -9689,6 +9682,8 @@ function applyArcWeaponStats() {
   else if (w === 'nova') cd = 480;
   // Permanent skill-tree rapid stacks on top
   if (arcade.upgradeId === 'rapid_fire' && w !== 'nova') cd = Math.round(cd * 0.85);
+  if (arcade.sliceLoadout && arcade.sliceLoadout.ammoPack) cd = Math.round(cd * 0.85);
+  if (arcade.forgeParagon) cd = Math.round(cd * 0.92);
   arcade.fireCooldown = cd;
 }
 /** Cockpit turret muzzles (screen space) → world X with current camera. */
