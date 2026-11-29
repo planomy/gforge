@@ -4494,6 +4494,22 @@
 .armoury-test-label select{max-width:65%;padding:8px;background:#231536;color:white;border:1px solid #a879cc;border-radius:6px}
 .armoury-test-controls{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;padding:4px;background:#271b3d;color:#ffe18d;font-size:11px}
 .armoury-test-controls .btn{font-size:10px;padding:3px 7px;min-height:0}
+</style><style>
+.modal.armoury-v2-modal{width:min(98vw,1650px);max-width:none;max-height:96dvh;padding:0;background:#0b1125;border:2px solid #779ac8;border-radius:12px;overflow:auto;box-shadow:0 0 26px #285b9e88}
+.av-shell{container-type:inline-size;padding:clamp(8px,1cqw,16px);text-align:left;color:#f7fbff;background:radial-gradient(ellipse at 50% 0,#1c365d,#0b1023 62%);font-family:system-ui,sans-serif}
+.av-header{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;background:linear-gradient(110deg,#1a2e4b,#091426 55%,#162a49);border:1px solid #739ac7;border-radius:8px;padding:8px 14px;box-shadow:inset 0 0 15px #4174a244}
+.av-brand{color:#ffd358;font-weight:1000;font-style:italic;font-size:clamp(13px,2cqw,30px);text-shadow:2px 2px #7a280c;max-width:140px;line-height:1}
+.av-heading{text-align:center}.av-heading h2{font-size:clamp(22px,3.8cqw,58px);font-weight:1000;font-style:italic;letter-spacing:-.04em;line-height:1.05;margin:0;color:#eaf7ff;text-shadow:0 2px #4b82a8,0 0 13px #2fb6ff}.av-heading p{margin:4px 0;color:#b5d7f4;font-size:clamp(8px,.95cqw,15px);font-weight:800}
+.av-wallet{display:flex;align-items:center;gap:8px;padding:6px 12px;border:2px solid #55c9ff;border-radius:6px;background:#09162c;color:#ffd669;box-shadow:0 0 12px #20baff66;text-align:center}.av-wallet img{width:clamp(23px,3cqw,48px)}.av-wallet strong{display:block;font-size:clamp(17px,2.2cqw,32px)}.av-wallet small{font-size:10px;font-weight:900}.av-close{background:#28384f;border:1px solid #9fb1cf;color:white;border-radius:4px;font-size:26px;cursor:pointer}
+.av-layout{display:grid;grid-template-columns:minmax(0,3.2fr) minmax(0,1.1fr);gap:10px;margin-top:10px}
+.av-catalog{display:grid;gap:8px;min-width:0}.av-offensive{--av:#ff693a;--avrgb:255,105,58}.av-defensive{--av:#38ccff;--avrgb:56,204,255}.av-special{--av:#c478ff;--avrgb:196,120,255}
+.av-category{min-width:0}.av-category-head{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;margin-bottom:6px;border:1px solid var(--av);border-radius:5px;background:linear-gradient(90deg,rgba(var(--avrgb),.25),#10182a);color:var(--av);font-size:clamp(11px,1.3cqw,19px);text-shadow:0 0 9px rgba(var(--avrgb),.4)}.av-category-head span{font-size:clamp(8px,.75cqw,12px);color:#e8e7ff}
+.av-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.av-card{min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:5px;border:2px solid rgba(var(--avrgb),.85);border-radius:8px;background:radial-gradient(ellipse at 50% 55%,rgba(var(--avrgb),.25),#080f20 80%);box-shadow:inset 0 0 10px rgba(var(--avrgb),.19);transition:box-shadow .15s,border-color .15s}.av-card.selected{border-color:#ffe582;box-shadow:0 0 12px #ffda62,inset 0 0 9px #ffda6244}.av-card.equipped{background:radial-gradient(ellipse at 50% 55%,rgba(var(--avrgb),.35),#0b2020 80%)}
+.av-select{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;flex:1;width:100%;border:0;background:none;color:white;cursor:pointer;padding:0;text-align:center}.av-select h3{font-size:clamp(9px,1.08cqw,17px);font-weight:950;text-transform:uppercase;line-height:1.07;min-height:2.15em;display:flex;align-items:center;justify-content:center;margin:0}
+.av-art{position:relative;width:100%;aspect-ratio:1.45;display:grid;place-items:center;min-height:0;overflow:hidden}.av-art img{display:none;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;filter:drop-shadow(0 0 8px rgba(var(--avrgb),.5))}.av-art.has-art img{display:block}.av-art.has-art .av-art-fallback{display:none}.av-art-fallback{font-size:clamp(24px,4.2cqw,68px);color:var(--av);filter:drop-shadow(0 0 14px var(--av));font-weight:950}.av-price{color:#ffda77;font-size:clamp(9px,1.04cqw,16px);font-weight:900;white-space:nowrap}
+.av-buy{width:100%;font-weight:900;font-size:clamp(8px,.88cqw,13px);min-height:24px;line-height:1.1;padding:5px 2px;border-radius:5px;border:1px solid #d396ff;background:linear-gradient(#9d50db,#4b1d92);color:white;cursor:pointer}.av-buy:disabled{background:#151c2d;border-color:#5e687b;color:#d8deeb;cursor:default}.av-buy.active,.av-buy.owned{background:linear-gradient(#198b4d,#074323);border-color:#6dfb91;color:#e8fff1}
+.av-side{min-width:0;display:flex;flex-direction:column;gap:8px}.av-test{width:100%;padding:8px 4px;font-weight:1000;color:#e8ffe3;background:linear-gradient(#167c27,#073d17);border:2px solid #7cff55;box-shadow:0 0 10px #69ff5966,inset 0 0 8px #9aff5855;border-radius:7px;font-size:clamp(13px,1.55cqw,24px);cursor:pointer}.av-test small{display:block;font-size:clamp(8px,.7cqw,11px);letter-spacing:.03em;margin-top:2px}.av-test:hover{filter:brightness(1.2)}.av-load,.av-detail{border:1px solid #6899c7;background:#0d192d;border-radius:8px;padding:8px}.av-load h3{text-align:center;color:#c7ebff;font-size:clamp(12px,1.4cqw,20px);margin:0 0 8px}.av-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.av-slot{min-width:0;border:1px solid var(--av);border-radius:5px;background:rgba(var(--avrgb),.1);color:#fff;padding:4px;cursor:pointer}.av-slot strong{display:block;text-transform:uppercase;color:var(--av);font-size:clamp(7px,.64cqw,10px)}.av-slot small{display:block;font-size:clamp(8px,.7cqw,11px);line-height:1.15;min-height:2.3em}.av-slot .av-art-fallback{font-size:clamp(16px,2cqw,34px)}.av-empty{font-size:clamp(20px,3cqw,40px);color:var(--av)}.av-detail{border-color:var(--av);flex:1;display:flex;flex-direction:column;gap:6px}.av-detail-art{background:radial-gradient(ellipse,rgba(var(--avrgb),.3),#060d1c 72%);border:1px solid rgba(var(--avrgb),.5);border-radius:6px;overflow:hidden}.av-detail-art .av-art{aspect-ratio:1.8}.av-detail-art .av-art-fallback{font-size:clamp(45px,7cqw,115px)}.av-detail h3{margin:0;color:#ffdc82;font-size:clamp(15px,1.8cqw,26px);text-transform:uppercase;line-height:1.1}.av-detail p{font-size:clamp(10px,1cqw,15px);margin:0;color:#e5eafa}.av-detail-meta{color:#b7c9e7;font-size:clamp(9px,.8cqw,12px);margin:auto 0 3px}.gb-command .gb-money[role=button]{cursor:pointer}.gb-command .gb-money[role=button]:hover{filter:brightness(1.2)}
+@media(max-width:850px){.av-layout{grid-template-columns:1fr}.av-side{display:grid;grid-template-columns:1fr 1fr}.av-detail{grid-column:1/-1}.av-detail-art .av-art{max-height:160px}.av-cards{grid-template-columns:repeat(6,minmax(0,1fr))}.av-header{gap:5px;padding:6px}.av-brand{max-width:75px}}@media(max-width:520px){.av-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.av-side{display:flex}.av-brand{display:none}.av-header{grid-template-columns:1fr auto auto}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -6555,34 +6571,64 @@ function initArcadeUpgrades(a, trialLoadout) {
 }
 // Temporary functional development Armoury. Only wired equipment is purchasable.
 const ARMOURY_WIRED = new Set(ArmouryV2.catalog.map(u=>u.id));
+const ARMOURY_SYMBOLS={afterburn:'🔥',triple:'☄',skewer:'➶',seeker:'🚀',chain:'ϟ',doom:'💥',bubble:'⬡',titanium:'🛡',repair:'🤖',emp:'◎',freeze:'❄',core:'∞',magnet:'🧲',turbo:'⚡',wingman:'🛸',recipe:'🧁',reactor:'✦',blackhole:'◉'};
+let armourySelection='seeker';
+function armouryArt(u,cls=''){
+ const node=el('div',{class:'av-art '+cls},el('span',{class:'av-art-fallback','aria-hidden':'true'},ARMOURY_SYMBOLS[u.id]||'✦'));
+ const img=el('img',{src:'assets/gb2/armoury/'+u.id+'.png',alt:'',draggable:false});
+ img.onload=()=>node.classList.add('has-art');img.onerror=()=>img.remove();node.appendChild(img);return node;
+}
 function openSkillTree(){
  const A=ArmouryV2;
  state.armouryV2=A.normalize(state.armouryV2);
- const wrap=el('div',{class:'skill-tree'},el('h2',{},'Granny’s Armoury — DEV'),el('p',{class:'skill-tree-sub'},'Three equipment slots · '+state.coins.toLocaleString()+' coins'));
- const refresh=()=>{saveState();const balance=document.querySelector('.gb-command .gb-money .v');if(balance)balance.textContent=state.coins.toLocaleString();closeModal();openSkillTree();};
- for(const slot of A.slots){
-  const current=state.armouryV2.equipped[slot];
-  wrap.appendChild(el('div',{class:'skill-tier-label'},slot.toUpperCase()+' · '+(A.byId(current)?.name||'Empty')));
-  const grid=el('div',{class:'skill-grid'});
-  for(const u of A.catalog.filter(x=>x.slot===slot)){
-   const owned=state.armouryV2.owned.includes(u.id),active=current===u.id,ready=ARMOURY_WIRED.has(u.id),gate=countAllForges()>=u.missions;
-   const card=el('div',{class:'skill-card'+(owned?' owned':'')+(active?' equipped':'')},el('h4',{},u.name),el('p',{class:'sk-desc'},u.description),el('p',{class:'sk-gate'},'Complete '+u.missions+' missions'),el('div',{class:'sk-price'},owned?'OWNED':u.cost.toLocaleString()+' coins'));
-   if(!ready)card.appendChild(el('p',{},'Combat effect under development'));
-   else if(active)card.appendChild(el('button',{class:'btn ghost',onclick:()=>{state.armouryV2=A.unequip(state.armouryV2,slot).state;refresh();}},'Unequip'));
-   else if(owned)card.appendChild(el('button',{class:'btn primary',onclick:()=>{state.armouryV2=A.equip(state.armouryV2,u.id).state;refresh();}},'Equip'));
-   else if(!gate||state.coins<u.cost)card.appendChild(el('button',{class:'btn ghost',disabled:true},!gate?'Locked':'Need '+(u.cost-state.coins)+' more coins'));
-   else card.appendChild(el('button',{class:'btn primary',onclick:async()=>{if(!await confirmDialog({title:'Buy '+u.name+'?',message:u.cost+' coins',confirmText:'Buy'}))return;const result=A.transact(state.armouryV2,state.coins,u.id,countAllForges());if(!result.ok)return;state.armouryV2=result.state;state.coins=result.balance;refresh();}},'Buy'));
-   card.appendChild(el('button',{class:'btn ghost',onclick:()=>openArmouryRange(u.id)},'TEST WEAPON'));
-   grid.appendChild(card);
+ const wrap=el('div',{class:'av-shell'});
+ const paint=()=>{
+  wrap.replaceChildren();
+  const missions=countAllForges(),owned=state.armouryV2.owned,loadout=state.armouryV2.equipped;
+  const selected=A.byId(armourySelection)||A.catalog[0];
+  const refresh=()=>{saveState();const balance=document.querySelector('.gb-command .gb-money .v');if(balance)balance.textContent=state.coins.toLocaleString();paint();};
+  const buy=async u=>{if(!await confirmDialog({title:'Buy '+u.name+'?',message:u.cost.toLocaleString()+' coins',confirmText:'BUY'}))return;const result=A.transact(state.armouryV2,state.coins,u.id,countAllForges());if(!result.ok)return;state.armouryV2=result.state;state.coins=result.balance;refresh();};
+  const purchaseButton=u=>{
+   const active=loadout[u.slot]===u.id,has=owned.includes(u.id);
+   let label,fn,disabled=false;
+   if(active){label='✓ EQUIPPED';fn=()=>{state.armouryV2=A.unequip(state.armouryV2,u.slot).state;refresh();};}
+   else if(has){label='EQUIP';fn=()=>{state.armouryV2=A.equip(state.armouryV2,u.id).state;refresh();};}
+   else if(missions<u.missions){label='🔒 '+u.missions+' MISSIONS';disabled=true;}
+   else if(state.coins<u.cost){label='NEED '+(u.cost-state.coins).toLocaleString();disabled=true;}
+   else{label='BUY';fn=()=>buy(u);}
+   return el('button',{type:'button',class:'av-buy '+(active?'active':has?'owned':''),disabled,onclick:e=>{e.stopPropagation();if(fn)fn();}},label);
+  };
+  const launch=u=>{const trialLoadout={...loadout,[u.slot]:u.id};closeModal();startArcade({training:true,reward:false,granny:false,duration:60000,trialLoadout,trialShip:getEquippedShip().id});};
+  const header=el('header',{class:'av-header'},el('div',{class:'av-brand'},'GRANNY BOOM'),el('div',{class:'av-heading'},el('h2',{},'THE ARMOURY 2.0'),el('p',{},'EQUIP • UPGRADE • TEST • DOMINATE')),el('div',{class:'av-wallet'},el('img',{src:'ui/hud/coins.png',alt:''}),el('div',{},el('strong',{},state.coins.toLocaleString()),el('small',{},'COINS'))),el('button',{class:'av-close',type:'button',onclick:closeModal,'aria-label':'Close Armoury'},'×'));
+  wrap.appendChild(header);
+  const layout=el('div',{class:'av-layout'}),catalog=el('div',{class:'av-catalog'}),side=el('aside',{class:'av-side'});
+  const labels={offensive:['OFFENSIVE','ATTACK POWER'],defensive:['DEFENSIVE','SURVIVAL & PROTECTION'],special:['SPECIAL','UNIQUE ADVANTAGES']};
+  for(const slot of A.slots){
+   const section=el('section',{class:'av-category av-'+slot});
+   section.appendChild(el('div',{class:'av-category-head'},el('strong',{},labels[slot][0]),el('span',{},labels[slot][1])));
+   const cards=el('div',{class:'av-cards'});
+   for(const u of A.catalog.filter(x=>x.slot===slot)){
+    const card=el('article',{class:'av-card'+(selected.id===u.id?' selected':'')+(loadout[slot]===u.id?' equipped':'')});
+    card.appendChild(el('button',{class:'av-select',type:'button','aria-label':'Preview '+u.name,'aria-pressed':String(selected.id===u.id),onclick:()=>{armourySelection=u.id;paint();}},el('h3',{},u.name),armouryArt(u),el('div',{class:'av-price'},owned.includes(u.id)?'✓ OWNED':u.cost.toLocaleString()+' coins')));
+    card.appendChild(purchaseButton(u));cards.appendChild(card);
+   }
+   section.appendChild(cards);catalog.appendChild(section);
   }
-  wrap.appendChild(grid);
- }
- wrap.appendChild(el('button',{class:'btn primary',onclick:()=>openArmouryRange()},'WEAPONS TESTING RANGE'));
- if(DEV_MODE)wrap.appendChild(el('button',{class:'btn ghost',onclick:openArmouryDevConsole},'DEV CONSOLE'));
- wrap.appendChild(el('button',{class:'btn ghost',onclick:closeModal},'Close'));
- openModal(wrap);$('#modal')?.classList.add('wide');
+  side.appendChild(el('button',{class:'av-test av-range',type:'button',onclick:()=>openArmouryRange()},'◎ TESTING RANGE',el('small',{},'CUSTOMISE YOUR TEST LOADOUT')));
+  const load=el('section',{class:'av-load'},el('h3',{},'YOUR LOADOUT'));
+  const slots=el('div',{class:'av-slots'});
+  for(const slot of A.slots){
+   const u=A.byId(loadout[slot]);const node=el('button',{class:'av-slot av-'+slot,type:'button',onclick:()=>{armourySelection=(u||A.catalog.find(x=>x.slot===slot)).id;paint();}},el('strong',{},slot),u?armouryArt(u):el('div',{class:'av-empty'},'+'),el('small',{},u?.name||'EMPTY'));
+   slots.appendChild(node);
+  }
+  load.appendChild(slots);side.appendChild(load);
+  const detail=el('section',{class:'av-detail av-'+selected.slot},el('div',{class:'av-detail-art'},armouryArt(selected,'large')),el('h3',{},selected.name),el('p',{},selected.description),el('div',{class:'av-detail-meta'},'Unlock: '+selected.missions+' missions · '+selected.cost.toLocaleString()+' coins'),purchaseButton(selected),el('button',{class:'av-test',type:'button',onclick:()=>launch(selected)},'▶ TEST WEAPON',el('small',{},'FREE TRIAL • NO REWARDS')));
+  side.appendChild(detail);
+  if(DEV_MODE)side.appendChild(el('button',{class:'btn ghost',onclick:openArmouryDevConsole},'DEV CONSOLE'));
+  layout.append(catalog,side);wrap.appendChild(layout);
+ };
+ paint();openModal(wrap);$('#modal')?.classList.add('armoury-v2-modal');
 }
-
 function openArmouryRange(id){
  const A=ArmouryV2, item=A.byId(id);
  const trial={offensive:null,defensive:null,special:null};
@@ -7232,7 +7278,7 @@ function topbar() {
       el('button', { class: 'icon-btn', 'data-tip': 'My stories', onclick: renderGallery },
         el('img', { src: 'topbar/stories.png?v=4', alt: 'My stories' })
       ),
-      el('button', { class: 'icon-btn', 'data-tip': 'Skill Tree', onclick: openSkillTree },
+      el('button', { class: 'icon-btn', 'data-tip': 'Armoury', onclick: openSkillTree },
         el('img', { src: 'topbar/skills.png?v=4', alt: 'Skill Tree' })
       ),
       el('button', { class: 'icon-btn', 'data-tip': 'Progress', onclick: renderProgress },
@@ -7422,7 +7468,7 @@ function renderHome(app) {
   const left=panel();left.classList.add('gb-left');
   left.appendChild(el('h2',{},'Welcome back, '+state.name+'!'));
   
-  const money=stat('Coins',Number(state.coins||0).toLocaleString());money.classList.add('gb-money');
+  const money=stat('Coins',Number(state.coins||0).toLocaleString());money.classList.add('gb-money');money.setAttribute('role','button');money.tabIndex=0;money.title='Open Armoury';money.addEventListener('click',openSkillTree);money.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSkillTree();}});
   const xp=stat('Lifetime XP',Number(state.totalXpEarned||0).toLocaleString());xp.classList.add('gb-xp');
   left.appendChild(el('div',{class:'gb-statline'},xp,money));
   left.appendChild(el('p',{class:'gb-caption'},'Streak: '+(state.streak||0)+' 🔥 · High score: '+(state.bestArcadeScore||0)));
