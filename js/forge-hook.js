@@ -16,8 +16,8 @@
       { choices: ['disturbed','shattered','interrupted'], correct: 1 },
       { choices: ['the silence.','the midnight silence in Granny’s garden.','the quiet.'], correct: 1 }
     ] },
-    { title: '5. Sentence Scramble', prompt: 'Start with the crash, then show Granny’s reaction, then reveal the surprise.', parts: ['The spaceship smashed through the fence.','Granny dropped her watering can.','A tiny alien crawled out of the wreckage.'] },
-    { title: '6. Review your opening', prompt: 'Read your opening from Sentence Scramble. Make sure the sentences flow in the right order before you Check.' }
+    { title: '5. Extend your hook', prompt: 'Click all three sentences in the order you prefer. They will appear after your hook to build an opening paragraph.', parts: ['Blue sparks danced across the spaceship’s battered hull.','A strange green glow spilled across the flower beds.','Granny stood beside her prized roses, clutching a garden rake.'] },
+    { title: '6. Review your opening', prompt: 'Read your complete opening paragraph. Your hook comes first, followed by the three sentences in your chosen order. Review it before you Check.' }
   ];
   function shuffled(n) {
     const a = Array.from({length:n},(_,i)=>i);
@@ -28,7 +28,9 @@
     return {missionId:mission.id,rewardId:'hook',screenIndex:0,wrongChecks:0,firstTryFail:false,paragon:false,bank:0,cleared:0,budget:0,done:false,answers:[null,[],null,[null,null,null],[],''],orders:[shuffled(3),null,shuffled(3),[shuffled(3),shuffled(3),shuffled(3)],shuffled(3)]};
   }
   function reviewText(s) {
-    return s.answers[4].map(j=>items[4].parts[j]).join(' ');
+    const choices=s.answers[3];
+    const hook=choices.every(j=>j!==null)?items[3].groups.map((g,i)=>g.choices[choices[i]]).join(' '):'';
+    return [hook,...s.answers[4].map(j=>items[4].parts[j])].filter(Boolean).join(' ');
   }
   function writingValid(s) {
     const t=s.trim(), n=(t.match(/[A-Za-z]+(?:['’\-][A-Za-z]+)*/g)||[]).length;
@@ -39,7 +41,7 @@
     if(i===0||i===2)return a===q.correct;
     if(i===1)return a.length===q.remove.length&&q.remove.every(x=>a.includes(x));
     if(i===3)return q.groups.every((g,j)=>a[j]===g.correct);
-    if(i===4)return a.length===3&&a.every((x,j)=>x===j);
+    if(i===4)return a.length===q.parts.length&&new Set(a).size===q.parts.length&&a.every(x=>Number.isInteger(x)&&x>=0&&x<q.parts.length);
     return writingValid(a);
   }
   function ready(s,i) {
@@ -70,7 +72,9 @@
     wrap.appendChild(header);
     const body=el('div',{style:{display:'flex',flexDirection:'column',gap:'12px',marginTop:'12px'}});
     wrap.appendChild(body);
-    const panels=items.map(()=>{const p=el('div',{class:'forge-turn',style:{scrollMarginTop:'150px'}});body.appendChild(p);return p;});
+    const composition=el('div',{style:{display:'flex',flexDirection:'column',gap:'10px',padding:'10px',border:'1px solid rgba(126,203,255,.3)',borderRadius:'12px',background:'rgba(126,203,255,.035)'}});
+    composition.appendChild(el('div',{class:'slice-kicker',style:{paddingRight:'0'}},'Build your opening paragraph'));
+    const panels=items.map((_,i)=>{const p=el('div',{class:'forge-turn',style:{scrollMarginTop:'150px'}});if(i===3)body.appendChild(composition);(i<3?body:composition).appendChild(p);return p;});
     const feedback=el('p',{role:'status','aria-live':'polite',style:{margin:'10px 0'}});
     wrap.appendChild(feedback);
     const action=el('button',{class:'btn primary lg',type:'button',onclick:submit},'Check');
@@ -95,14 +99,14 @@
       panel.appendChild(el('div',{class:'forge-turn-speaker'},q.title+(locked?' ✓':'')));
       panel.appendChild(el('p',{style:{margin:'0 0 10px'}},q.prompt));
       const row=()=>{const r=el('div',{class:'forge-opts',style:{marginBottom:'10px'}});panel.appendChild(r);return r;};
-      const change=fn=>{fn();s.results[i]=null;paintPanel(i);if(i===4)paintPanel(5);};
+      const change=fn=>{fn();s.results[i]=null;paintPanel(i);if(i===3||i===4)paintPanel(5);};
       const btn=(r,label,selected,correct,fn)=>r.appendChild(el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+((locked||wrong)&&selected?(correct?' correct':' wrong'):'') ,disabled:locked,onclick:()=>change(fn)},label));
       if(i===0||i===2){const r=row();s.orders[i].forEach(j=>btn(r,q.choices[j],a===j,j===q.correct,()=>s.answers[i]=j));}
       if(i===1){const r=row();q.words.forEach((w,j)=>btn(r,w,a.includes(j),q.remove.includes(j),()=>{s.answers[i]=a.includes(j)?a.filter(x=>x!==j):a.concat(j);}));panel.appendChild(el('p',{},q.words.filter((_,j)=>!a.includes(j)).join(' ')));}
       if(i===3){q.groups.forEach((g,k)=>{const r=row();s.orders[i][k].forEach(j=>btn(r,g.choices[j],a[k]===j,j===g.correct,()=>a[k]=j));});panel.appendChild(el('p',{},q.groups.map((g,k)=>a[k]==null?'…':g.choices[a[k]]).join(' ')));}
       if(i===4){const r=row();s.orders[i].forEach(j=>{const position=a.indexOf(j);const b=el('button',{type:'button',class:'forge-opt'+(position>=0?' selected':''),disabled:locked||position>=0,onclick:()=>change(()=>a.push(j))},(position>=0?(position+1)+'. ':'')+q.parts[j]);r.appendChild(b);});panel.appendChild(el('button',{class:'btn',disabled:locked,onclick:()=>change(()=>s.answers[i]=[])},'Reset order'));}
-      if(i===5){panel.appendChild(el('div',{class:'forge-live',role:'status','aria-live':'polite',style:{minHeight:'60px',marginBottom:'10px',lineHeight:'1.5',color:reviewText(s)?'#fff4e8':'var(--muted)'}},reviewText(s)||'Your selected sentences will appear here…'));}
-      if(wrong)panel.appendChild(el('p',{class:'hook-feedback',style:{color:'#ff8fa3',margin:'4px 0 8px'}},i===5?'Use 10–30 words, an opening capital and end punctuation.':i===4?'Put the crash first, Granny’s reaction second and the alien reveal last.':'Not quite. Review the choices and try again.'));
+      if(i===5){panel.appendChild(el('div',{class:'forge-live',role:'status','aria-live':'polite',style:{minHeight:'60px',marginBottom:'10px',lineHeight:'1.5',color:reviewText(s)?'#fff4e8':'var(--muted)'}},reviewText(s)||'Your hook and supporting sentences will appear here…'));}
+      if(wrong)panel.appendChild(el('p',{class:'hook-feedback',style:{color:'#ff8fa3',margin:'4px 0 8px'}},i===5?'Use 10–30 words, an opening capital and end punctuation.':i===4?'Select each of the three supporting sentences once.':'Not quite. Review the choices and try again.'));
     }
     function submit(){
       if(celebrating)return;
