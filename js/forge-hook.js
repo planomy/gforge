@@ -1,5 +1,4 @@
-/* Hook Forge: one six-activity prototype. All objective choices are checked;
-   original writing is checked for basic form only. */
+/* Hook Forge: five checked activities and a live, read-only review. */
 (function (global) {
   const mission = {
     id: 'hook-crash-test', strand: 'hook', strandName: 'Hook Forge', level: 1,
@@ -18,7 +17,7 @@
       { choices: ['the silence.','the midnight silence in Granny’s garden.','the quiet.'], correct: 1 }
     ] },
     { title: '5. Sentence Scramble', prompt: 'Start with the crash, then show Granny’s reaction, then reveal the surprise.', parts: ['The spaceship smashed through the fence.','Granny dropped her watering can.','A tiny alien crawled out of the wreckage.'] },
-    { title: '6. Your Turn', prompt: 'Write your own opening of 10–30 words about the crash. Start with action, sound or mystery. Use a capital letter and end punctuation.' }
+    { title: '6. Review your opening', prompt: 'Read your opening from Sentence Scramble. Make sure the sentences flow in the right order before you Check.' }
   ];
   function shuffled(n) {
     const a = Array.from({length:n},(_,i)=>i);
@@ -27,6 +26,9 @@
   }
   function startSession() {
     return {missionId:mission.id,rewardId:'hook',screenIndex:0,wrongChecks:0,firstTryFail:false,paragon:false,bank:0,cleared:0,budget:0,done:false,answers:[null,[],null,[null,null,null],[],''],orders:[shuffled(3),null,shuffled(3),[shuffled(3),shuffled(3),shuffled(3)],shuffled(3)]};
+  }
+  function reviewText(s) {
+    return s.answers[4].map(j=>items[4].parts[j]).join(' ');
   }
   function writingValid(s) {
     const t=s.trim(), n=(t.match(/[A-Za-z]+(?:['’\-][A-Za-z]+)*/g)||[]).length;
@@ -45,10 +47,11 @@
     return i===0||i===2?v!==null:i===1?v.length>0:i===3?v.every(x=>x!==null):i===4?v.length===3:v.trim().length>0;
   }
   function checkSet(s) {
-    if(!items.every((_,i)=>ready(s,i)))return 'incomplete';
-    s.results=items.map((_,i)=>check(s,i));
+    const activities=items.slice(0,5);
+    if(!activities.every((_,i)=>ready(s,i)))return 'incomplete';
+    s.results=activities.map((_,i)=>check(s,i));
     s.cleared=s.results.filter(Boolean).length;
-    if(s.cleared!==items.length){
+    if(s.cleared!==activities.length){
       s.wrongChecks++;s.firstTryFail=true;s.bank=Math.max(0,s.bank-6);
       return 'retry';
     }
@@ -83,7 +86,7 @@
       top.appendChild(hud);header.appendChild(top);
       header.appendChild(el('h2',{class:'slice-title',style:{paddingRight:'0',minHeight:'0',fontSize:'24px'}},mission.title));
       header.appendChild(el('p',{class:'slice-opener'},mission.opener));
-      header.appendChild(el('div',{class:'slice-status',style:{marginBottom:'0'}},'Prototype set 1 · '+s.cleared+' / 6 activities correct'));
+      header.appendChild(el('div',{class:'slice-status',style:{marginBottom:'0'}},'Prototype set 1 · '+s.cleared+' / 5 activities correct'));
     }
     function paintPanel(i){
       const q=items[i],a=s.answers[i],panel=panels[i],locked=s.results[i]===true,wrong=s.results[i]===false;
@@ -92,13 +95,13 @@
       panel.appendChild(el('div',{class:'forge-turn-speaker'},q.title+(locked?' ✓':'')));
       panel.appendChild(el('p',{style:{margin:'0 0 10px'}},q.prompt));
       const row=()=>{const r=el('div',{class:'forge-opts',style:{marginBottom:'10px'}});panel.appendChild(r);return r;};
-      const change=fn=>{fn();s.results[i]=null;paintPanel(i);};
+      const change=fn=>{fn();s.results[i]=null;paintPanel(i);if(i===4)paintPanel(5);};
       const btn=(r,label,selected,correct,fn)=>r.appendChild(el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+((locked||wrong)&&selected?(correct?' correct':' wrong'):'') ,disabled:locked,onclick:()=>change(fn)},label));
       if(i===0||i===2){const r=row();s.orders[i].forEach(j=>btn(r,q.choices[j],a===j,j===q.correct,()=>s.answers[i]=j));}
       if(i===1){const r=row();q.words.forEach((w,j)=>btn(r,w,a.includes(j),q.remove.includes(j),()=>{s.answers[i]=a.includes(j)?a.filter(x=>x!==j):a.concat(j);}));panel.appendChild(el('p',{},q.words.filter((_,j)=>!a.includes(j)).join(' ')));}
       if(i===3){q.groups.forEach((g,k)=>{const r=row();s.orders[i][k].forEach(j=>btn(r,g.choices[j],a[k]===j,j===g.correct,()=>a[k]=j));});panel.appendChild(el('p',{},q.groups.map((g,k)=>a[k]==null?'…':g.choices[a[k]]).join(' ')));}
-      if(i===4){const r=row();s.orders[i].filter(j=>!a.includes(j)).forEach(j=>btn(r,q.parts[j],false,false,()=>a.push(j)));panel.appendChild(el('p',{},a.map(j=>q.parts[j]).join(' ')));panel.appendChild(el('button',{class:'btn',disabled:locked,onclick:()=>change(()=>s.answers[i]=[])},'Reset order'));}
-      if(i===5){const input=el('textarea',{rows:3,placeholder:'Write your opening…',disabled:locked,style:{width:'100%',boxSizing:'border-box',font:'inherit',padding:'10px'},oninput:e=>{s.answers[i]=e.target.value;s.results[i]=null;panel.style.borderColor='';const hint=panel.querySelector('.hook-feedback');if(hint)hint.remove();}});input.value=a;panel.appendChild(input);panel.appendChild(el('p',{class:'slice-opener'},'Only basic form is checked automatically, not the quality of your writing.'));}
+      if(i===4){const r=row();s.orders[i].forEach(j=>{const position=a.indexOf(j);const b=el('button',{type:'button',class:'forge-opt'+(position>=0?' selected':''),disabled:locked||position>=0,onclick:()=>change(()=>a.push(j))},(position>=0?(position+1)+'. ':'')+q.parts[j]);r.appendChild(b);});panel.appendChild(el('button',{class:'btn',disabled:locked,onclick:()=>change(()=>s.answers[i]=[])},'Reset order'));}
+      if(i===5){panel.appendChild(el('div',{class:'forge-live',role:'status','aria-live':'polite',style:{minHeight:'60px',marginBottom:'10px',lineHeight:'1.5',color:reviewText(s)?'#fff4e8':'var(--muted)'}},reviewText(s)||'Your selected sentences will appear here…'));}
       if(wrong)panel.appendChild(el('p',{class:'hook-feedback',style:{color:'#ff8fa3',margin:'4px 0 8px'}},i===5?'Use 10–30 words, an opening capital and end punctuation.':i===4?'Put the crash first, Granny’s reaction second and the alien reveal last.':'Not quite. Review the choices and try again.'));
     }
     function submit(){
@@ -106,8 +109,8 @@
       if(passed){s.done=true;opts.onComplete(s);return;}
       const result=checkSet(s);
       if(result==='incomplete'){
-        feedback.style.color='#ffd27a';feedback.textContent='Complete all six activities before checking.';
-        panels[items.findIndex((_,i)=>!ready(s,i))].scrollIntoView({block:'center',behavior:'smooth'});return;
+        feedback.style.color='#ffd27a';feedback.textContent='Complete all five activities before checking.';
+        panels[items.slice(0,5).findIndex((_,i)=>!ready(s,i))].scrollIntoView({block:'center',behavior:'smooth'});return;
       }
       passed=result==='passed';
       paintHeader();panels.forEach((_,i)=>paintPanel(i));
@@ -125,5 +128,5 @@
     }
     paintHeader();panels.forEach((_,i)=>paintPanel(i));
   }
-  global.ForgeHook={startSession,render,check,checkSet,writingValid,items};
+  global.ForgeHook={startSession,render,check,checkSet,reviewText,writingValid,items};
 })(window);
