@@ -115,7 +115,8 @@
     const m = mission();
     const rec = missionRecord();
     const wrap = el('div', { class: 'slice-screen slice-hub' });
-    wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Next-gen vertical slice'));
+    wrap.appendChild(forgeHomeRow(()=>render()));
+    wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Writing Forge'));
     wrap.appendChild(el('h2', { class: 'slice-title' }, forgeName()));
     const reward = (global.forgeRewardFor && global.forgeRewardFor(strand()))
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
@@ -143,7 +144,7 @@
         grid.appendChild(c);
       });
       wrap.appendChild(grid);
-      wrap.appendChild(el('button',{type:'button',class:'btn',style:{marginTop:'16px'},onclick:()=>{if(typeof render==='function')render();}},'⌂ Home'));
+
       root.appendChild(wrap);return;
     }
     const card = el('div', { class: 'slice-mission-card' });
@@ -239,6 +240,7 @@
       reward,
       paragon: !!slice.session.paragon,
       onBack: () => goHub(),
+      onHome: () => render(),
       onLaunch: (lo) => launchFight(lo)
     });
   }
@@ -276,6 +278,7 @@
     const root = mountRoot();
     if (!root) return;
     const wrap = el('div', { class: 'slice-screen slice-results' });
+    wrap.appendChild(forgeHomeRow(()=>render()));
     wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Mission results'));
     wrap.appendChild(el('h2', { class: 'slice-title' },
       survived ? 'Sky held!' : 'Glass cracked'));

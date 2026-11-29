@@ -121,6 +121,7 @@
     topStrip.appendChild(el('div', { class: 'slice-kicker' }, 'Dialogue Forge · '+mission.title));
     const bankBar = el('div', { class: 'forge-hud', role: 'status', 'aria-live': 'polite',style:{position:'static',width:'auto',maxWidth:'100%'} });
     topStrip.appendChild(bankBar);
+    if(opts.onHome)header.appendChild(forgeHomeRow(opts.onHome));
     header.appendChild(topStrip);
 
     const headCopy = el('div', { class: 'forge-head-copy' });
@@ -160,7 +161,7 @@
     if (onBack) {
       foot.appendChild(el('button', { type: 'button', class: 'btn', onclick: onBack }, '← Back'));
     }
-    if (opts.onHome) foot.appendChild(el('button', { type: 'button', class: 'btn', style: { marginLeft: '8px' }, onclick: opts.onHome }, '⌂ Home'));
+
     wrap.appendChild(foot);
 
     let clearTimer = null;

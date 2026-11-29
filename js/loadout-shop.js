@@ -23,6 +23,7 @@
 
     root.innerHTML = '';
     const wrap = el('div', { class: 'slice-screen loadout-shop' });
+    if(opts.onHome)wrap.appendChild(forgeHomeRow(opts.onHome));
     wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Armoury'));
     wrap.appendChild(el('h2', { class: 'slice-title' }, 'Load the guns'));
     let opener = 'Spend your coins on a short fight kit. Cadet kit is always free — you can launch with just that.';

@@ -2190,6 +2190,8 @@
   }
 
   /* —— Dialogue Forge vertical slice —— */
+  .forge-home-row { display:flex; justify-content:flex-end; align-items:center; margin:0 0 8px; }
+  .forge-home-row .btn { white-space:nowrap; }
   .slice-root { max-width: 920px; margin: 12px auto 40px; padding: 0 12px; }
   .slice-screen { background: linear-gradient(160deg, rgba(42,21,48,0.92), rgba(20,13,32,0.95));
     border: 1px solid rgba(255,180,90,0.28); border-radius: 16px; padding: 22px 22px 20px;
@@ -7042,6 +7044,9 @@ function renderHome(app) {
     el('span', { style: { opacity: 0.6 } }, APP_VERSION)));
 }
 /** Sentence Forge interior — theme tabs + stories (former home body). */
+function forgeHomeRow(onHome) {
+  return el('div',{class:'forge-home-row'},el('button',{type:'button',class:'btn',onclick:onHome},'⌂ Home'));
+}
 function renderSentenceForge(app) {
   if (!TOPICS.some(t => t.id === state.selectedTopic)) state.selectedTopic = 'sport';
   app.appendChild(topbar());
@@ -7049,6 +7054,7 @@ function renderSentenceForge(app) {
   const wrap=el('div',{class:'slice-screen slice-hub'});
   root.appendChild(wrap);
   app.appendChild(root);
+  wrap.appendChild(forgeHomeRow(()=>render()));
   wrap.appendChild(el('div',{class:'slice-kicker'},'Writing Forge'));
   wrap.appendChild(el('h2',{class:'slice-title'},'Sentence Forge'));
   wrap.appendChild(el('p',{class:'slice-opener'},'Choose a theme and a story. Build five sentences to earn a reward battle.'));
@@ -7085,7 +7091,7 @@ function renderSentenceForge(app) {
   wrap.appendChild(grid);
   const daily=buildDailyQuestTile({compact:true});
   if(daily){const bonus=el('div',{style:{marginTop:'16px'}});bonus.appendChild(daily);wrap.appendChild(bonus);}
-  wrap.appendChild(el('button',{type:'button',class:'btn',style:{marginTop:'16px'},onclick:()=>render()},'⌂ Home'));
+
 }
 
 function stat(k, v) {
@@ -7221,6 +7227,10 @@ function renderForge() {
   const sentState = f.sentencesState[i];
 
   const head = el('div', { class: 'panel forge' });
+  head.appendChild(forgeHomeRow(async()=>{
+    const ok=await confirmDialog({image:'ui/forge_dialog.png?v=2',title:'Leave this forge?',message:'Your work on this story will be lost.',confirmText:'Leave',cancelText:'Stay',confirmVariant:'warn'});
+    if(ok){forge=null;render();}
+  }));
   const headRow = el('div', { class: 'forge-head' },
     el('button', { class: 'btn ghost', onclick: async () => {
       const ok = await confirmDialog({

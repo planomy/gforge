@@ -877,10 +877,10 @@
     wrap.appendChild(el('div',{class:'forge-live-actions',style:{marginTop:'12px'}},action));
     const footer=el('div',{class:'forge-footer',style:{display:'flex',gap:'8px',marginTop:'10px',flexWrap:'wrap'}});
     footer.appendChild(el('button',{type:'button',class:'btn',onclick:opts.onBack},'← Back'));
-    if(opts.onHome)footer.appendChild(el('button',{type:'button',class:'btn',onclick:opts.onHome},'⌂ Home'));
+
     wrap.appendChild(footer);
     function paintHeader(){
-      header.innerHTML='';
+      header.innerHTML='';if(opts.onHome)header.appendChild(forgeHomeRow(opts.onHome));
       const top=el('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px'}},el('div',{class:'slice-kicker'},'Hook Forge'));
       const hud=el('div',{class:'forge-hud',style:{position:'static',width:'auto',maxWidth:'100%'}});
       [['coins','Coins',passed&&s.cleared===sets.length?s.budget:s.bank],['chats','Sets',s.cleared+' / '+sets.length],['paragon','Paragon',s.firstTryFail?'OFF':'ON']].forEach(([file,label,value])=>{

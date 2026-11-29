@@ -570,9 +570,9 @@
     const feedback=el('p',{role:'status','aria-live':'polite'});wrap.appendChild(feedback);
     const action=el('button',{class:'btn primary lg',type:'button',onclick:submit},s.screenPassed?(s.cleared===6?'Claim reward →':'Next set →'):'Check');
     wrap.appendChild(el('div',{class:'forge-live-actions'},action));
-    const foot=el('div',{class:'forge-footer',style:{display:'flex',gap:'8px',marginTop:'10px'}},el('button',{class:'btn',onclick:opts.onBack},'← Back'),el('button',{class:'btn',onclick:opts.onHome},'⌂ Home'));wrap.appendChild(foot);
+    const foot=el('div',{class:'forge-footer',style:{display:'flex',gap:'8px',marginTop:'10px'}},el('button',{class:'btn',onclick:opts.onBack},'← Back'));wrap.appendChild(foot);
     let celebrating=false;
-    function paintHeader(){header.innerHTML='';const top=el('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'8px'}},el('div',{class:'slice-kicker'},'Fix-It Forge · '+m.title));
+    function paintHeader(){header.innerHTML='';if(opts.onHome)header.appendChild(forgeHomeRow(opts.onHome));const top=el('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'8px'}},el('div',{class:'slice-kicker'},'Fix-It Forge · '+m.title));
       const hud=el('div',{class:'forge-hud',style:{position:'static',width:'auto',maxWidth:'100%'}});
       [['coins','Coins',s.cleared===6?s.budget:s.bank],['chats','Sets',s.cleared+' / 6'],['paragon','Paragon',s.firstTryFail?'OFF':'ON']].forEach(([file,label,value])=>hud.appendChild(el('div',{class:'forge-hud-card is-'+(file==='paragon'?'para '+(s.firstTryFail?'is-broken':'is-live'):file)},el('div',{class:'forge-hud-ico'},el('img',{src:'ui/hud/'+file+'.png',alt:''})),el('div',{class:'forge-hud-body'},el('div',{class:'forge-hud-label'},label),el('div',{class:'forge-hud-num'},String(value))))));
       top.appendChild(hud);header.appendChild(top);header.appendChild(el('h2',{class:'slice-title',style:{paddingRight:'0',minHeight:'0',fontSize:'24px'}},q.title));header.appendChild(el('div',{class:'slice-status'},'Set '+(s.screenIndex+1)+' of 6 · '+s.results.filter(Boolean).length+' / 6 activities correct'));}
