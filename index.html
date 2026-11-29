@@ -7096,7 +7096,7 @@ function renderHome(app) {
   const steps=el('div',{class:'boom-guide-grid'});
   for(const step of [
     {title:'WRITE',copy:'Complete writing missions.',art:FORGES[0].art},
-    {title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Finish a category to earn an egg.',art:'pets/shared/egg.png'},
+    {title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Finish a forge to earn an egg.',art:'pets/shared/egg.png'},
     {title:'BATTLE',copy:'Power up and blast the aliens!',art:'ui/cockpits/royal_plasma.png'}
   ]){
     steps.appendChild(el('div',{class:'boom-guide-step'},el('img',{src:step.art,alt:'',loading:'lazy',draggable:'false'}),el('div',{},el('h3',{},step.title),el('p',{},step.copy))));
