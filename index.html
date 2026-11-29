@@ -2394,10 +2394,29 @@
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.2); }
   }
-  @media (max-width: 720px) {
-    .forge-top { flex-wrap: wrap; }
-    .forge-hud { width: 100%; }
-    .forge-dialogue .slice-opener { max-width: none; }
+  /* Compact forge header: HUD floats above the title row, not the lesson copy. */
+  .forge-dialogue .slice-opener { max-width: none; }
+  .forge-dialogue .forge-top { margin-bottom: 3px; }
+  .forge-dialogue .forge-hud-dots { flex-wrap: nowrap; gap: 3px; }
+  .forge-dialogue .forge-hud-card { padding: 4px 6px; }
+  .forge-dialogue .forge-hud-ico { width: 28px; height: 28px; }
+  .forge-dialogue .forge-hud-label { white-space: nowrap; }
+  .forge-dialogue .forge-hud-row { flex-wrap: nowrap; }
+  @media (min-width: 801px) {
+    .forge-dialogue .forge-top { display: block; }
+    .forge-dialogue .forge-hud {
+      position: absolute; top: 12px; right: 22px;
+      width: 338px; z-index: 2;
+    }
+    .forge-dialogue .forge-hud-card { flex: 1 1 auto; }
+    .forge-dialogue .slice-kicker,
+    .forge-dialogue .slice-title { padding-right: 350px; }
+    .forge-dialogue .slice-title { min-height: 37px; }
+  }
+  @media (max-width: 800px) {
+    .forge-dialogue .forge-top { flex-wrap: wrap; }
+    .forge-dialogue .forge-hud { width: 100%; }
+    .forge-dialogue .forge-hud-card { flex: 1 1 auto; }
   }
   .forge-clear-burst {
     position: absolute; inset: -2px; z-index: 30;
