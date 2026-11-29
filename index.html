@@ -795,6 +795,10 @@
 
   /* Hangar modal */
   .hangar { max-width: 960px; }
+  .hangar .hangar-grid { grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); }
+  .hangar .hangar-img-wrap { height:auto; aspect-ratio:1586 / 992; background:radial-gradient(ellipse at center,#243b58,#090c1c 75%); }
+  .hangar .hangar-img { width:100%; height:100%; max-width:none; max-height:none; object-fit:contain; }
+  .icon-btn.hangar-btn img { object-fit:contain; background:radial-gradient(ellipse,#294260,#101222); border-radius:8px; }
   .hangar-sub { text-align: center; color: var(--muted); margin: 0 0 14px; font-size: 14px; }
   .hangar-sub strong { color: var(--gold); }
   .hangar-grid {
@@ -5005,19 +5009,21 @@ function celebrateShipUnlock(ship, onDone) {
   setTimeout(() => flash.remove(), 600);
 
   const m = el('div', { class: 'ship-unlock-celebration' });
-  m.appendChild(el('div', { class: 'ship-unlock-kicker' }, '⚡ NEW FIGHTER UNLOCKED ⚡'));
-  m.appendChild(el('h2', { class: 'ship-unlock-title' }, 'SHIP UPGRADED!'));
+  m.appendChild(el('div', { class: 'ship-unlock-kicker' }, '⚡ NEW COCKPIT UNLOCKED ⚡'));
+  m.appendChild(el('h2', { class: 'ship-unlock-title' }, 'COCKPIT UNLOCKED!'));
   const heroWrap = el('div', { class: 'ship-unlock-hero-wrap' });
   const img = document.createElement('img');
   img.className = 'ship-unlock-hero';
-  img.src = ship.src;
-  img.alt = ship.name;
+  const cockpit=cockpitForShip(ship.id);
+  img.src = cockpit.src;
+  img.alt = cockpit.name;
+  img.style.width='100%';img.style.maxWidth='480px';img.style.objectFit='contain';
   img.draggable = false;
   heroWrap.appendChild(img);
   m.appendChild(heroWrap);
-  m.appendChild(el('p', { class: 'ship-unlock-name' }, ship.name));
+  m.appendChild(el('p', { class: 'ship-unlock-name' }, cockpit.name));
   m.appendChild(el('p', { class: 'ship-unlock-power' },
-    `× ${ship.barrels.length} cannons — ${ship.blurb}`));
+    `${cockpit.ports.length} turret ports · ${cockpitAmmoLabel(cockpit.ammo)}`));
   m.appendChild(el('p', { style: { color: 'var(--muted)', fontSize: '13px', margin: '0 0 14px' } },
     'Your hangar just got stronger. Use it in your next reward game.'));
 
@@ -5025,7 +5031,8 @@ function celebrateShipUnlock(ship, onDone) {
     if (equip) {
       state.ships.equipped = ship.id;
       saveState();
-      toast(`${ship.name} is your ship now!`, '🛸');
+      document.querySelectorAll('.topbar .hangar-btn img').forEach(im=>{im.src=cockpit.src;});
+      toast(`${cockpit.name} equipped!`, '🛸');
     }
     closeModal();
     if (onDone) onDone();
@@ -5034,11 +5041,11 @@ function celebrateShipUnlock(ship, onDone) {
   btns.appendChild(el('button', {
     class: 'btn primary lg',
     onclick: () => finish(true)
-  }, '🚀 Use this ship'));
+  }, '🚀 Use this cockpit'));
   btns.appendChild(el('button', {
     class: 'btn',
     onclick: () => finish(false)
-  }, 'Keep my old ship'));
+  }, 'Keep current cockpit'));
   m.appendChild(btns);
 
   const back = $('#modalBack');
@@ -6888,8 +6895,8 @@ function topbar() {
       ),
       // Hangar sits at the right edge — anchor its tooltip on the right
       // so the bubble doesn't get clipped against the viewport edge.
-      el('button', { class: 'icon-btn hangar-btn', 'data-tip': 'Hangar — choose your ship', 'data-tip-pos': 'left', onclick: openHangar },
-        el('img', { src: getEquippedShip().src, alt: 'Hangar' })
+      el('button', { class: 'icon-btn hangar-btn', 'data-tip': 'Hangar — choose your cockpit', 'data-tip-pos': 'left', onclick: openHangar },
+        el('img', { src: cockpitForShip(getEquippedShip().id).src, alt: 'Cockpit Hangar' })
       ),
       el('a', {
         class: 'icon-btn',
@@ -7878,7 +7885,7 @@ function openHangar() {
   m.appendChild(el('div', { style: { fontSize: '40px', textAlign: 'center' } }, '🛸'));
   m.appendChild(el('h2', { style: { textAlign: 'center', margin: '4px 0 2px' } }, 'Hangar'));
   m.appendChild(el('p', { class: 'hangar-sub' },
-    'Ships unlock automatically as you earn XP. Select one for the arcade.'
+    'Earn XP to unlock new cockpits. Choose one for your next reward battle.'
   ));
   m.appendChild(el('p', { class: 'hangar-sub', style: { marginTop: '-6px' } },
   `Lifetime XP: `,
@@ -7890,7 +7897,7 @@ function openHangar() {
   if (nxt) {
     const pct = Math.min(100, Math.round((nxt.xp / nxt.cost) * 100));
     m.appendChild(el('p', { class: 'hangar-sub', style: { marginTop: '-4px', color: 'var(--gold)' } },
-      `Next unlock: ${nxt.ship.name} at ${nxt.cost.toLocaleString()} XP (${pct}% — ${nxt.need.toLocaleString()} to go)`
+      `Next unlock: ${cockpitForShip(nxt.ship.id).name} at ${nxt.cost.toLocaleString()} XP (${pct}% — ${nxt.need.toLocaleString()} to go)`
     ));
   }
   const grid = el('div', { class: 'hangar-grid' });
@@ -7929,26 +7936,28 @@ function buildShipCard(s) {
   const xp = shipUnlockXp();
   const cardCls = 'hangar-card' + (equipped ? ' equipped' : owned ? ' owned' : ' locked');
   const card = el('div', { class: cardCls });
-  const badgeLabel = s.special === 'granny' ? '💥' : `× ${s.barrels.length}`;
+  const cockpit=cockpitForShip(s.id);
+  const badgeLabel = `× ${cockpit.ports.length} ports`;
   const shotsBadge = el('div', { class: 'hangar-shots' }, badgeLabel);
   card.appendChild(shotsBadge);
   const imgWrap = el('div', { class: 'hangar-img-wrap' });
   const img = document.createElement('img');
-  img.src = s.src; img.alt = s.name; img.className = 'hangar-img'; img.draggable = false;
+  img.src = cockpit.src; img.alt = cockpit.name; img.className = 'hangar-img'; img.draggable = false;
   if (!owned) img.style.filter = 'grayscale(0.6) brightness(0.7)';
   imgWrap.appendChild(img);
   card.appendChild(imgWrap);
-  card.appendChild(el('h3', { class: 'hangar-name' }, s.name));
-  card.appendChild(el('p', { class: 'hangar-blurb' }, s.blurb));
+  card.appendChild(el('h3', { class: 'hangar-name' }, cockpit.name));
+  card.appendChild(el('p', { class: 'hangar-blurb' }, cockpitAmmoLabel(cockpit.ammo)+' · '+cockpit.ports.length+' turret ports'));
   if (equipped) {
     card.appendChild(el('div', { class: 'hangar-cta cta-equipped' }, '✓ SELECTED'));
   } else if (owned) {
     card.appendChild(el('button', { class: 'btn primary hangar-btn-cta', onclick: () => {
       state.ships.equipped = s.id; saveState(); closeModal(); openHangar();
-      toast(`${s.name} selected — ready to fly!`, '🛸');
+      document.querySelectorAll('.topbar .hangar-btn img').forEach(im=>{im.src=cockpit.src;});
+      toast(`${cockpit.name} selected — ready to fly!`, '🛸');
     } }, 'Select'));
   } else if (s.cost <= 0) {
-    card.appendChild(el('div', { class: 'hangar-cta cta-equipped' }, 'Starter ship'));
+    card.appendChild(el('div', { class: 'hangar-cta cta-equipped' }, 'Starter cockpit'));
   } else {
     const need = Math.max(0, s.cost - xp);
     const pct = Math.min(100, Math.round((xp / s.cost) * 100));
@@ -8106,6 +8115,7 @@ const CANDY_ROCKET_PALETTE = ['#ff4fd8', '#ffe45a', '#5dff9a', '#4af0ff', '#ff7a
 function getCockpitDef(id) {
   return ARC_COCKPITS.find(c => c.id === id) || ARC_COCKPITS[0];
 }
+function cockpitAmmoLabel(ammo){return ({ion:'Ion bolts',rail:'Rail shots',shotgun:'Scatter shots',shell:'Heavy shells',plasma:'Plasma bolts',orb:'Energy orbs',candy_rocket:'Candy rockets'})[ammo]||'Standard ammo';}
 function cockpitForShip(shipId) {
   return getCockpitDef(ARC_SHIP_COCKPIT[shipId] || 'cobalt_ion');
 }
