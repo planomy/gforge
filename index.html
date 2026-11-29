@@ -5202,7 +5202,7 @@ function isThemeComplete(topic) {
 function daysUntilHatch(c) {
   if (!c || c.hatched || !c.hatchDate) return null;
   const today = todayStr();
-  if (today >= c.hatchDate) return 0;
+  if (daysBetweenDateStr(today,c.hatchDate)===0 || new Date(today.split('-').map(Number).join('/')) >= new Date(c.hatchDate.split('-').map(Number).join('/'))) return 0;
   const p0 = today.split('-').map(Number);
   const p1 = c.hatchDate.split('-').map(Number);
   const d0 = new Date(p0[0], p0[1] - 1, p0[2]);
@@ -5215,6 +5215,8 @@ function randomHatchDays() {
 function receiveCritterEgg(topic) {
   const days = randomHatchDays();
   const today = todayStr();
+  if(getCritterRecord(topic))return;
+  state.pendingCritterDeliveries=(state.pendingCritterDeliveries||[]).filter(p=>p.topic!==topic);
   state.critters[topic] = {
     eggDate: today,
     hatchDate: addDaysToDateStr(today, days),
@@ -5246,7 +5248,7 @@ function processCritterHatches(interactive) {
   let hatchedAny = false;
   for (const topic of CRITTER_TOPICS) {
     const c = getCritterRecord(topic);
-    if (!c || c.hatched || !c.hatchDate || today < c.hatchDate) continue;
+    if (!c || c.hatched || !c.hatchDate || daysUntilHatch(c)>0) continue;
     c.hatched = true;
     if (!state.equippedCritterTopic) state.equippedCritterTopic = topic;
     hatchedAny = true;
@@ -5982,7 +5984,7 @@ function syncStreakUnlocks(silent) {
 }
 function getGrannyMinGap() {
   const today = todayStr();
-  if (state.grannyFavourUntil && today <= state.grannyFavourUntil) return 3;
+  if (state.grannyFavourUntil && new Date(today.replaceAll('-','/')) <= new Date(state.grannyFavourUntil.replaceAll('-','/'))) return 3;
   return GRANNY_MIN_GAP;
 }
 function hideLadderFloatTip() {
@@ -9089,7 +9091,13 @@ function forgeBattleTraits(strand,level){
 }
 function forgeShotInterval(a,base){
   const traits=a.forgeTraits||{};
-  return Math.round(base*(traits.burst&&a.duration-a.timeRemaining<10000?.72:1));
+  let cd=base;
+  if(a.upgradeId==='rapid_fire'&&a.weaponId!=='nova'&&a.shipDef?.special!=='granny')cd*=.85;
+  if(a.sliceLoadout?.ammoPack)cd*=.85;
+  if(a.forgeParagon)cd*=.92;
+  if(a.paragonOverdrive)cd*=.8;
+  if(traits.burst&&a.duration-a.timeRemaining<10000)cd*=.72;
+  return Math.max(1,Math.round(cd));
 }
 function forgeProjectileDamage(a,base){
   return base+((a.forgeTraits||{}).charge?1:0);
@@ -9263,7 +9271,7 @@ function startArcade(opts = {}) {
     }
   };
   const pendingDelivery = Array.isArray(state.pendingCritterDeliveries) && state.pendingCritterDeliveries.length
-    ? state.pendingCritterDeliveries.shift()
+    ? state.pendingCritterDeliveries[0]
     : null;
   if (pendingDelivery && pendingDelivery.topic) {
     saveState();
@@ -9729,10 +9737,7 @@ function applyArcWeaponStats() {
   else if (w === 'pierce') cd = 170;
   else if (w === 'nova') cd = 480;
   // Permanent skill-tree rapid stacks on top
-  if (arcade.upgradeId === 'rapid_fire' && w !== 'nova') cd = Math.round(cd * 0.85);
-  if (arcade.sliceLoadout && arcade.sliceLoadout.ammoPack) cd = Math.round(cd * 0.85);
-  if (arcade.forgeParagon) cd = Math.round(cd * 0.92);
-  if (arcade.paragonOverdrive) cd = Math.round(cd * 0.8);
+  // Run modifiers are applied after the cockpit's base cadence floor.
   arcade.fireCooldown = cd;
 }
 /** Cockpit turret muzzles (screen space) → world X with current camera. */
@@ -10089,6 +10094,7 @@ function fireCockpitHeroAmmo(ports, aim, weapon) {
         type: 'orb', w: 18, h: 18, speed: 0.42, color: col,
         life: 1400, explodeR: 70, dmg: 2
       });
+      if(extraFan||twin)spawnArcHudBullet(p.x,p.y,aim.x,aim.y,{type:'orb',w:12,h:12,speed:.48,color:col,aimOx:45,life:1200,explodeR:45,dmg:1});
     }
     return;
   }
@@ -10825,7 +10831,8 @@ function updateArcade(dt) {
         ? [...ports].sort((p, q) => q.y - p.y).slice(0, 2)
         : ports;
       noteArcPortFireWorld(novaPorts);
-      for (const p of novaPorts) {
+      const firingPorts = isGranny && a.upgradeId==='granny_recipe' && novaPorts.length ? [...novaPorts,novaPorts[0]] : novaPorts;
+      for (const p of firingPorts) {
         const toward = Math.sign(aim.x - p.x) || 1;
         spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
           type: 'cupcake', w: 38, h: 60, speed: 0.34,
@@ -10840,12 +10847,12 @@ function updateArcade(dt) {
       a.shotCounter = (a.shotCounter || 0) + 1;
       fireCockpitHeroAmmo(ports, aim, weapon);
       // Slice Wing clip — side pellet every 3rd shot
-      if (a.wingClip && a.shotCounter % 3 === 0 && ports.length) {
+      if ((a.wingClip || hasStreakUnlock('twin_tap')) && a.shotCounter % 3 === 0 && ports.length) {
         const p0 = ports[0], p1 = ports[ports.length - 1] || ports[0];
         spawnArcHudBullet(p0.x - 14, p0.y, aim.x - 70, aim.y, {
           type: 'pellet', w: 5, h: 5, speed: 0.82, color: '#9ecbff', life: 380, dmg: 1
         });
-        spawnArcHudBullet(p1.x + 14, p1.y, aim.x + 70, aim.y, {
+        if(a.wingClip)spawnArcHudBullet(p1.x + 14, p1.y, aim.x + 70, aim.y, {
           type: 'pellet', w: 5, h: 5, speed: 0.82, color: '#9ecbff', life: 380, dmg: 1
         });
       }
@@ -11462,7 +11469,7 @@ function updateMother(dt) {
       if (b.type === 'cupcake') continue; // AOE handled in updateArcade
       if (Math.abs(b.x - m.x) < m.w / 2 + b.w / 2 && Math.abs(b.y - m.y) < m.h / 2 + b.h / 2) {
         b.y = -100;
-        const dmg = arcade.upgradeId === 'mother_buster' ? 2 : 1;
+        const dmg = (b.dmg || 1) * (arcade.upgradeId === 'mother_buster' ? 2 : 1);
         m.hp -= dmg;
         m.hitFlash = 140;
         arcade.score += 4;
@@ -11478,7 +11485,7 @@ function updateMother(dt) {
 function spawnBoss() {
   state.bossSeen = true;
   if (arcade.upgradeId === 'slow_mo' && !arcade.slowMoUsed) {
-    arcade.slowMoUntil = performance.now() + 2000;
+    arcade.slowMoUntil = performance.now() + 4200;
     arcade.slowMoUsed = true;
     toast('Slow-Mo Bubble!', '🫧');
   }
@@ -11496,6 +11503,7 @@ function spawnBoss() {
 }
 function updateBoss(dt) {
   const b = arcade.boss; if (!b) return;
+  if(arcade.slowMoUntil>performance.now())dt*=.5;
   b.t += dt;
   const ENTER_MS = 2200;
   if (b.t < ENTER_MS) {
@@ -11557,7 +11565,7 @@ function updateBoss(dt) {
     if (bul.type === 'cupcake') continue; // AOE pass in updateArcade handles boss damage
     if (Math.abs(bul.x - b.x) < b.hitW / 2 + bul.w / 2 && Math.abs(bul.y - b.y) < b.hitH / 2 + bul.h / 2) {
       bul.y = -100;
-      const bossDmg = arcade.upgradeId === 'boss_chisel' ? 2 : 1;
+      const bossDmg = (bul.dmg || 1) + (arcade.upgradeId === 'boss_chisel' ? 1 : 0);
       b.hp -= bossDmg;
       arcade.score += 5;
       spawnParticles(bul.x, bul.y, '#ff8a3d');
