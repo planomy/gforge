@@ -6534,6 +6534,7 @@ function initArcadeUpgrades(a) {
   a.focusBurstUntil = 0;
   a.slowMoUntil = 0;
   a.armoury = ArmouryV2.normalize(state.armouryV2).equipped;
+  a.armouryRuntime={nextOff:8000,nextSpecial:a.armoury.special==='wingman'?2200:15000,nextEmp:10000,repairUsed:false,coreUsed:false,freezeUsed:false,freezeUntil:0,blackholeUsed:false,blackhole:null,fx:[]};
   a.upgradeId = null;
   if(a.armoury.defensive==='titanium') a.lives += 1;
   if(a.armoury.defensive==='bubble') a.forgeTraits.patch = true;
@@ -6548,7 +6549,7 @@ function initArcadeUpgrades(a) {
   }
 }
 // Temporary functional development Armoury. Only wired equipment is purchasable.
-const ARMOURY_WIRED = new Set(['afterburn','triple','skewer','doom','bubble','titanium','magnet','turbo','reactor']);
+const ARMOURY_WIRED = new Set(ArmouryV2.catalog.map(u=>u.id));
 function openSkillTree(){
  const A=ArmouryV2;
  state.armouryV2=A.normalize(state.armouryV2);
@@ -9636,6 +9637,7 @@ function startArcade(opts = {}) {
     if (opts.loadout.wingClip) arcade.wingClip = true;
     if (opts.loadout.cupcakeReserve) arcade.cupcakeCharges = 1;
   }
+  arcade.armouryRuntime.startLives=arcade.lives;
   renderArcade();
   refreshArcArmoryUI();
   document.addEventListener('keydown', arcKeyDown);
@@ -11203,6 +11205,45 @@ function arcadeLoop(ts) {
     }
   }
 }
+function armouryTick(a,dt){
+ const r=a.armouryRuntime;if(!r)return;
+ const t=a.duration-a.timeRemaining,off=a.armoury.offensive,def=a.armoury.defensive,sp=a.armoury.special;
+ const targets=()=>a.enemies.filter(e=>e.alive&&e.y>0&&e.y<a.player.y-20);
+ const nearest=(x,y,list)=>list.reduce((best,e)=>!best||Math.hypot(e.x-x,e.y-y)<Math.hypot(best.x-x,best.y-y)?e:best,null);
+ const target=()=>nearest(a.player.x,a.player.y,[...targets(),...(a.mother?.t>200?[a.mother]:[]),...(a.boss?.t>1800?[a.boss]:[])]);
+ const announce=(title,sub)=>flashArcHudBanner(title,sub,0,'mega');
+ const ring=(x,y,color,radius)=>{r.fx.push({kind:'ring',x,y,color,radius,until:t+650});};
+ const fire=(kind)=>{const e=target();if(!e)return false;const p=arcHudGunports()[0]||a.player;
+  spawnArcHudBullet(p.x,p.y,e.x,e.y,kind==='cupcake'?{type:'cupcake',w:38,h:60,speed:.34}:{type:kind==='seeker'?'candy_rocket':'rail',w:kind==='seeker'?12:5,h:kind==='seeker'?24:15,speed:kind==='seeker'?.65:1.1,color:kind==='seeker'?'#ffb84c':'#50eaff',dmg:kind==='seeker'?4:1});
+  if(kind==='seeker')a.bullets[a.bullets.length-1].armourySeeker=true;
+  return true;
+ };
+ if(t>=r.nextOff&&off==='seeker'&&fire('seeker')){r.nextOff=t+8000;announce('SEEKER MISSILE','TARGET LOCKED');}
+ if(t>=r.nextOff&&off==='chain'){
+  let pool=targets(),last=nearest(a.player.x,a.player.y,pool);
+  if(last){const points=[{x:a.player.x,y:a.player.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,2,null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+450});r.nextOff=t+10000;announce('CHAIN LIGHTNING','');}
+ }
+ if(def==='repair'&&!r.repairUsed&&t>=30000&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
+ if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)>240);if(a.enemyBullets.length<before){r.nextEmp=t+10000;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
+ if(def==='core'&&!r.coreUsed&&a.lives===1){r.coreUsed=true;a.player.invuln=Math.max(a.player.invuln||0,5000);ring(a.player.x,a.player.y,'#ffe66d',100);announce('INVINCIBILITY CORE','5 SECONDS');}
+ if(def==='freeze'&&!r.freezeUsed&&(a.boss||a.enemyBullets.some(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)<85))){r.freezeUsed=true;r.freezeUntil=t+3000;ring(a.player.x,a.player.y,'#a9edff',300);announce('TIME FREEZE','3 SECONDS');}
+ if(sp==='wingman'&&t>=r.nextSpecial&&fire('wingman')){r.nextSpecial=t+2200;ring(a.player.x+45,a.player.y,'#63e9ff',30);}
+ if(sp==='recipe'&&t>=r.nextSpecial&&fire('cupcake')){r.nextSpecial=t+15000;announce('SECRET RECIPE','CUPCAKE AWAY');}
+ if(sp==='blackhole'&&!r.blackholeUsed&&t>=18000&&targets().length>=4){const pool=targets().slice(0,8);r.blackholeUsed=true;r.blackhole={x:pool.reduce((n,e)=>n+e.x,0)/pool.length,y:pool.reduce((n,e)=>n+e.y,0)/pool.length,end:t+1400};announce('BLACK HOLE','GRAVITY WELL');}
+ if(r.blackhole){const h=r.blackhole;for(const e of targets()){if(Math.hypot(e.x-h.x,e.y-h.y)<220){const k=Math.min(.12,dt*.003);e.x+=(h.x-e.x)*k;e.y+=(h.y-e.y)*k;e.homeX=e.x;e.homeY=e.y;if(e.mode==='dive'||e.mode==='swoop'){e.mode='form';e.diveStyle=null;}}}if(t>=h.end){for(const e of targets())if(Math.hypot(e.x-h.x,e.y-h.y)<125)hurtArcadeAlien(e,8,null);spawnBigExplosion(h.x,h.y,1.5);ring(h.x,h.y,'#cf8dff',140);r.blackhole=null;}}
+ r.fx=r.fx.filter(f=>f.until>t);
+}
+function drawArmouryFx(ctx,a){
+ const r=a.armouryRuntime;if(!r)return;const t=a.duration-a.timeRemaining;
+ ctx.save();ctx.lineWidth=3;
+ for(const f of r.fx){ctx.globalAlpha=Math.min(1,(f.until-t)/300);ctx.strokeStyle=f.color||'#bd9cff';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.beginPath();
+ if(f.kind==='ring'){ctx.arc(f.x,f.y,Math.max(4,f.radius*(1-(f.until-t)/650)),0,Math.PI*2);}
+ else if(f.kind==='chain'){f.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));}
+ ctx.stroke();}
+ ctx.globalAlpha=1;
+ if(r.blackhole){const h=r.blackhole;ctx.fillStyle='#10031e';ctx.strokeStyle='#b763ff';ctx.shadowColor='#9a42ff';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(h.x,h.y,34,0,Math.PI*2);ctx.fill();ctx.stroke();}
+ ctx.restore();
+}
 function updateArcade(dt) {
   const a = arcade;
   // While the death cinematic is rolling, freeze all gameplay (no player
@@ -11248,6 +11289,7 @@ function updateArcade(dt) {
   }
   updateArcCam();
   updateArcFlyStars(dt);
+  armouryTick(a,dt);
   // Cockpit turret fire — hero ammo from the chrome, cupcakes for Granny/Nova
   const isGranny = a.shipDef && a.shipDef.special === 'granny';
   const weapon = a.weaponId || 'pea';
@@ -11330,6 +11372,7 @@ function updateArcade(dt) {
   if (a.recoilY) a.recoilY = Math.max(0, a.recoilY - dt * 0.018);
   // Bullet integration — HUD tracers home toward aim; cupcakes keep recipe curve
   for (const b of a.bullets) {
+    if(b.armourySeeker){const candidates=[...a.enemies.filter(e=>e.alive&&e.y>0&&e.y<b.y),...(a.mother?.t>200?[a.mother]:[]),...(a.boss?.t>1800?[a.boss]:[])];const target=candidates.reduce((p,e)=>!p||Math.hypot(e.x-b.x,e.y-b.y)<Math.hypot(p.x-b.x,p.y-b.y)?e:p,null);if(target){b.targetX=target.x;b.targetY=target.y;}}
     if (b.life > 0) {
       b.life -= dt;
       if (b.life <= 0 && b.explodeR) {
@@ -11438,6 +11481,9 @@ function updateArcade(dt) {
     }
   }
   a.bullets = a.bullets.filter(b => b.y > -40 && b.x > -40 && b.x < ARC_W + 40);
+  const playerDt=dt;
+  const frozen=a.armouryRuntime?.freezeUntil>a.duration-a.timeRemaining;
+  if(frozen)dt=0;
   a.enemyStepTimer += dt;
   const alive = a.enemies.filter(e => e.alive);
   // Swoop-ins — stream from the top of the HUD glass into home slots
@@ -11568,6 +11614,7 @@ function updateArcade(dt) {
   }
   for (const b of a.enemyBullets) { b.y += b.vy * dt; if (b.vx) b.x += b.vx * dt; }
   a.enemyBullets = a.enemyBullets.filter(b => b.y < ARC_H + 20 && b.x > -10 && b.x < ARC_W + 10);
+  dt=playerDt;
   for (const e of alive) if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
   for (const b of a.bullets) {
     if (b.type === 'cupcake') continue; // cupcakes get their own AOE pass below
@@ -11834,9 +11881,7 @@ function updateArcade(dt) {
     spawnMother();
     a.motherLastSpawnMs = elapsedMs;
   }
-  updateMother(dt);
-  updateBoss(dt);
-  updateOrbitQueue(dt);
+  if(!frozen){updateMother(dt);updateBoss(dt);updateOrbitQueue(dt);}
   if (a.windshieldHit > 0) a.windshieldHit = Math.max(0, a.windshieldHit - dt * 0.00155);
   updateArcHud();
 }
@@ -11871,7 +11916,7 @@ function defeatMother(m, ptsOverride) {
     label: `${(m.name || 'MOTHER').toUpperCase()} +${mPts}`,
     size: 26, comboStep: 3, shake: 18
   });
-  state.motherDefeated = true;
+  if(arcade.reward)state.motherDefeated = true;
   spawnBigExplosion(m.x, m.y, 1.15);
   arcade.shake = Math.max(arcade.shake, 6);
   toast(`${m.name || 'Mother ship'} down! +${mPts}`, '💥');
@@ -11932,7 +11977,7 @@ function updateMother(dt) {
 // HP, three independent firing groups (eyes / mouth / claws), and a big
 // fanfare on defeat.
 function spawnBoss() {
-  state.bossSeen = true;
+  if(arcade.reward)state.bossSeen = true;
   if (arcade.upgradeId === 'slow_mo' && !arcade.slowMoUsed) {
     arcade.slowMoUntil = performance.now() + 4200;
     arcade.slowMoUsed = true;
@@ -12038,7 +12083,7 @@ function defeatBoss(b) {
   arcade.boss = null;
   flashArcHudBanner('GRAND-DADDY DOWN!', 'DEFEATED', 1500, 'jackpot');
   toast('GRAND-DADDY DEFEATED! +1500 XP', '🏆');
-  awardBadge('boss');
+  if(arcade.reward)awardBadge('boss');
   arcade.enemies = [];
   arcade.bullets = [];
   arcade.enemyBullets = [];
@@ -13417,6 +13462,7 @@ function drawArcade() {
   // World layer (enemies, bullets, bosses) follows camera
   ctx.save();
   ctx.translate(-cam, 0);
+  drawArmouryFx(ctx,arcade);
   for (const e of arcade.enemies) {
     if (!e.alive) continue;
     const entry = MONSTER_SPRITES[e.sprite] || buildMonsterSprite(e.sprite);
@@ -13938,7 +13984,7 @@ function showArcadeResult() {
   if (a.upgradeId === 'campaign_ace') score = Math.round(score * 1.25);
   const livesLost = a.livesLostThisGame, waves = a.wavesCleared;
   const timeUp = a.timeUp || a.won; // a.won only fires on the buzzer-beater edge case
-  const xpEarned = previewXp(score);
+  const xpEarned = a.reward?previewXp(score):0;
   if (xpEarned > 0) {
     state.totalXpEarned = Math.max(state.totalXpEarned || 0, state.points || 0) + xpEarned;
     state.points += xpEarned;
@@ -13946,10 +13992,10 @@ function showArcadeResult() {
   }
   // Personal best for Alien Atax — shown on the home stats card.
   const prevBest = state.bestArcadeScore || 0;
-  const newBest = score > prevBest;
+  const newBest = a.reward && score > prevBest;
   if (newBest) state.bestArcadeScore = score;
-  if (score >= 200) awardBadge('arcade');
-  if (waves >= 1) awardBadge('defender');
+  if (a.reward && score >= 200) awardBadge('arcade');
+  if (a.reward && waves >= 1) awardBadge('defender');
   const bossDef = a.bossDefeated;
   const bossKilledYou = a.bossSpawnedThisGame && !a.bossDefeated && !a.timeUp; // boss alive AND player died
   const bossSurvived = a.bossSpawnedThisGame && !a.bossDefeated && a.timeUp;   // boss alive AND clock ran out
