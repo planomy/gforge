@@ -143,6 +143,7 @@
     if (onBack) {
       foot.appendChild(el('button', { type: 'button', class: 'btn', onclick: onBack }, '← Back'));
     }
+    if (opts.onHome) foot.appendChild(el('button', { type: 'button', class: 'btn', style: { marginLeft: '8px' }, onclick: opts.onHome }, '⌂ Home'));
     wrap.appendChild(foot);
 
     let clearTimer = null;

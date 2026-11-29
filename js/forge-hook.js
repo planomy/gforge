@@ -140,7 +140,10 @@
     wrap.appendChild(feedback);
     const action=el('button',{class:'btn primary lg',type:'button',onclick:submit},'Check');
     wrap.appendChild(el('div',{class:'forge-live-actions',style:{marginTop:'12px'}},action));
-    wrap.appendChild(el('button',{class:'btn',style:{marginTop:'10px'},onclick:opts.onBack},'← Back'));
+    const footer=el('div',{class:'forge-footer',style:{display:'flex',gap:'8px',marginTop:'10px',flexWrap:'wrap'}});
+    footer.appendChild(el('button',{type:'button',class:'btn',onclick:opts.onBack},'← Back'));
+    if(opts.onHome)footer.appendChild(el('button',{type:'button',class:'btn',onclick:opts.onHome},'⌂ Home'));
+    wrap.appendChild(footer);
     function paintHeader(){
       header.innerHTML='';
       const top=el('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px'}},el('div',{class:'slice-kicker'},'Hook Forge'));

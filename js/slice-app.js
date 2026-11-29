@@ -168,6 +168,7 @@
       mission: m,
       session: slice.session,
       onBack: () => goHub(),
+      onHome: () => { if (typeof render === 'function') render(); },
       onComplete: () => goShop()
     });
   }
