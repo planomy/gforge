@@ -4214,6 +4214,7 @@
 <script src="js/missions-data.js"></script>
 <script src="js/forge-dialogue.js"></script>
 <script src="js/forge-hook.js"></script>
+<script src="js/forge-power.js"></script>
 <script src="js/loadout-shop.js"></script>
 <script src="js/slice-app.js"></script>
 <script>
@@ -6928,7 +6929,7 @@ const FORGES = [
   { id: 'dialogue', name: 'Dialogue Forge', blurb: 'Speech marks, tags, and who-said-what — then load the guns.', art: 'forges/dialogue.png', mode: 'full' },
   { id: 'hook', name: 'Hook Forge', blurb: 'Openings that grab — tension, curiosity, in media res.', art: 'forges/hook.png', mode: 'full',
     tips: ['Start mid-action or mid-trouble — skip the alarm-clock wake-up.', 'Ask a question the reader needs answered.', 'Drop one concrete detail that feels wrong or dangerous.'] },
-  { id: 'power', name: 'Power Words', blurb: 'Upgrade weak vocabulary without purple prose.', art: 'forges/power.png', mode: 'preview',
+  { id: 'power', name: 'Power Words', blurb: 'Upgrade weak vocabulary without purple prose.', art: 'forges/power.png', mode: 'full',
     tips: ['Swap vague verbs (went, got, did) for ones that show how.', 'One strong word beats three fancy ones.', 'Keep the voice of a kid writer — clear, not thesaurus-y.'] },
   { id: 'sense', name: 'Sense Forge', blurb: 'Concrete see / hear / touch / smell / feel detail.', art: 'forges/sense.png', mode: 'preview',
     tips: ['Name what the character notices first with their body.', 'Prefer specific: “wet chalk” over “bad smell”.', 'Mix senses — don’t only paint pictures.'] },
@@ -6945,7 +6946,7 @@ function openForge(forgeId) {
     renderSentenceForge(app);
     return;
   }
-  if (forgeId === 'dialogue' || forgeId === 'hook') {
+  if (forgeId === 'dialogue' || forgeId === 'hook' || forgeId === 'power') {
     if (window.SliceApp) window.SliceApp.enter(forgeId);
     else toast('Dialogue Forge failed to load', '⚠️');
     return;

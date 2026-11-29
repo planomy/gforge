@@ -3,7 +3,10 @@
   const V2_KEY = 'grannyboom.v2';
   let MISSION_ID = 'dialogue-first-contact-quips';
   const isHook = () => MISSION_ID.startsWith('hook-');
-  const engine = () => isHook() ? global.ForgeHook : global.ForgeDialogue;
+  const isPower = () => MISSION_ID.startsWith('power-');
+  const strand = () => isPower() ? 'power' : isHook() ? 'hook' : 'dialogue';
+  const forgeName = () => isPower() ? 'Power Words' : isHook() ? 'Hook Forge' : 'Dialogue Forge';
+  const engine = () => isPower() ? global.ForgePower : isHook() ? global.ForgeHook : global.ForgeDialogue;
 
   const slice = {
     screen: 'hub', // hub | forge | shop | results
@@ -111,16 +114,16 @@
     const rec = missionRecord();
     const wrap = el('div', { class: 'slice-screen slice-hub' });
     wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Next-gen vertical slice'));
-    wrap.appendChild(el('h2', { class: 'slice-title' }, isHook() ? 'Hook Forge' : 'Dialogue Forge'));
-    const reward = (global.forgeRewardFor && global.forgeRewardFor(isHook() ? 'hook' : 'dialogue'))
+    wrap.appendChild(el('h2', { class: 'slice-title' }, forgeName()));
+    const reward = (global.forgeRewardFor && global.forgeRewardFor(strand()))
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
     wrap.appendChild(el('p', { class: 'slice-opener' },
-      (isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
+      (isPower() ? 'Upgrade six screens of vocabulary. Paragon means 100 coins. Reward: ' : isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
       + reward.name + '.'));
 
-    if(isHook() && global.ForgeHook){
+    if((isHook() || isPower()) && engine()){
       const grid=el('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(235px,1fr))',gap:'12px'}});
-      const missions=global.ForgeHook.missions;
+      const missions=engine().missions;
       const count=missions.filter(m=>missionRecord(m.id).complete).length;
       wrap.appendChild(el('p',{class:'slice-status'},count+' / '+missions.length+' missions completed'));
       missions.forEach((m,i)=>{
@@ -291,7 +294,7 @@
     const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '18px' } });
     btns.appendChild(el('button', {
       type: 'button', class: 'btn warn lg', onclick: () => goHub()
-    }, isHook() ? 'Back to Hook hub' : 'Back to Dialogue hub'));
+    }, 'Back to '+forgeName()));
     btns.appendChild(el('button', {
       type: 'button', class: 'btn primary lg',
       onclick: () => { if (typeof render === 'function') render(); }
@@ -312,7 +315,7 @@
   }
 
   function enter(forgeId) {
-    MISSION_ID = forgeId === 'hook' ? 'hook-crash-test' : 'dialogue-first-contact-quips';
+    MISSION_ID = forgeId === 'power' ? 'power-mission-1' : forgeId === 'hook' ? 'hook-crash-test' : 'dialogue-first-contact-quips';
     syncV2FromState();
     goHub();
   }
