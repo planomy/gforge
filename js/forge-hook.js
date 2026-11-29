@@ -40,47 +40,90 @@
     if(i===4)return a.length===3&&a.every((x,j)=>x===j);
     return writingValid(a);
   }
+  function ready(s,i) {
+    const v=s.answers[i];
+    return i===0||i===2?v!==null:i===1?v.length>0:i===3?v.every(x=>x!==null):i===4?v.length===3:v.trim().length>0;
+  }
+  function checkSet(s) {
+    if(!items.every((_,i)=>ready(s,i)))return 'incomplete';
+    s.results=items.map((_,i)=>check(s,i));
+    s.cleared=s.results.filter(Boolean).length;
+    if(s.cleared!==items.length){
+      s.wrongChecks++;s.firstTryFail=true;s.bank=Math.max(0,s.bank-6);
+      return 'retry';
+    }
+    s.paragon=!s.firstTryFail;
+    s.bank=s.paragon?100:Math.max(40,92-6*s.wrongChecks);
+    s.budget=s.bank;
+    return 'passed';
+  }
   function render(root,opts) {
     const s=opts.session;
-    let checked=false, passed=false;
+    s.results=s.results||items.map(()=>null);
+    let passed=false,celebrating=false,message='';
     const wrap=el('div',{class:'slice-screen forge-dialogue'});
     root.innerHTML='';root.appendChild(wrap);
-    function paint() {
-      wrap.innerHTML='';
-      const i=s.screenIndex,q=items[i],a=s.answers[i];
-      const top=el('div',{class:'forge-top'},el('div',{class:'slice-kicker'},'Hook Forge'));
-      const hud=el('div',{class:'forge-hud'});
-      [['coins','Coins',s.bank],['chats','Hooks',s.cleared+' / 6'],['paragon','Paragon',s.firstTryFail?'OFF':'ON']].forEach(([file,label,value])=>{
+    const header=el('div',{style:{position:'sticky',top:'0',zIndex:'5',background:'#211426',padding:'8px 0',borderBottom:'1px solid rgba(126,203,255,.18)'}});
+    wrap.appendChild(header);
+    const body=el('div',{style:{display:'flex',flexDirection:'column',gap:'12px',marginTop:'12px'}});
+    wrap.appendChild(body);
+    const panels=items.map(()=>{const p=el('div',{class:'forge-turn',style:{scrollMarginTop:'150px'}});body.appendChild(p);return p;});
+    const feedback=el('p',{role:'status','aria-live':'polite',style:{margin:'10px 0'}});
+    wrap.appendChild(feedback);
+    const action=el('button',{class:'btn primary lg',type:'button',onclick:submit},'Check');
+    wrap.appendChild(el('div',{class:'forge-live-actions',style:{marginTop:'12px'}},action));
+    wrap.appendChild(el('button',{class:'btn',style:{marginTop:'10px'},onclick:opts.onBack},'← Back'));
+    function paintHeader(){
+      header.innerHTML='';
+      const top=el('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px'}},el('div',{class:'slice-kicker'},'Hook Forge'));
+      const hud=el('div',{class:'forge-hud',style:{position:'static',width:'auto',maxWidth:'100%'}});
+      [['coins','Coins',s.bank],['chats','Sets',(passed?'1':'0')+' / 1'],['paragon','Paragon',s.firstTryFail?'OFF':'ON']].forEach(([file,label,value])=>{
         hud.appendChild(el('div',{class:'forge-hud-card is-'+(file==='paragon'?'para '+(s.firstTryFail?'is-broken':'is-live'):file)},el('div',{class:'forge-hud-ico'},el('img',{src:'ui/hud/'+file+'.png',alt:''})),el('div',{class:'forge-hud-body'},el('div',{class:'forge-hud-label'},label),el('div',{class:'forge-hud-num'},String(value)))));
       });
-      top.appendChild(hud);wrap.appendChild(top);
-      wrap.appendChild(el('h2',{class:'slice-title'},mission.title));
-      wrap.appendChild(el('p',{class:'slice-opener'},mission.opener));
-      wrap.appendChild(el('div',{class:'slice-status'},'Prototype set 1 · Activity '+(i+1)+' of 6'));
-      const panel=el('div',{class:'forge-turn'});
-      panel.appendChild(el('div',{class:'forge-turn-speaker'},q.title));
-      panel.appendChild(el('p',{},q.prompt));
+      top.appendChild(hud);header.appendChild(top);
+      header.appendChild(el('h2',{class:'slice-title',style:{paddingRight:'0',minHeight:'0',fontSize:'24px'}},mission.title));
+      header.appendChild(el('p',{class:'slice-opener'},mission.opener));
+      header.appendChild(el('div',{class:'slice-status',style:{marginBottom:'0'}},'Prototype set 1 · '+s.cleared+' / 6 activities correct'));
+    }
+    function paintPanel(i){
+      const q=items[i],a=s.answers[i],panel=panels[i],locked=s.results[i]===true,wrong=s.results[i]===false;
+      panel.innerHTML='';
+      panel.style.borderColor=locked?'#4ade80':wrong?'#ff5a7a':'';
+      panel.appendChild(el('div',{class:'forge-turn-speaker'},q.title+(locked?' ✓':'')));
+      panel.appendChild(el('p',{style:{margin:'0 0 10px'}},q.prompt));
       const row=()=>{const r=el('div',{class:'forge-opts',style:{marginBottom:'10px'}});panel.appendChild(r);return r;};
-      const btn=(r,label,selected,correct,fn)=>r.appendChild(el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+(checked&&correct?' correct':'')+(checked&&selected&&!correct?' wrong':''),disabled:passed,onclick:()=>{fn();checked=false;paint();}},label));
+      const change=fn=>{fn();s.results[i]=null;paintPanel(i);};
+      const btn=(r,label,selected,correct,fn)=>r.appendChild(el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+((locked||wrong)&&selected?(correct?' correct':' wrong'):'') ,disabled:locked,onclick:()=>change(fn)},label));
       if(i===0||i===2){const r=row();s.orders[i].forEach(j=>btn(r,q.choices[j],a===j,j===q.correct,()=>s.answers[i]=j));}
       if(i===1){const r=row();q.words.forEach((w,j)=>btn(r,w,a.includes(j),q.remove.includes(j),()=>{s.answers[i]=a.includes(j)?a.filter(x=>x!==j):a.concat(j);}));panel.appendChild(el('p',{},q.words.filter((_,j)=>!a.includes(j)).join(' ')));}
       if(i===3){q.groups.forEach((g,k)=>{const r=row();s.orders[i][k].forEach(j=>btn(r,g.choices[j],a[k]===j,j===g.correct,()=>a[k]=j));});panel.appendChild(el('p',{},q.groups.map((g,k)=>a[k]==null?'…':g.choices[a[k]]).join(' ')));}
-      if(i===4){const r=row();s.orders[i].filter(j=>!a.includes(j)).forEach(j=>btn(r,q.parts[j],false,false,()=>a.push(j)));panel.appendChild(el('p',{},a.map(j=>q.parts[j]).join(' ')));panel.appendChild(el('button',{class:'btn',disabled:passed,onclick:()=>{s.answers[i]=[];checked=false;paint();}},'Reset order'));}
-      if(i===5){const input=el('textarea',{rows:3,placeholder:'Write your opening…',disabled:passed,style:{width:'100%',boxSizing:'border-box',font:'inherit',padding:'10px'},oninput:e=>{s.answers[i]=e.target.value;}});input.value=a;panel.appendChild(input);panel.appendChild(el('p',{class:'slice-opener'},'Only basic form is checked automatically, not the quality of your writing.'));}
-      wrap.appendChild(panel);
-      if(checked)wrap.appendChild(el('p',{role:'status',style:{color:passed?'#9dffc0':'#ff8fa3'}},passed?'Direct hit! +'+s.lastGain+' coins.':i===5?'Use 10–30 words, an opening capital and end punctuation.':i===4?'Put the crash first, Granny’s reaction second and the alien reveal last.':'Not quite. Review the choices and try again.'));
-      wrap.appendChild(el('div',{class:'forge-live-actions',style:{marginTop:'12px'}},el('button',{class:'btn primary lg',onclick:()=>{
-        if(passed){if(i===5){s.done=true;s.paragon=!s.firstTryFail;s.budget=s.paragon?100:Math.max(40,Math.min(92,s.bank));opts.onComplete(s);return;}s.screenIndex++;checked=false;passed=false;paint();return;}
-        const v=s.answers[i];const ready=i===0||i===2?v!==null:i===1?v.length>0:i===3?v.every(x=>x!==null):i===4?v.length===3:v.trim().length>0;
-        if(!ready){if(typeof toast==='function')toast('Complete the activity first','⚠️');return;}
-        checked=true;passed=check(s,i);
-        if(passed){s.cleared++;s.lastGain=s.hadWrong?14:18;s.bank+=s.lastGain;s.hadWrong=false;try{if(typeof confetti==='function')confetti(650,80);}catch(_){}}
-        else{s.wrongChecks++;s.firstTryFail=true;s.hadWrong=true;s.bank=Math.max(0,s.bank-6);}
-        paint();
-      }},passed?(i===5?'Claim reward →':'Next activity →'):'Check')));
-      wrap.appendChild(el('button',{class:'btn',style:{marginTop:'10px'},onclick:opts.onBack},'← Back'));
+      if(i===4){const r=row();s.orders[i].filter(j=>!a.includes(j)).forEach(j=>btn(r,q.parts[j],false,false,()=>a.push(j)));panel.appendChild(el('p',{},a.map(j=>q.parts[j]).join(' ')));panel.appendChild(el('button',{class:'btn',disabled:locked,onclick:()=>change(()=>s.answers[i]=[])},'Reset order'));}
+      if(i===5){const input=el('textarea',{rows:3,placeholder:'Write your opening…',disabled:locked,style:{width:'100%',boxSizing:'border-box',font:'inherit',padding:'10px'},oninput:e=>{s.answers[i]=e.target.value;s.results[i]=null;panel.style.borderColor='';const hint=panel.querySelector('.hook-feedback');if(hint)hint.remove();}});input.value=a;panel.appendChild(input);panel.appendChild(el('p',{class:'slice-opener'},'Only basic form is checked automatically, not the quality of your writing.'));}
+      if(wrong)panel.appendChild(el('p',{class:'hook-feedback',style:{color:'#ff8fa3',margin:'4px 0 8px'}},i===5?'Use 10–30 words, an opening capital and end punctuation.':i===4?'Put the crash first, Granny’s reaction second and the alien reveal last.':'Not quite. Review the choices and try again.'));
     }
-    paint();
+    function submit(){
+      if(celebrating)return;
+      if(passed){s.done=true;opts.onComplete(s);return;}
+      const result=checkSet(s);
+      if(result==='incomplete'){
+        feedback.style.color='#ffd27a';feedback.textContent='Complete all six activities before checking.';
+        panels[items.findIndex((_,i)=>!ready(s,i))].scrollIntoView({block:'center',behavior:'smooth'});return;
+      }
+      passed=result==='passed';
+      paintHeader();panels.forEach((_,i)=>paintPanel(i));
+      feedback.style.color=passed?'#9dffc0':'#ff8fa3';
+      feedback.textContent=passed?'Set cleared! '+s.budget+' coins.':'Correct activities are locked. Fix the red activities and check again.';
+      if(passed){
+        action.textContent='Claim reward →';
+        celebrating=true;action.disabled=true;
+        try{if(typeof confetti==='function')confetti(s.paragon?4200:2800,s.paragon?160:90);}catch(_){}
+        if(typeof toast==='function')toast(s.paragon?'PARAGON — Zero errors!':'Set cleared!',s.paragon?'💎':'🎉');
+        setTimeout(()=>{celebrating=false;action.disabled=false;},1800);
+      }else{
+        panels[s.results.indexOf(false)].scrollIntoView({block:'center',behavior:'smooth'});
+      }
+    }
+    paintHeader();panels.forEach((_,i)=>paintPanel(i));
   }
-  global.ForgeHook={startSession,render,check,writingValid,items};
+  global.ForgeHook={startSession,render,check,checkSet,writingValid,items};
 })(window);
