@@ -280,9 +280,8 @@
     startArcade({
       reward: true,
       level: (mission() && mission().level) || 1,
-      granny: false,
+      forgeStrand: strand(),
       skipIntro: true,
-      duration: 60000,
       sliceMissionId: MISSION_ID,
       loadout: flags,
       waveBudget: slice.session && slice.session.budget,

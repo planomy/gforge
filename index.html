@@ -9057,6 +9057,27 @@ function arcPlayFireSfx(ammo) {
   const rate = 0.92 + Math.random() * 0.16;
   arcSfx(key, { vol: (ammo === 'shotgun' || ammo === 'shell') ? 0.42 : 0.5, rate, throttleMs: throttle });
 }
+function forgeBattleTraits(strand,level){
+  return {strand,pressure:[1,.90,.80][Math.max(0,Math.min(2,(level||1)-1))],
+    precision:strand==='sentence',radio:strand==='dialogue',burst:strand==='hook',
+    charge:strand==='power',scanner:strand==='sense',patch:strand==='fixit'};
+}
+function forgeShotInterval(a,base){
+  const traits=a.forgeTraits||{};
+  return Math.round(base*(traits.burst&&a.duration-a.timeRemaining<10000?.72:1));
+}
+function forgeProjectileDamage(a,base){
+  return base+((a.forgeTraits||{}).charge?1:0);
+}
+function consumeForgePatch(a){
+  if(!a.forgeTraits||!a.forgeTraits.patch||a.forgePatchUsed)return false;
+  a.forgePatchUsed=true;a.player.invuln=1200;return true;
+}
+function showForgePatch(a){
+  if(!consumeForgePatch(a))return false;
+  triggerWindshieldHit(.4);bumpArcadeShake(4,'soft');
+  flashArcHudBanner('PATCH KIT','HIT ABSORBED',0,'mega');return true;
+}
 function startArcade(opts = {}) {
   clearDeathAlert();
   arcLoadAudioPrefs();
@@ -9132,7 +9153,9 @@ function startArcade(opts = {}) {
     sliceLoadout: opts.loadout || null,
     wingClip: false,
     cupcakeCharges: 0,
-    forgeParagon: !!opts.forgeParagon
+    forgeParagon: !!opts.forgeParagon,
+    forgeTraits: forgeBattleTraits(reward ? (opts.forgeStrand || 'sentence') : '',fromLevel),
+    forgePatchUsed:false
   };
   arcade.enemies = createWave();
   initArcadeUpgrades(arcade);
@@ -9918,7 +9941,7 @@ function spawnArcHudBullet(bx, by, aimX, aimY, opts = {}) {
     w: opts.w || 4, h: opts.h || 12,
     vx: kick * 0.55 + (opts.vx || 0),
     vy: -(opts.speed || speed),
-    targetX: aimX + (opts.aimOx || 0),
+    targetX: aimX + (opts.aimOx || 0) * ((a.forgeTraits||{}).precision?.65:1),
     targetY: aimY + (opts.aimOy || 0),
     arc: opts.arc !== false,
     pierce: !!opts.pierce,
@@ -9926,7 +9949,7 @@ function spawnArcHudBullet(bx, by, aimX, aimY, opts = {}) {
     pierceLimit: opts.pierceLimit || 0,
     type: opts.type || null,
     color: opts.color || null,
-    dmg: opts.dmg || 1,
+    dmg: forgeProjectileDamage(a,opts.dmg || 1),
     life: opts.life || 0,
     maxLife: opts.life || 0,
     explodeR: opts.explodeR || 0,
@@ -10764,6 +10787,7 @@ function updateArcade(dt) {
     fireGate = Math.round(fireGate * 0.5);
   }
   a.fireTimer = (a.fireTimer || 0) - dt;
+  fireGate = forgeShotInterval(a,fireGate);
   if (ARC_KEYS.fire && a.fireTimer <= 0) {
     a.fireTimer = fireGate;
     a.lastFire = performance.now();
@@ -10983,7 +11007,7 @@ function updateArcade(dt) {
     }
   }
   // Peel divers — prefer arc-rank aliens breaking into curved dives
-  a.diveEvery = Math.max(900, 1800 - (a.wavesCleared || 0) * 90) * hyperMul;
+  a.diveEvery = Math.max(900, 1800 - (a.wavesCleared || 0) * 90) * hyperMul * a.forgeTraits.pressure;
   a.diveTimer = (a.diveTimer || 0) + dt;
   const peelPool = holdAlive.length ? holdAlive : formAlive.filter(e => (e.diveBias || 1) > 0.2);
   if (a.diveTimer >= a.diveEvery && peelPool.length > 0) {
@@ -11037,7 +11061,7 @@ function updateArcade(dt) {
     }
   }
   a.enemyFireTimer += dt;
-  a.enemyFireEvery = Math.max(180, 700 - killCount * 12) * hyperMul * slowMul;
+  a.enemyFireEvery = Math.max(180, 700 - killCount * 12) * hyperMul * slowMul * a.forgeTraits.pressure * (a.forgeTraits.radio?1.25:1);
   const bulletCap = a.bossDefeated ? 8 : 4;
   let bulletVy = a.bossDefeated ? 0.64 : 0.32;
   // First wave — 30% slower inbound fire so the cockpit learn-in isn't brutal
@@ -11178,7 +11202,7 @@ function updateArcade(dt) {
         triggerWindshieldHit(0.55);
         bumpArcadeShake(4.5, 'soft');
         toast('Streak Shield saved you!', '🛡️');
-      } else {
+      } else if (!showForgePatch(a)) {
         a.lives--; a.livesLostThisGame++; a.livesLostInWave++;
         a.player.invuln = 1200;
         resetArcadeCombo('hit');
@@ -11207,6 +11231,7 @@ function updateArcade(dt) {
         a.player.invuln = 400;
         break;
       }
+      if(showForgePatch(a))break;
       a.lives--; a.livesLostThisGame++; a.livesLostInWave++;
       a.player.invuln = 1200;
       bumpArcadeShake(9, 'hard');
@@ -12922,6 +12947,7 @@ function drawArcade() {
     if (e.hitFlash > 0) { ctx.save(); ctx.globalAlpha = 0.55 + 0.45 * Math.sin(e.hitFlash); }
     ctx.drawImage(entry.canvas, e.x - aw / 2 - hx, e.y - ah / 2 - hy, aw + hx * 2, ah + hy * 2);
     if (e.hitFlash > 0) ctx.restore();
+    if(arcade.forgeTraits.scanner && (arcade.duration-arcade.timeRemaining)%7000<1500){ctx.save();ctx.strokeStyle='#70ffef';ctx.lineWidth=1.5;ctx.strokeRect(e.x-aw/2-3,e.y-ah/2-3,aw+6,ah+6);ctx.restore();}
     // Carrier loot gem — marks aliens hauling a drop
     if (e.carrying) {
       const pulse = 0.65 + 0.35 * Math.sin(performance.now() * 0.008 + e.x);

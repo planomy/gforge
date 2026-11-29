@@ -6,37 +6,37 @@ window.FORGE_REWARDS = {
   sentence: {
     id: 'sentence_slug',
     name: 'Precision Slugs',
-    blurb: 'Sentence Forge reward — tighter starter volleys in Forge Invaders.',
+    blurb: 'Sentence Forge reward — 35% tighter aimed spread.',
     shopHint: 'Precision kit unlocked for this fight'
   },
   dialogue: {
     id: 'radio_channel',
     name: 'Radio Channel',
-    blurb: 'Dialogue Forge reward — clearer call-outs and more coins for the armoury.',
+    blurb: 'Dialogue Forge reward — 25% longer intervals between ordinary enemy volleys.',
     shopHint: 'Radio Channel kit — spend your coins'
   },
   hook: {
     id: 'cold_open',
     name: 'Cold Open',
-    blurb: 'Hook Forge reward — a burst start when the timer flips.',
+    blurb: 'Hook Forge reward — 28% shorter firing intervals for the first 10 seconds.',
     shopHint: 'Cold Open burst ready'
   },
   power: {
     id: 'vocab_charge',
     name: 'Vocab Charge',
-    blurb: 'Power Words reward — ammo packs hit harder this wave.',
+    blurb: 'Power Words reward — Each cockpit projectile gains one damage point.',
     shopHint: 'Vocab Charge on the rack'
   },
   sense: {
     id: 'scanner_ping',
     name: 'Scanner Ping',
-    blurb: 'Sense Forge reward — brief enemy outlines through clutter.',
+    blurb: 'Sense Forge reward — Enemy outlines pulse every seven seconds.',
     shopHint: 'Scanner Ping equipped'
   },
   fixit: {
     id: 'patch_kit',
     name: 'Patch Kit',
-    blurb: 'Fix-It Forge reward — one free shield recharge mid-fight.',
+    blurb: 'Fix-It Forge reward — Automatically absorbs one damaging bullet or diving enemy.',
     shopHint: 'Patch Kit in the bay'
   }
 };
