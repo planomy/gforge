@@ -4489,6 +4489,11 @@
 .skill-card.owned .sk-price{color:#a5edb6}
 .skill-card.owned .sk-price:before{display:none}
 .skill-card .hangar-btn-cta:disabled{opacity:.7;cursor:not-allowed}
+</style><style>
+.armoury-test-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;color:#ffdb8b;font-weight:800}
+.armoury-test-label select{max-width:65%;padding:8px;background:#231536;color:white;border:1px solid #a879cc;border-radius:6px}
+.armoury-test-controls{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;padding:4px;background:#271b3d;color:#ffe18d;font-size:11px}
+.armoury-test-controls .btn{font-size:10px;padding:3px 7px;min-height:0}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -6526,14 +6531,14 @@ function ownsUpgrade(id) {
   return state.upgrades && Array.isArray(state.upgrades.owned) && state.upgrades.owned.includes(id);
 }
 function upgradeUnlocked(u) { return u.check(); }
-function initArcadeUpgrades(a) {
+function initArcadeUpgrades(a, trialLoadout) {
   a.shotCounter = 0;
   a.streakShieldUsed = false;
   a.focusBurstUsed = false;
   a.slowMoUsed = false;
   a.focusBurstUntil = 0;
   a.slowMoUntil = 0;
-  a.armoury = ArmouryV2.normalize(state.armouryV2).equipped;
+  a.armoury = a.training ? {...trialLoadout} : ArmouryV2.normalize(state.armouryV2).equipped;
   a.armouryRuntime={nextOff:8000,nextSpecial:a.armoury.special==='wingman'?2200:15000,nextEmp:10000,repairUsed:false,coreUsed:false,freezeUsed:false,freezeUntil:0,blackholeUsed:false,blackhole:null,fx:[]};
   a.upgradeId = null;
   if(a.armoury.defensive==='titanium') a.lives += 1;
@@ -6567,14 +6572,56 @@ function openSkillTree(){
    else if(owned)card.appendChild(el('button',{class:'btn primary',onclick:()=>{state.armouryV2=A.equip(state.armouryV2,u.id).state;refresh();}},'Equip'));
    else if(!gate||state.coins<u.cost)card.appendChild(el('button',{class:'btn ghost',disabled:true},!gate?'Locked':'Need '+(u.cost-state.coins)+' more coins'));
    else card.appendChild(el('button',{class:'btn primary',onclick:async()=>{if(!await confirmDialog({title:'Buy '+u.name+'?',message:u.cost+' coins',confirmText:'Buy'}))return;const result=A.transact(state.armouryV2,state.coins,u.id,countAllForges());if(!result.ok)return;state.armouryV2=result.state;state.coins=result.balance;refresh();}},'Buy'));
+   card.appendChild(el('button',{class:'btn ghost',onclick:()=>openArmouryRange(u.id)},'TEST WEAPON'));
    grid.appendChild(card);
   }
   wrap.appendChild(grid);
  }
+ wrap.appendChild(el('button',{class:'btn primary',onclick:()=>openArmouryRange()},'WEAPONS TESTING RANGE'));
+ if(DEV_MODE)wrap.appendChild(el('button',{class:'btn ghost',onclick:openArmouryDevConsole},'DEV CONSOLE'));
  wrap.appendChild(el('button',{class:'btn ghost',onclick:closeModal},'Close'));
  openModal(wrap);$('#modal')?.classList.add('wide');
 }
 
+function openArmouryRange(id){
+ const A=ArmouryV2, item=A.byId(id);
+ const trial={offensive:null,defensive:null,special:null};
+ if(item)trial[item.slot]=id;
+ const wrap=el('div',{class:'skill-tree'},el('h2',{},'WEAPONS TESTING RANGE'),el('p',{},'Try any equipment for free. No XP, coins, badges or records are awarded.'));
+ const makeSelect=(items,value)=>{const sel=el('select',{});for(const [v,name] of items)sel.appendChild(el('option',{value:v},name));sel.value=value;return sel;};
+ const selectors={};
+ for(const slot of A.slots){const sel=makeSelect([['','Empty'],...A.catalog.filter(x=>x.slot===slot).map(x=>[x.id,x.name])],trial[slot]||'');selectors[slot]=sel;wrap.appendChild(el('label',{class:'armoury-test-label'},slot.toUpperCase(),sel));}
+ const ship=makeSelect(SHIPS.filter(x=>!x.hidden).map(x=>[x.id,cockpitForShip(x.id).name]),getEquippedShip().id);
+ wrap.appendChild(el('label',{class:'armoury-test-label'},'COCKPIT',ship));
+ wrap.appendChild(el('button',{class:'btn primary lg',onclick:()=>{const loadout=Object.fromEntries(A.slots.map(slot=>[slot,selectors[slot].value||null]));closeModal();startArcade({training:true,reward:false,granny:false,duration:60000,trialLoadout:loadout,trialShip:ship.value});}},'LAUNCH TEST BATTLE'));
+ wrap.appendChild(el('button',{class:'btn ghost',onclick:()=>{closeModal();openSkillTree();}},'Back to Armoury'));
+ closeModal();openModal(wrap);
+}
+function openArmouryDevConsole(){
+ if(!DEV_MODE)return;
+ const wrap=el('div',{class:'skill-tree'},el('h2',{},'ARMOURY DEV CONSOLE'),el('p',{},'Development profile only.'));
+ const action=(name,fn)=>wrap.appendChild(el('button',{class:'btn ghost',onclick:()=>{fn();saveState();render();closeModal();openArmouryDevConsole();}},name));
+ action('+5,000 coins',()=>{state.coins+=5000;});
+ action('+10,000 XP',()=>{state.totalXpEarned+=10000;state.points=state.totalXpEarned;syncShipUnlocks(true);});
+ action('Own all equipment',()=>{state.armouryV2=ArmouryV2.normalize({owned:ArmouryV2.catalog.map(x=>x.id),equipped:state.armouryV2.equipped});});
+ action('Reset equipment and coins',()=>{state.armouryV2=ArmouryV2.normalize(null);state.upgrades={owned:[],equipped:null};state.coins=0;});
+ wrap.appendChild(el('button',{class:'btn primary',onclick:()=>openArmouryRange()},'Testing Range'));
+ wrap.appendChild(el('button',{class:'btn ghost',onclick:()=>{closeModal();openSkillTree();}},'Back'));
+ closeModal();openModal(wrap);
+}
+function buildArmouryTestControls(){
+ const panel=el('div',{class:'armoury-test-controls'},el('strong',{},'TEST RANGE · NO REWARDS'));
+ if(!DEV_MODE)return panel;
+ const control=(name,fn)=>panel.appendChild(el('button',{type:'button',class:'btn ghost',onclick:()=>{if(arcade?.training&&!arcade.over)fn(arcade);}},name));
+ control('Spawn aliens',a=>{if(!a.boss){a.enemies=createWave();a.bullets=[];}});
+ control('Incoming shot',a=>{a.enemyBullets.push({x:a.player.x,y:a.player.y-65,w:5,h:12,vy:.25});});
+ control('Lose a life',a=>{if(a.lives>1){a.lives--;a.livesLostThisGame++;a.livesLostInWave++;}});
+ control('Final life',a=>{a.livesLostThisGame+=Math.max(0,a.lives-1);a.lives=1;});
+ control('Mid-boss',a=>{if(!a.mother&&!a.boss)spawnMother();});
+ control('Final boss',a=>{if(!a.boss){a.mother=null;a.enemies=[];a.bossSpawnedThisGame=true;spawnBoss();}});
+ control('Trigger timers',a=>{const r=a.armouryRuntime;r.nextOff=r.nextSpecial=r.nextEmp=0;});
+ return panel;
+}
 // Kick off a preload of the equipped ship sprite so it's ready by arcade-time.
 getShipSprite(state.ships.equipped);
 const _fireBtnPreload = new Image();
@@ -8334,7 +8381,7 @@ function openTrophyModal() {
       });
       if (ok) {
         localStorage.removeItem(STORE_KEY);
-        localStorage.removeItem('grannyboom.v2');
+        localStorage.removeItem('grannyboom.armoury-dev.slice.v2');
         for (const oldKey of LEGACY_STORE_KEYS) {
           try { localStorage.removeItem(oldKey); } catch (_) {}
         }
@@ -9553,7 +9600,9 @@ function startArcade(opts = {}) {
   clearDeathAlert();
   arcLoadAudioPrefs();
   arcAudio.musicDuck = 1;
-  const reward = opts.reward !== false;
+  const training=opts.training===true;
+  const reward = !training && opts.reward !== false;
+  const trialLoadout=Object.fromEntries(ArmouryV2.slots.map(slot=>{const id=opts.trialLoadout?.[slot];return [slot,ArmouryV2.byId(id)?.slot===slot?id:null];}));
   const fromLevel = opts.level || 1;
   // Granny random event: opts.granny lets dev/test paths force her in/out;
   // otherwise we roll based on the pity counter.
@@ -9578,7 +9627,7 @@ function startArcade(opts = {}) {
   // For a Granny round we override the ship for the run only — we don't
   // touch state.ships.equipped, so the player's real ship is restored
   // automatically next run.
-  const equipped = getEquippedShip();
+  const equipped = (training&&SHIPS.find(s=>s.id===opts.trialShip&&!s.hidden))||getEquippedShip();
   const grannyDef = SHIPS.find(s => s.id === 'granny');
   const shipDef = (grannyRound && grannyDef) ? grannyDef : equipped;
   let cockpitDef = cockpitForShip(shipDef.id);
@@ -9592,7 +9641,7 @@ function startArcade(opts = {}) {
   if (grannyRound) getShipSprite('granny'); // ensure her sprite is hot
   arcade = {
     active: true, paused: false, over: false, won: false, timeUp: false, resultShown: false,
-    reward, fromLevel, duration, timeRemaining: duration,
+    reward, training, trialLoadout, fromLevel, duration, timeRemaining: duration,
     startTs: 0, pausedAccum: 0, pausedSince: 0,
     // Pilot seat / dodge column — low in the glass; steer to slip fire or duck into A-pillars
     player: {
@@ -9624,12 +9673,12 @@ function startArcade(opts = {}) {
     sliceLoadout: opts.loadout || null,
     wingClip: false,
     cupcakeCharges: 0,
-    forgeParagon: !!opts.forgeParagon,
+    forgeParagon: training ? trialLoadout.special==='reactor' : !!opts.forgeParagon,
     forgeTraits: forgeBattleTraits('',fromLevel),
     forgePatchUsed:false
   };
   arcade.enemies = createWave();
-  initArcadeUpgrades(arcade);
+  initArcadeUpgrades(arcade,trialLoadout);
   applyArcWeaponStats();
   // Vertical-slice loadout modifiers (run-only)
   if (opts.loadout) {
@@ -10829,6 +10878,7 @@ function renderArcade() {
   const app = $('#app');
   app.innerHTML = '';
   app.appendChild(topbar());
+  if(arcade?.training)app.appendChild(buildArmouryTestControls());
   const head = el('div', { class: 'panel' });
   const frame = el('div', { class: 'arcade-frame cockpit', id: 'arcHud' });
 
@@ -10866,8 +10916,10 @@ function renderArcade() {
         window.SliceApp.goHub();
         return;
       }
+      const training=arcade?.training;
       endArcade();
       render();
+      if(training)openSkillTree();
     }
   }, 'QUIT'));
   if (arcade && (arcade.cupcakeCharges | 0) > 0) {
@@ -13979,6 +14031,7 @@ function showArcadeResult() {
   const a = arcade;
   if(!a||a.rewardsGranted)return;
   a.rewardsGranted=true;
+  if(a.training){const score=a.score,loadout={...a.trialLoadout},ship=a.shipDef.id;const result=el('div',{},el('h2',{},'TEST COMPLETE'),el('p',{},'Score: '+score.toLocaleString()+' · No rewards recorded.'),el('button',{class:'btn primary',onclick:()=>{closeModal();endArcade();startArcade({training:true,reward:false,granny:false,trialLoadout:loadout,trialShip:ship});}},'TEST AGAIN'),el('button',{class:'btn ghost',onclick:()=>{closeModal();endArcade();render();openSkillTree();}},'RETURN TO ARMOURY'));openModal(result);return;}
   if(a.reward)state.coins+=Math.max(0,Math.floor((a.coins||0)*(a.armoury?.special==='magnet'?1.2:1)));
   let score = a.score;
   if (a.upgradeId === 'campaign_ace') score = Math.round(score * 1.25);
