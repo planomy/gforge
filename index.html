@@ -4200,7 +4200,45 @@
 .boom-guide-step p{margin:0;font-size:14px;line-height:1.4}
 @media(max-width:800px){.boom-guide-grid{grid-template-columns:1fr}.boom-guide-step img{width:84px;height:72px}}
 </style>
-</head>
+<style>
+.app:has(.gb-command){max-width:min(1920px,100vw);padding:10px 12px 24px}
+.gb-command{container-type:inline-size;display:grid;gap:10px;color:#fff4de}
+.gb-command .topbar{max-width:none;margin:0;width:100%;flex-wrap:wrap;gap:8px;background:linear-gradient(90deg,#110a24dd,#130b20bb),url('ui/space/space_far.jpg') center/cover}
+.gb-command .critter-nest{flex:1 1 360px;min-width:0;gap:4px}
+.gb-command .critter-slot{flex:0 1 66px;min-width:0}
+.gb-command .critter-slot-visual,.gb-command .critter-slot-base{max-width:100%}
+.gb-command .topbar .row-wrap{flex-wrap:wrap;justify-content:flex-end}
+.gb-command .gb-banner{height:clamp(70px,8vw,140px);background:linear-gradient(90deg,#0d0924aa,transparent,#0d0924aa),url('ui/space/space_b_far.jpg') center/cover;border:2px solid #aa7747;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.gb-command .gb-banner h1{font-size:clamp(24px,3.2vw,58px);font-style:italic;text-transform:uppercase;color:#ffdb72;text-shadow:0 3px 0 #602b10,0 0 22px #ff9d32;margin:0}
+.gb-main{display:grid;grid-template-columns:minmax(0,23fr) minmax(0,54fr) minmax(0,23fr);gap:10px;align-items:stretch}
+.gb-panel{min-width:0;position:relative;padding:clamp(8px,1cqw,18px);border:2px solid #a37c51;border-radius:12px;background:radial-gradient(ellipse at 50% 10%,#482060,#171025 65%);box-shadow:inset 0 0 0 3px #211729,inset 0 0 0 4px #785747,0 0 14px #9c5d2429;text-align:center}
+.gb-panel h2,.gb-panel h3,.gb-conquest h2{color:#ffdb72;text-transform:uppercase;font-style:italic;font-size:clamp(15px,1.65cqw,29px);margin:5px 0 9px;line-height:1.15}
+.gb-portrait{width:100%;height:clamp(100px,15cqw,280px);object-fit:contain;filter:drop-shadow(0 0 16px #ab4dfa88)}
+.gb-statline{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;color:#ffe2a1;font-weight:bold}
+.gb-random{display:block;width:100%;padding:clamp(10px,1.1cqw,22px);border:2px solid #fff0ad;border-radius:12px;background:linear-gradient(#fff079,#ffb312 55%,#d67c10);color:#261000;font-weight:1000;font-style:italic;font-size:clamp(17px,2cqw,34px);cursor:pointer;box-shadow:0 0 18px #ffb83b88}
+.gb-forges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,.8cqw,16px);margin-top:14px}
+.gb-forge{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.gb-forge button{border:0;background:transparent;padding:0;cursor:pointer;transition:filter .15s,transform .15s}
+.gb-forge button:hover{filter:brightness(1.2) drop-shadow(0 0 8px var(--accent));transform:translateY(-2px)}
+.gb-forge img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.gb-dots{display:flex;justify-content:center;gap:clamp(3px,.35cqw,7px);flex-wrap:wrap}
+.gb-dot{width:clamp(8px,.9cqw,17px);aspect-ratio:1;border-radius:50%;border:1px solid #a78b71;background:#15101d}
+.gb-dot.done{background:var(--accent,#a2f84a);box-shadow:0 0 8px var(--accent,#a2f84a);border-color:#fff}
+.gb-caption{font-size:clamp(11px,.9cqw,16px);color:#d8c5ed;margin:5px 0}
+.gb-rewards{display:grid;grid-template-rows:1fr 1fr;gap:10px;min-width:0}
+.gb-reward-art{width:100%;height:clamp(75px,10cqw,180px);object-fit:contain;filter:drop-shadow(0 0 13px #aa42f277)}
+.gb-meter{height:clamp(10px,1.1cqw,20px);border:1px solid #d9b8f1;border-radius:999px;background:#090611;overflow:hidden;margin:8px 0}
+.gb-meter span{display:block;height:100%;background:linear-gradient(90deg,#7236e8,#ee4aff,#fff);box-shadow:0 0 10px #e664ff}
+.gb-conquest{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:12px 18px;background:linear-gradient(90deg,#1f102e,#47206a,#1f102e);border:2px solid #be945d;border-radius:12px}
+.gb-steps{display:flex;flex:1;justify-content:space-evenly;gap:5px;min-width:180px}
+.gb-step{border:2px solid #9475be;background:#21132e;color:#fff;border-radius:50%;width:clamp(24px,2.8cqw,48px);aspect-ratio:1;font-size:clamp(12px,1.4cqw,24px);font-weight:bold;cursor:pointer}
+.gb-step.done{background:#a65b10;border-color:#fff0a0;box-shadow:0 0 12px #ffbb35}
+.gb-command .boom-guide{margin:0}
+.gb-command .daily-quest{max-width:100%;margin:12px 0}
+@media(max-width:850px){.gb-main{grid-template-columns:1fr 2fr}.gb-rewards{grid-column:1/-1;grid-template-columns:1fr 1fr;grid-template-rows:auto}.gb-command .topbar .row-wrap{justify-content:center}.gb-command .critter-nest{flex-basis:100%}}
+@media(max-width:520px){.gb-main{grid-template-columns:1fr}.gb-rewards{grid-column:auto}.gb-command .topbar .row-wrap{width:100%}.gb-command .gb-banner h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.gb-forge button{transition:none}}
+</style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
   <button class="splash-skip" id="splashSkip" type="button">Skip ›</button>
@@ -7051,6 +7089,76 @@ function renderForgePreview(app, forge) {
   app.appendChild(hero);
 }
 function renderHome(app) {
+  // Native state and actions only; classic view remains available for rollback.
+  if(new URLSearchParams(location.search).has('classicHome')) return renderClassicHome(app);
+  const root=el('section',{class:'gb-command'});
+  const accent=['#ffae24','#20dfff','#ff45c6','#c45cff','#8afa29','#44e7fc'];
+  const slice=window.SliceApp ? window.SliceApp.loadV2().missions : {};
+  const groups=FORGES.map(f=>{
+    if(f.id==='sentence') return {f,done:TOPICS.map(t=>isThemeComplete(t.id)),count:countStoriesCompleted(),total:totalStoryCount(),units:'themes'};
+    const missions=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===f.id);
+    return {f,done:missions.map(m=>!!slice[m.id]?.complete),count:missions.filter(m=>slice[m.id]?.complete).length,total:missions.length,units:'missions'};
+  });
+  const completed=g=>g.total>0&&g.count>=g.total;
+  const dots=(values)=>el('div',{class:'gb-dots'},...values.map(v=>el('span',{class:'gb-dot'+(v?' done':''),title:v?'Complete':'Not complete'})));
+  const meter=p=>el('div',{class:'gb-meter',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(p))},el('span',{style:{width:Math.max(0,Math.min(100,p))+'%'}}));
+  const btn=(label,onclick)=>el('button',{type:'button',class:'btn primary',onclick},label);
+  const panel=()=>el('section',{class:'gb-panel'});
+  root.appendChild(topbar());
+  root.appendChild(el('div',{class:'gb-banner'},el('h1',{},'The Writing Forge')));
+  const main=el('div',{class:'gb-main'});
+  const left=panel();
+  left.appendChild(el('h2',{},'Welcome back, '+state.name+'!'));
+  left.appendChild(el('img',{class:'gb-portrait',src:'assets/doompickle/granny-hero.png',alt:'Granny Boom'}));
+  left.appendChild(el('div',{class:'gb-statline'},stat('Lifetime XP',state.totalXpEarned||0),stat('Coins',state.coins||0)));
+  left.appendChild(el('p',{class:'gb-caption'},'Streak: '+(state.streak||0)+' 🔥 · High score: '+(state.bestArcadeScore||0)));
+  const daily=buildDailyQuestTile({compact:true});if(daily)left.appendChild(daily);
+  left.appendChild(buildGrannyDailyQuoteEl());
+  main.appendChild(left);
+  const center=panel();
+  center.appendChild(el('button',{type:'button',class:'gb-random',onclick:()=>{
+    const available=groups.filter(g=>!completed(g));const pool=available.length?available:groups;
+    openForge(pool[Math.floor(Math.random()*pool.length)].f.id);
+  }},'⚡ RANDOM FORGE MISSION'));
+  const grid=el('div',{class:'gb-forges'});
+  groups.forEach((g,i)=>{
+    const card=el('div',{class:'gb-forge',style:{'--accent':accent[i]}});
+    card.style.setProperty('--accent',accent[i]);
+    card.appendChild(el('button',{type:'button',title:g.f.name,'aria-label':g.f.name,onclick:()=>openForge(g.f.id)},el('img',{src:g.f.art+'?v='+ASSET_VERSION,alt:g.f.name,draggable:false})));
+    card.appendChild(dots(g.done));
+    card.appendChild(el('div',{class:'gb-caption'},g.count+' / '+g.total+' missions'+(g.f.id==='sentence'?' · '+g.done.filter(Boolean).length+'/6 themes':'')));
+    grid.appendChild(card);
+  });
+  center.appendChild(grid);main.appendChild(center);
+  const rewards=el('aside',{class:'gb-rewards'});
+  const upgrade=panel(),next=nextShipUnlock();
+  upgrade.appendChild(el('h2',{},'Your next cockpit'));
+  const ship=next?next.ship:getEquippedShip();
+  upgrade.appendChild(el('img',{class:'gb-reward-art',src:ship.src,alt:ship.name}));
+  upgrade.appendChild(el('h3',{},next?cockpitForShip(ship.id).name:'All XP cockpits unlocked'));
+  upgrade.appendChild(meter(next?100*next.xp/next.cost:100));
+  upgrade.appendChild(el('p',{class:'gb-caption'},next?next.xp.toLocaleString()+' / '+next.cost.toLocaleString()+' XP · '+next.need.toLocaleString()+' to go':'Choose your cockpit in the Hangar'));
+  upgrade.appendChild(btn('OPEN HANGAR',openHangar));rewards.appendChild(upgrade);
+  const pet=panel();pet.appendChild(el('h2',{},'Your next sidekick'));
+  const target=CRITTER_TOPICS.filter(t=>!getCritterRecord(t)&&!isThemeComplete(t)).map(t=>{
+    if(EXTRA_EGG_TOPICS[t]){const ms=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===t);return {t,done:ms.map(m=>!!slice[m.id]?.complete)};}
+    return {t,done:STORIES.filter(s=>s.topic===t).map(s=>!!state.completed[s.id])};
+  }).sort((a,b)=>b.done.filter(Boolean).length/Math.max(1,b.done.length)-a.done.filter(Boolean).length/Math.max(1,a.done.length))[0];
+  pet.appendChild(el('img',{class:'gb-reward-art',src:'pets/shared/egg.png',alt:'Alien egg'}));
+  pet.appendChild(el('h3',{},target?CRITTER_DEFS[target.t].label:'All egg missions completed'));
+  if(target){pet.appendChild(dots(target.done));pet.appendChild(el('p',{class:'gb-caption'},target.done.filter(Boolean).length+' / '+target.done.length+' missions complete'));}
+  pet.appendChild(btn('PET PANTRY',()=>openPetShop()));rewards.appendChild(pet);main.appendChild(rewards);root.appendChild(main);
+  const conquest=el('section',{class:'gb-conquest'},el('div',{},el('h2',{},'Forge Conquest'),el('div',{class:'gb-caption'},groups.filter(completed).length+' / 6 Forges completed · '+countAllForges()+' / '+totalForgeMissions()+' missions')));
+  const steps=el('div',{class:'gb-steps'});groups.forEach((g,i)=>steps.appendChild(el('button',{type:'button',class:'gb-step'+(completed(g)?' done':''),title:g.f.name,onclick:()=>openForge(g.f.id)},String(i+1))));
+  conquest.appendChild(steps);conquest.appendChild(btn('VIEW PROGRESS',renderProgress));root.appendChild(conquest);
+  const guide=el('section',{class:'panel boom-guide','aria-label':'How Granny Boom works'},el('h2',{},'HOW GRANNY BOOM WORKS'));
+  const row=el('div',{class:'boom-guide-grid'});
+  for(const step of [{title:'WRITE',copy:'Complete writing missions.',art:FORGES[0].art},{title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Finish missions to earn eggs.',art:'pets/shared/egg.png'},{title:'BATTLE',copy:'Power up and blast the aliens!',art:'ui/cockpits/royal_plasma.png'}])row.appendChild(el('div',{class:'boom-guide-step'},el('img',{src:step.art,alt:''}),el('div',{},el('h3',{},step.title),el('p',{},step.copy))));
+  guide.appendChild(row);root.appendChild(guide);
+  root.appendChild(el('div',{class:'gb-panel'},buildStreakLadderEl(),buildBabyGalleryEl()));
+  app.appendChild(root);
+}
+function renderClassicHome(app) {
   app.appendChild(topbar());
   const hero = el('section', { class: 'hero' });
   const left = el('div', { class: 'panel' });
