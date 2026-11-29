@@ -113,7 +113,7 @@
     const reward = (global.forgeRewardFor && global.forgeRewardFor(isHook() ? 'hook' : 'dialogue'))
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
     wrap.appendChild(el('p', { class: 'slice-opener' },
-      (isHook() ? 'Play one prototype set of six hook activities. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
+      (isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
       + reward.name + '.'));
 
     const card = el('div', { class: 'slice-mission-card' });
