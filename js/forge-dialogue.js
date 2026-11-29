@@ -6,6 +6,40 @@
     return (mission && mission.screens) || [];
   }
 
+  // Shuffle once per mission, never during a repaint or answer check.
+  function shuffledScreens(mission) {
+    function shuffle(items) {
+      const result = items.slice();
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+    const source = screensOf(mission);
+    const turns = source.reduce((n, screen) => n + (screen.turns || []).length, 0);
+    // Balance the three correct positions across the mission, independently for lines and tags.
+    const positions = {};
+    for (const k of SLOT_ORDER) {
+      positions[k] = shuffle(Array.from({ length: turns }, (_, i) => i % 3));
+    }
+    return source.map(screen => ({
+      ...screen,
+      turns: (screen.turns || []).map(turn => {
+        const result = { ...turn };
+        for (const k of SLOT_ORDER) {
+          const slot = turn[k];
+          const correctOption = slot.options[slot.correct];
+          const options = shuffle(slot.options.filter((_, i) => i !== slot.correct));
+          const correct = slot.options.length === 3 ? positions[k].pop() : Math.floor(Math.random() * slot.options.length);
+          options.splice(correct, 0, correctOption);
+          result[k] = { ...slot, options, correct };
+        }
+        return result;
+      })
+    }));
+  }
+
   function blankPicks(mission) {
     return screensOf(mission).map(screen =>
       (screen.turns || []).map(() => ({ line: null, tag: null }))
@@ -60,7 +94,7 @@
     const onComplete = opts.onComplete;
     const onBack = opts.onBack;
     if (!root || !mission) return;
-    const screens = screensOf(mission);
+    const screens = session.screens || screensOf(mission);
 
     root.innerHTML = '';
     const wrap = el('div', { class: 'slice-screen forge-dialogue' });
@@ -546,6 +580,7 @@
     const cfg = budgetCfg();
     return {
       missionId: mission.id,
+      screens: shuffledScreens(mission),
       picks: blankPicks(mission),
       screenIndex: 0,
       screenPassed: false,
