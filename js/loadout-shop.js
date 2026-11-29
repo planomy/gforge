@@ -37,6 +37,7 @@
 
     const bank = el('div', { class: 'shop-bank' });
     wrap.appendChild(bank);
+    if(opts.literacyXp)wrap.appendChild(el('p',{class:'slice-status'},'Literacy reward: +'+opts.literacyXp+' XP'));
 
     const grid = el('div', { class: 'shop-grid' });
     wrap.appendChild(grid);

@@ -65,10 +65,31 @@
     return v2.missions[id] || { complete: false, bestScore: 0 };
   }
 
+  function literacyXp(level,paragon,replay){
+    const multiplier=level===3?2:level===2?1.5:1;
+    return Math.round((600+(paragon?400:0))*multiplier*(replay?.25:1));
+  }
+  function awardLiteracy(session,m){
+    if(!session||!m||!session.done||session.cleared!==6||session.missionId!==m.id||session.literacyXpAwarded||wantDevSkip())return 0;
+    const v2=syncV2FromState(),prev=v2.missions[m.id]||{};
+    const xp=literacyXp(m.level,session.paragon,!!prev.complete);
+    session.literacyXpAwarded=xp;
+    state.totalXpEarned=Math.max(state.totalXpEarned||0,state.points||0)+xp;
+    state.points+=xp;
+    v2.xp=state.points;
+    v2.missions[m.id]={...prev,complete:true,paragon:!!(prev.paragon||session.paragon),literacyAttempts:(prev.literacyAttempts|0)+1,lastLiteracyXp:xp};
+    saveState();saveV2(v2);
+    if(typeof syncShipUnlocks==='function')syncShipUnlocks(false);
+    if(typeof bumpDailyStreak==='function')bumpDailyStreak();
+    if(typeof checkStreakUnlocks==='function')checkStreakUnlocks();
+    saveState();
+    return xp;
+  }
   function markMissionComplete(score, xpEarned) {
     const v2 = syncV2FromState();
     const prev = v2.missions[MISSION_ID] || { complete: false, bestScore: 0 };
     v2.missions[MISSION_ID] = {
+      ...prev,
       complete: true,
       bestScore: Math.max(prev.bestScore | 0, score | 0),
       lastXp: xpEarned | 0,
@@ -200,7 +221,7 @@
       session: slice.session,
       onBack: () => goHub(),
       onHome: () => { if (typeof render === 'function') render(); },
-      onComplete: () => goShop()
+      onComplete: () => { awardLiteracy(slice.session,m); goShop(); }
     });
   }
 
@@ -239,6 +260,7 @@
       loadout: slice.loadout,
       reward,
       paragon: !!slice.session.paragon,
+      literacyXp: slice.session.literacyXpAwarded || 0,
       onBack: () => goHub(),
       onHome: () => render(),
       onLaunch: (lo) => launchFight(lo)
@@ -293,7 +315,10 @@
       el('div', { class: 'k' }, 'Score'),
       el('div', { class: 'v' }, String(score))));
     row.appendChild(el('div', { class: 'stat' },
-      el('div', { class: 'k' }, 'XP'),
+      el('div', { class: 'k' }, 'Literacy XP'),
+      el('div', { class: 'v' }, '+'+((slice.session && slice.session.literacyXpAwarded)||0))));
+    row.appendChild(el('div', { class: 'stat' },
+      el('div', { class: 'k' }, 'Battle XP'),
       el('div', { class: 'v' }, `+${xp}`)));
     row.appendChild(el('div', { class: 'stat' },
       el('div', { class: 'k' }, 'Best'),
@@ -309,6 +334,7 @@
     }, 'Home →'));
     wrap.appendChild(btns);
     root.appendChild(wrap);
+    if(typeof drainPendingShipUnlock==='function'&&typeof celebrateShipUnlock==='function'){const unlocked=drainPendingShipUnlock();if(unlocked)celebrateShipUnlock(unlocked);}
   }
 
   /** Called from showArcadeResult when arcade.sliceMissionId is set. */
