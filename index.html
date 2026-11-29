@@ -4403,6 +4403,22 @@
 .gb-command .gb-left .streak-ladder .ladder-table td{white-space:normal;overflow-wrap:anywhere}
 @media(min-width:900px) and (min-height:550px){.gb-command .gb-left .gb-single-collection{flex:0 1 auto}.gb-command .gb-left .gb-card-carousel{height:clamp(85px,25vh,290px)}}
 @media(max-height:700px){.gb-command .gb-left .gb-card-carousel{height:19vh}.gb-command .brand .brand-wordmark,.gb-command .brand .brand-granny{height:62px}}
+</style><style>
+/* Dedicated panoramic art: 2112 x 704 source, active artwork in middle 238px.
+   Scale uniformly and crop the white letterbox outside the header. */
+.gb-command .gb-cinematic-header{isolation:isolate;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:clamp(5px,.6cqw,12px);padding:5px 10px;border:2px solid #c89855;border-radius:12px;background:#100a24;box-shadow:inset 0 0 0 2px #2c2630,inset 0 0 0 4px #795c3b,0 0 10px #b5813b44;min-height:0}
+.gb-command .gb-cinematic-header:before{content:'';position:absolute;z-index:-1;inset:3px;border-radius:8px;background-image:linear-gradient(90deg,#100923bb 0%,transparent 24%,transparent 46%,#100a25aa 65%,#100a25c9 100%),url('assets/gb2/orbital-header.jpg');background-size:100% 100%,100% auto;background-position:center;background-repeat:no-repeat;pointer-events:none}
+.gb-command .gb-cinematic-header .brand{grid-column:1;justify-self:start;filter:drop-shadow(0 0 6px #000)}
+.gb-command .gb-cinematic-header .critter-nest{grid-column:3;display:flex;align-items:center;justify-content:center;gap:2px;width:auto;min-width:0;height:auto;padding:3px 5px;background:radial-gradient(ellipse,#6b2eb54d,transparent 76%);border-radius:10px}
+.gb-command .gb-cinematic-header .critter-slot{width:clamp(30px,3.4cqw,66px);height:clamp(38px,5.5vh,64px);flex:0 0 auto}
+.gb-command .gb-cinematic-header .critter-slot-visual{width:100%;height:clamp(30px,4.4vh,53px);flex-basis:clamp(30px,4.4vh,53px)}
+.gb-command .gb-cinematic-header .critter-slot-base,.gb-command .gb-cinematic-header .critter-occupant{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 4px #8357ff)}
+.gb-command .gb-cinematic-header .row-wrap{grid-column:4;display:flex;align-items:center;gap:clamp(2px,.3cqw,6px);flex-wrap:nowrap;background:radial-gradient(ellipse,#bb7b2526,transparent 75%);border-radius:8px}
+.gb-command .gb-cinematic-header .icon-btn{width:clamp(27px,3.15cqw,52px);height:clamp(27px,3.15cqw,52px);flex:none}
+.gb-command .gb-cinematic-header .icon-btn img{width:100%;height:100%;object-fit:contain}
+@media(min-width:900px) and (min-height:550px){.gb-command .gb-cinematic-header:before{background-size:100% 100%,max(100%,calc((100dvh - 10px)*.10*8.9)) auto}}
+@media(max-width:1100px){.gb-command .gb-cinematic-header .brand .brand-wordmark,.gb-command .gb-cinematic-header .brand .brand-granny{height:60px}.gb-command .gb-cinematic-header .critter-slot{width:clamp(25px,3.1cqw,40px)}}
+@media(max-width:899px){.gb-command .gb-cinematic-header{grid-template-columns:auto 1fr;grid-template-rows:auto auto}.gb-command .gb-cinematic-header .critter-nest{grid-column:2;grid-row:1;justify-self:end}.gb-command .gb-cinematic-header .row-wrap{grid-column:1/-1;grid-row:2;justify-self:end;flex-wrap:wrap}.gb-command .gb-cinematic-header:before{background-size:100% 100%,auto max(300%,calc(100cqw * .3333));}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -7292,7 +7308,7 @@ function renderHome(app) {
   const meter=p=>el('div',{class:'gb-meter',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(p))},el('span',{style:{width:Math.max(0,Math.min(100,p))+'%'}}));
   const btn=(label,onclick)=>el('button',{type:'button',class:'btn primary',onclick},label);
   const panel=()=>el('section',{class:'gb-panel'});
-  const header=topbar();header.insertBefore(el('div',{class:'gb-banner',role:'img','aria-label':'The Writing Forge orbital station'}),header.children[1]);root.appendChild(header);
+  const header=topbar();header.classList.add('gb-cinematic-header');root.appendChild(header);
   const main=el('div',{class:'gb-main'});
   const left=panel();left.classList.add('gb-left');
   left.appendChild(el('h2',{},'Welcome back, '+state.name+'!'));
