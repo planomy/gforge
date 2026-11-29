@@ -4349,6 +4349,45 @@
 .gb-command .boom-guide-grid{flex:1;gap:5px}
 }
 @media(max-width:899px){.gb-command .topbar{flex-wrap:wrap}.gb-command .gb-banner{min-width:150px}.gb-command .critter-nest{flex:1 1 250px}.gb-command .baby-card-art{height:90px}.gb-command .gb-collection{grid-template-columns:1fr}.gb-command .topbar .row-wrap{flex-wrap:wrap}}
+</style><style>
+.gb-command .gb-single-collection{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:radial-gradient(ellipse at center,#4c247466,#0c0818 75%);border:1px solid #856145;border-radius:8px;padding:5px}
+.gb-command .gb-card-carousel{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:0;width:100%}
+.gb-command .gb-single-card{display:grid;place-items:center;min-width:0;min-height:0;height:100%;flex:1;max-width:100%;border:none;background:transparent;padding:0;cursor:pointer}
+.gb-command .gb-single-card:disabled{cursor:default}
+.gb-command .gb-single-card img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;max-height:26vh;filter:drop-shadow(0 0 10px #9f55ed66)}
+.gb-command .gb-single-card.locked img{filter:grayscale(1) brightness(.65)}
+.gb-command .gb-card-arrow{flex:none;width:clamp(22px,2cqw,35px);aspect-ratio:1;border:1px solid #b58a50;background:linear-gradient(#52395c,#171020);border-radius:7px;color:#ffd68b;font-size:25px;line-height:1;cursor:pointer}
+.gb-command .gb-card-label{font-size:clamp(10px,.9cqw,14px);color:#ffdfad;text-align:center}
+.gb-command .gb-money{background:linear-gradient(90deg,#191126 35%,#19112622),url('assets/gb2/mockup-atlas.jpg');background-size:auto,487.57% 843.64%;background-position:center,3.435% 80.56%;background-repeat:no-repeat}
+.gb-command .gb-banner{flex:1 1 130px;min-width:90px;height:auto;align-self:stretch;aspect-ratio:auto;background:none;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.gb-command .gb-banner:before{content:'';display:block;width:min(100%,calc(100dvh * .43));aspect-ratio:680/145;max-height:100%;background-image:url('assets/gb2/mockup-atlas.jpg');background-size:242.35% 640%;background-position:51.14% 0%;background-repeat:no-repeat}
+.gb-command .brand .brand-wordmark{height:66px}
+.gb-command .gb-forge{justify-content:center;gap:3px}
+.gb-command .gb-forge button{flex:0 0 auto}
+.gb-command .gb-forge .gb-art{width:min(100%,24vh);clip-path:polygon(11% 0,89% 0,100% 13%,100% 87%,89% 100%,11% 100%,0 87%,0 13%)}
+.gb-command .gb-forge .gb-caption{margin:0}
+.gb-command .gb-random{border-radius:10px;overflow:hidden}
+.gb-command .gb-meter{height:14px;border:2px solid #b79acb}
+.gb-command .gb-panel .btn.primary,.gb-command .gb-conquest .btn.primary{background:linear-gradient(#ffe7a5,#bb7c31 45%,#422a28 50%,#23172d 90%);border:1px solid #f4ce83;color:#fff3d2;text-shadow:0 1px 2px #000;box-shadow:inset 0 0 0 2px #5a3d2e,0 0 7px #c47c3b66}
+.gb-command .gb-reward-art,.gb-command .gb-art-egg{border-radius:10px;background-color:#140b27;box-shadow:inset 0 0 18px #a45cff44}
+.gb-command .gb-left .streak-ladder{flex:0 0 auto;width:100%;text-align:left}
+.gb-command .gb-left .streak-ladder .ladder-table{font-size:clamp(8px,.65cqw,11px)}
+.gb-command .gb-left .streak-ladder .ladder-table td{padding:2px 3px}
+.gb-command .boom-guide-step img{width:clamp(32px,3.2cqw,52px);height:clamp(32px,3.2cqw,52px)}
+.gb-command .gb-art-realm{border-radius:8px}
+@media(min-width:900px) and (min-height:550px){
+.gb-command{grid-template-rows:minmax(60px,10fr) minmax(0,73fr) minmax(40px,8fr) minmax(46px,9fr)}
+.gb-command .gb-left{justify-content:flex-start;gap:4px}
+.gb-command .gb-left .gb-statline,.gb-command .gb-left .daily-quest,.gb-command .gb-left>h2{flex-shrink:0}
+.gb-command .gb-left .gb-single-collection{min-height:0}
+.gb-command .gb-center .gb-forges{align-items:stretch;justify-items:stretch}
+.gb-command .gb-forge button{flex:0 1 auto}
+.gb-command .gb-forge .gb-art{width:min(100%,25vh)}
+.gb-command .gb-forge .gb-dots{flex-shrink:0}
+.gb-command .gb-random{max-width:min(100%,67vh)}
+.gb-command .gb-rewards>.gb-panel{justify-content:space-evenly}
+}
+@media(max-width:899px){.gb-command .gb-single-card img{height:160px}.gb-command .gb-banner{min-height:55px}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -7199,6 +7238,29 @@ function renderForgePreview(app, forge) {
   hero.appendChild(left);
   app.appendChild(hero);
 }
+let commandCollectionIndex=0;
+function buildCommandCollection(){
+  const wrap=el('section',{class:'gb-single-collection','aria-label':'Sidekick collection'});
+  const heading=el('h3',{},'Your sidekick collection');
+  const art=el('button',{type:'button',class:'gb-single-card'});
+  const image=el('img',{alt:'',draggable:false});art.appendChild(image);
+  const label=el('div',{class:'gb-card-label','aria-live':'polite'});
+  const prev=el('button',{type:'button',class:'gb-card-arrow',title:'Previous sidekick','aria-label':'Previous sidekick'},'‹');
+  const next=el('button',{type:'button',class:'gb-card-arrow',title:'Next sidekick','aria-label':'Next sidekick'},'›');
+  const topics=CRITTER_TOPICS;
+  function refresh(){
+    commandCollectionIndex=(commandCollectionIndex+topics.length)%topics.length;
+    const topic=topics[commandCollectionIndex],record=getCritterRecord(topic),def=CRITTER_DEFS[topic];
+    image.src=record?(record.hatched?babyCardImgSrc(topic):critterPath(topic,'egg')):'pets/cards/card-back.png';
+    image.alt=record?.hatched?(BABY_CARD_DEFS[topic]?.title||def.label):def.label+(record?' egg':' locked card');
+    art.disabled=!record;art.classList.toggle('locked',!record);
+    art.onclick=record?()=>openCritterNestModal(topic):null;
+    label.textContent=(record?.hatched?(record.name||BABY_CARD_DEFS[topic]?.title||def.label):def.label)+' · '+(commandCollectionIndex+1)+'/'+topics.length+' · '+(record?(record.hatched?'Hatched':(daysUntilHatch(record)===0?'Hatching soon':daysUntilHatch(record)+' days to hatch')):'Locked');
+  }
+  prev.onclick=()=>{commandCollectionIndex--;refresh();};
+  next.onclick=()=>{commandCollectionIndex++;refresh();};
+  wrap.appendChild(heading);wrap.appendChild(el('div',{class:'gb-card-carousel'},prev,art,next));wrap.appendChild(label);refresh();return wrap;
+}
 function renderHome(app) {
   // Native state and actions only; classic view remains available for rollback.
   if(new URLSearchParams(location.search).has('classicHome')) return renderClassicHome(app);
@@ -7219,11 +7281,13 @@ function renderHome(app) {
   const main=el('div',{class:'gb-main'});
   const left=panel();left.classList.add('gb-left');
   left.appendChild(el('h2',{},'Welcome back, '+state.name+'!'));
-  left.appendChild(el('div',{class:'gb-art-granny',role:'img','aria-label':'Granny with plasma cannon'}));
-  left.appendChild(el('div',{class:'gb-statline'},stat('Lifetime XP',state.totalXpEarned||0),stat('Coins',state.coins||0)));
+  
+  const money=stat('Coins',state.coins||0);money.classList.add('gb-money');
+  left.appendChild(el('div',{class:'gb-statline'},stat('Lifetime XP',state.totalXpEarned||0),money));
   left.appendChild(el('p',{class:'gb-caption'},'Streak: '+(state.streak||0)+' 🔥 · High score: '+(state.bestArcadeScore||0)));
   const daily=buildDailyQuestTile({compact:true});if(daily)left.appendChild(daily);
-  left.appendChild(buildGrannyDailyQuoteEl());left.appendChild(el('div',{class:'gb-art-treasure',role:'img','aria-label':'Treasure chest'}));
+  left.appendChild(buildCommandCollection());
+  left.appendChild(buildStreakLadderEl());
   main.appendChild(left);
   const center=panel();center.classList.add('gb-center');
   center.appendChild(el('button',{type:'button',class:'gb-random',onclick:()=>{
@@ -7265,7 +7329,7 @@ function renderHome(app) {
   const row=el('div',{class:'boom-guide-grid'});
   for(const step of [{title:'WRITE',copy:'Complete writing missions.',art:FORGES[0].art},{title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Finish missions to earn eggs.',art:'pets/shared/egg.png'},{title:'BATTLE',copy:'Power up and blast the aliens!',art:'ui/cockpits/royal_plasma.png'}])row.appendChild(el('div',{class:'boom-guide-step'},el('img',{src:step.art,alt:''}),el('div',{},el('h3',{},step.title),el('p',{},step.copy))));
   guide.appendChild(row);root.appendChild(guide);
-  const collection=el('section',{class:'gb-panel gb-collection'},buildStreakLadderEl(),buildBabyGalleryEl());root.appendChild(collection);
+  
   app.appendChild(root);
 }
 function renderClassicHome(app) {
