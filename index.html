@@ -7385,7 +7385,7 @@ function renderHome(app) {
   const upgrade=panel(),next=nextShipUnlock();
   upgrade.appendChild(el('h2',{},'Your next cockpit'));
   const ship=next?next.ship:getEquippedShip();
-  upgrade.appendChild(el('div',{class:'gb-hangar-chamber'},el('img',{class:'gb-reward-art',src:ship.src,alt:ship.name})));
+  upgrade.appendChild(el('div',{class:'gb-hangar-chamber'},el('img',{class:'gb-reward-art',src:shipShowcaseArt(ship),alt:cockpitForShip(ship.id).name})));
   upgrade.appendChild(el('h3',{},next?cockpitForShip(ship.id).name:'All XP cockpits unlocked'));
   upgrade.appendChild(meter(next?100*next.xp/next.cost:100));
   upgrade.appendChild(el('p',{class:'gb-caption'},next?next.xp.toLocaleString()+' / '+next.cost.toLocaleString()+' XP · '+next.need.toLocaleString()+' to go':'Choose your cockpit in the Hangar'));
@@ -8367,6 +8367,7 @@ function openHangar() {
   openModal(m);
   $('#modal').classList.add('wide');
 }
+function shipShowcaseArt(ship) { const art={"mk1":"assets/gb2/fleet/cobalt_ion.png","mk2":"assets/gb2/fleet/fleet_interceptor.png","mk3":"assets/gb2/fleet/desert_gunship.png","mk4":"assets/gb2/fleet/iron_dreadnought.png","mk5":"assets/gb2/fleet/neon_rocket.png","mk6":"assets/gb2/fleet/royal_plasma.png"}; return art[ship.id] || ship.src; }
 function buildShipCard(s) {
   const owned = state.ships.owned.includes(s.id);
   const equipped = state.ships.equipped === s.id;
