@@ -4512,6 +4512,7 @@
 <div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
+<script src="js/armoury-v2.js"></script>
 <script src="js/stories-data.js"></script>
 <script src="js/stories-extra.js"></script>
 <script src="js/missions-data.js"></script>
@@ -4653,12 +4654,12 @@ function drawArcPortDebug(ctx) {
   ctx.fillText(strip, ARC_W * 0.5, 12);
   ctx.restore();
 }
-const STORE_KEY = 'grannyboom.v1';
+const STORE_KEY = 'grannyboom.armoury-dev.v2';
 // Legacy keys we migrate from on first load so existing testers keep their
 // XP, ships, streaks, paragraphs, etc. Walked oldest-first so each rename
 // generation auto-upgrades. Add new entries to the FRONT of the list when
 // renaming again later.
-const LEGACY_STORE_KEYS = ['gforge.v1', 'gforce.v1'];
+const LEGACY_STORE_KEYS = [];
 
 function defaultState() {
   return {
@@ -4795,6 +4796,7 @@ function loadState() {
 }
 function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 let state = loadState();
+state.armouryV2 = ArmouryV2.normalize(state.armouryV2 || state.upgrades);
 if (!Array.isArray(state.history)) state.history = [];
 if (!Array.isArray(state.paragraphs)) state.paragraphs = [];
 
@@ -6531,88 +6533,45 @@ function initArcadeUpgrades(a) {
   a.slowMoUsed = false;
   a.focusBurstUntil = 0;
   a.slowMoUntil = 0;
-  a.upgradeId = (state.upgrades && state.upgrades.equipped) || null;
+  a.armoury = ArmouryV2.normalize(state.armouryV2).equipped;
+  a.upgradeId = null;
+  if(a.armoury.defensive==='titanium') a.lives += 1;
+  if(a.armoury.defensive==='bubble') a.forgeTraits.patch = true;
+  if(a.armoury.special==='reactor' && a.forgeParagon) a.paragonOverdrive=true;
   const isGranny = a.shipDef && a.shipDef.special === 'granny';
   if (!isGranny && a.upgradeId === 'rapid_fire') a.fireCooldown = Math.round(a.fireCooldown * 0.85);
   if (a.upgradeId === 'sturdy_hull') a.lives = 4;
-  if (state.arcadeFireBoost) {
-    a.paragonOverdrive = true;
+  if (state.arcadeFireBoost && a.reward) {
+    if(a.armoury.special==='reactor') a.paragonOverdrive = true;
     state.arcadeFireBoost = false;
     saveState();
   }
 }
-function openSkillTree() {
-  const wrap = el('div', { class: 'skill-tree' });
-  wrap.appendChild(el('h2', {}, 'Skill Tree'));
-  wrap.appendChild(el('p', { class: 'skill-tree-sub' },
-    'Master writing to unlock skills. Spend coins to buy permanent skills - use one power at a time.'));
-  wrap.appendChild(el('p', { class: 'skill-tree-sub', style: { marginTop: '-8px' } },
-    `Your coins: ${state.coins.toLocaleString()}`));
-  for (let t = 1; t <= 4; t++) {
-    const tierUps = UPGRADES.filter(u => u.tier === t);
-    if (!tierUps.length) continue;
-    wrap.appendChild(el('div', { class: 'skill-tier-label' }, `Tier ${t}`));
-    const grid = el('div', { class: 'skill-grid' });
-    for (const u of tierUps) {
-    const gateOk = upgradeUnlocked(u);
-    const owned = ownsUpgrade(u.id);
-    const equipped = state.upgrades.equipped === u.id;
-    const card = el('div', {
-      class: 'skill-card' + (owned ? ' owned' : '') + (equipped ? ' equipped' : '')
-        + (!gateOk ? ' locked-gate' : '')
-    });
-    card.appendChild(el('div', { class: 'sk-icon' }, u.icon));
-    card.appendChild(el('h4', {}, u.name));
-    card.appendChild(el('p', { class: 'sk-desc' }, u.desc));
-    card.appendChild(el('p', { class: 'sk-gate' }, gateOk ? '✓ ' + u.gate : '🔒 ' + u.gate));
-    card.appendChild(el('div',{class:'sk-price'},owned?'OWNED':u.cost.toLocaleString()+' coins'));
-    if (!gateOk && !owned) {
-      card.appendChild(el('div', { class: 'hangar-cta cta-locked' }, el('div', {}, 'Locked')));
-    } else if (owned) {
-      if (equipped) {
-        card.appendChild(el('div', { class: 'hangar-cta cta-equipped' }, '✓ SELECTED'));
-        card.appendChild(el('button', { class: 'btn ghost hangar-btn-cta', style: { marginTop: '6px' }, onclick: () => {
-          state.upgrades.equipped = null; saveState(); closeModal(); openSkillTree();
-        } }, 'Unselect'));
-      } else {
-        card.appendChild(el('button', { class: 'btn primary hangar-btn-cta', onclick: () => {
-          state.upgrades.equipped = u.id; saveState(); closeModal(); openSkillTree();
-        } }, 'Use this skill'));
-      }
-    } else if (state.coins < u.cost) {
-      card.appendChild(el('button',{type:'button',class:'btn ghost hangar-btn-cta',disabled:true},(u.cost-state.coins).toLocaleString()+' more coins needed'));
-    } else {
-      card.appendChild(el('button', { class: 'btn primary hangar-btn-cta', onclick: async () => {
-        const ok = await confirmDialog({
-          emoji: u.icon,
-          title: `Unlock ${u.name}?`,
-          message: `Spend ${u.cost.toLocaleString()} coins.`,
-          confirmText: `Buy — ${u.cost.toLocaleString()} coins`,
-          cancelText: 'Not yet'
-        });
-        if (!ok || ownsUpgrade(u.id) || !upgradeUnlocked(u) || state.coins < u.cost) {
-          if (ok) toast('Not enough coins yet.', '💸');
-          return;
-        }
-        state.coins -= u.cost;
-        state.upgrades.owned.push(u.id);
-        state.upgrades.equipped = u.id;
-        saveState();
-        const balance=document.querySelector('.gb-command .gb-money .v');if(balance)balance.textContent=state.coins.toLocaleString();
-        closeModal(); openSkillTree();
-        toast(`${u.name} unlocked & selected!`, u.icon);
-      } }, `Unlock — ${u.cost.toLocaleString()} coins`));
-    }
-      grid.appendChild(card);
-    }
-    wrap.appendChild(grid);
+// Temporary functional development Armoury. Only wired equipment is purchasable.
+const ARMOURY_WIRED = new Set(['afterburn','triple','skewer','doom','bubble','titanium','magnet','turbo','reactor']);
+function openSkillTree(){
+ const A=ArmouryV2;
+ state.armouryV2=A.normalize(state.armouryV2);
+ const wrap=el('div',{class:'skill-tree'},el('h2',{},'Granny’s Armoury — DEV'),el('p',{class:'skill-tree-sub'},'Three equipment slots · '+state.coins.toLocaleString()+' coins'));
+ const refresh=()=>{saveState();const balance=document.querySelector('.gb-command .gb-money .v');if(balance)balance.textContent=state.coins.toLocaleString();closeModal();openSkillTree();};
+ for(const slot of A.slots){
+  const current=state.armouryV2.equipped[slot];
+  wrap.appendChild(el('div',{class:'skill-tier-label'},slot.toUpperCase()+' · '+(A.byId(current)?.name||'Empty')));
+  const grid=el('div',{class:'skill-grid'});
+  for(const u of A.catalog.filter(x=>x.slot===slot)){
+   const owned=state.armouryV2.owned.includes(u.id),active=current===u.id,ready=ARMOURY_WIRED.has(u.id),gate=countAllForges()>=u.missions;
+   const card=el('div',{class:'skill-card'+(owned?' owned':'')+(active?' equipped':'')},el('h4',{},u.name),el('p',{class:'sk-desc'},u.description),el('p',{class:'sk-gate'},'Complete '+u.missions+' missions'),el('div',{class:'sk-price'},owned?'OWNED':u.cost.toLocaleString()+' coins'));
+   if(!ready)card.appendChild(el('p',{},'Combat effect under development'));
+   else if(active)card.appendChild(el('button',{class:'btn ghost',onclick:()=>{state.armouryV2=A.unequip(state.armouryV2,slot).state;refresh();}},'Unequip'));
+   else if(owned)card.appendChild(el('button',{class:'btn primary',onclick:()=>{state.armouryV2=A.equip(state.armouryV2,u.id).state;refresh();}},'Equip'));
+   else if(!gate||state.coins<u.cost)card.appendChild(el('button',{class:'btn ghost',disabled:true},!gate?'Locked':'Need '+(u.cost-state.coins)+' more coins'));
+   else card.appendChild(el('button',{class:'btn primary',onclick:async()=>{if(!await confirmDialog({title:'Buy '+u.name+'?',message:u.cost+' coins',confirmText:'Buy'}))return;const result=A.transact(state.armouryV2,state.coins,u.id,countAllForges());if(!result.ok)return;state.armouryV2=result.state;state.coins=result.balance;refresh();}},'Buy'));
+   grid.appendChild(card);
   }
-  const foot = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '16px' } });
-  foot.appendChild(el('button', { class: 'btn ghost', onclick: closeModal }, 'Close'));
-  wrap.appendChild(foot);
-  openModal(wrap);
-  const modal = $('#modal');
-  if (modal) modal.classList.add('wide');
+  wrap.appendChild(grid);
+ }
+ wrap.appendChild(el('button',{class:'btn ghost',onclick:closeModal},'Close'));
+ openModal(wrap);$('#modal')?.classList.add('wide');
 }
 
 // Kick off a preload of the equipped ship sprite so it's ready by arcade-time.
@@ -8084,7 +8043,7 @@ function finishStory() {
   queueCritterForTheme(story.topic);
   bumpDailyStreak();
   checkStreakUnlocks();
-  if (allPerfect && ownsUpgrade('paragon_overdrive')) {
+  if (allPerfect && state.armouryV2?.equipped?.special==='reactor') {
     state.arcadeFireBoost = true;
     toast('Paragon Overdrive armed for your next arcade run!', '💎');
   }
@@ -9568,7 +9527,8 @@ function forgeBattleTraits(strand,level){
 function forgeShotInterval(a,base){
   const traits=a.forgeTraits||{};
   let cd=base;
-  if(a.upgradeId==='rapid_fire'&&a.weaponId!=='nova'&&a.shipDef?.special!=='granny')cd*=.85;
+  if(a.armoury?.offensive==='afterburn')cd/=1.25;
+  if(a.armoury?.special==='turbo'&&a.duration-a.timeRemaining<5000)cd*=.5;
   if(a.sliceLoadout?.ammoPack)cd*=.85;
   if(a.forgeParagon)cd*=.92;
   if(a.paragonOverdrive)cd*=.8;
@@ -9585,7 +9545,7 @@ function consumeForgePatch(a){
 function showForgePatch(a){
   if(!consumeForgePatch(a))return false;
   triggerWindshieldHit(.4);bumpArcadeShake(4,'soft');
-  flashArcHudBanner('PATCH KIT','HIT ABSORBED',0,'mega');return true;
+  flashArcHudBanner('BUBBLE SHIELD','HIT ABSORBED',0,'mega');return true;
 }
 function startArcade(opts = {}) {
   if(arcade)endArcade();
@@ -9664,7 +9624,7 @@ function startArcade(opts = {}) {
     wingClip: false,
     cupcakeCharges: 0,
     forgeParagon: !!opts.forgeParagon,
-    forgeTraits: forgeBattleTraits((state.upgrades?.owned||[]).includes(state.upgrades?.equipped)&&state.upgrades.equipped.startsWith('perk_')?state.upgrades.equipped.slice(5):'',fromLevel),
+    forgeTraits: forgeBattleTraits('',fromLevel),
     forgePatchUsed:false
   };
   arcade.enemies = createWave();
@@ -10485,7 +10445,7 @@ function fireCockpitHeroAmmo(ports, aim, weapon) {
   const ammo = ck.ammo || 'ion';
   const col = ck.color || '#ffe066';
   const boost = weapon === 'rapid' ? 0.85 : 1;
-  const extraFan = (weapon === 'spread' || a.upgradeId === 'wide_spread') ? 1 : 0;
+  const extraFan = (weapon === 'spread' || a.armoury?.offensive === 'triple') ? 1 : 0;
   const twin = weapon === 'twin' ? 1 : 0;
   noteArcPortFireWorld(ports);
 
@@ -11346,7 +11306,7 @@ function updateArcade(dt) {
         });
       }
       // Pierce armory / streak: extra rail-style punch on top of hero volley
-      if (weapon === 'pierce' || (a.upgradeId === 'piercing_round' && a.shotCounter % 4 === 0)) {
+      if (weapon === 'pierce' || (a.armoury?.offensive === 'skewer' && a.shotCounter % 4 === 0)) {
         for (const p of ports) {
           spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
             type: weapon === 'pierce' ? 'pierce_rail' : 'rail',
@@ -11958,7 +11918,7 @@ function updateMother(dt) {
       if (b.type === 'cupcake') continue; // AOE handled in updateArcade
       if (Math.abs(b.x - m.x) < m.w / 2 + b.w / 2 && Math.abs(b.y - m.y) < m.h / 2 + b.h / 2) {
         b.y = -100;
-        const dmg = (b.dmg || 1) * (arcade.upgradeId === 'mother_buster' ? 2 : 1);
+        const dmg = (b.dmg || 1) * (arcade.armoury?.offensive === 'doom' ? 2 : 1);
         m.hp -= dmg;
         m.hitFlash = 140;
         arcade.score += 4;
@@ -12054,7 +12014,7 @@ function updateBoss(dt) {
     if (bul.type === 'cupcake') continue; // AOE pass in updateArcade handles boss damage
     if (Math.abs(bul.x - b.x) < b.hitW / 2 + bul.w / 2 && Math.abs(bul.y - b.y) < b.hitH / 2 + bul.h / 2) {
       bul.y = -100;
-      const bossDmg = (bul.dmg || 1) + (arcade.upgradeId === 'boss_chisel' ? 1 : 0);
+      const bossDmg = (bul.dmg || 1) + (arcade.armoury?.offensive === 'doom' ? 1 : 0);
       b.hp -= bossDmg;
       arcade.score += 5;
       spawnParticles(bul.x, bul.y, '#ff8a3d');
@@ -13973,7 +13933,7 @@ function showArcadeResult() {
   const a = arcade;
   if(!a||a.rewardsGranted)return;
   a.rewardsGranted=true;
-  if(a.reward)state.coins+=Math.max(0,Math.floor(a.coins||0));
+  if(a.reward)state.coins+=Math.max(0,Math.floor((a.coins||0)*(a.armoury?.special==='magnet'?1.2:1)));
   let score = a.score;
   if (a.upgradeId === 'campaign_ace') score = Math.round(score * 1.25);
   const livesLost = a.livesLostThisGame, waves = a.wavesCleared;
