@@ -131,6 +131,9 @@
       missions.forEach((m,i)=>{
         const rec=missionRecord(m.id);
         const c=el('div',{class:'slice-mission-card'});
+        const cover=el('img',{src:'mission-art/'+m.strand+'-'+(i+1)+'.webp',alt:m.title,loading:'lazy',style:{display:'block',width:'100%',aspectRatio:'3 / 2',objectFit:'cover',borderRadius:'10px',marginBottom:'10px'}});
+        cover.onerror=()=>{cover.onerror=null;cover.src='forges/'+m.strand+'.png';};
+        c.appendChild(cover);
         c.appendChild(el('div',{class:'slice-mission-meta'},'Mission '+(i+1)+' · Level '+m.level));
         c.appendChild(el('h3',{},m.title));
         c.appendChild(el('p',{},m.opener));
