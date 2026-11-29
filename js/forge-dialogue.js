@@ -1,6 +1,22 @@
 /** Dialogue Forge — 6 conversation screens, Check → green/red → Next → reward. */
 (function (global) {
   const SLOT_ORDER = ['line', 'tag'];
+  const original=global.SLICE_MISSIONS['dialogue-first-contact-quips'];
+  original.title='First Contact';original.opener='Speech marks and dialogue tags';
+  const packs=[["Garden Patrol",1,"Speech marks and full stops",[["Missing rake","Where is my rake?","I borrowed it for the antenna.","Bring it back immediately!"],["Duck pond","Keep away from the ducks!","I am only counting them.","How many have you counted?"],["Letterbox","Who sent this parcel?","The label says Doompickle.","Open it carefully!"],["The lawn","Stop digging up my roses!","I thought they were radio towers.","Do radio towers have petals?"],["Greenhouse","Did you water the tomatoes with rocket fuel?","That may explain the smoke.","Turn off the pump!"],["Back gate","Close the gate before the ducks escape!","The latch is broken.","Where is the spanner?"]]],["Alien Interviews",2,"Questions, exclamations and dialogue tags",[["First interview","Where did you come from?","I travelled from the moon.","You landed in my compost heap!"],["The disguise","Why are you wearing my hat?","It helps me blend in.","Your antenna is sticking out."],["Strange language","Do you speak Martian?","I speak fluent cupcake.","That is not a language."],["The souvenir","May I take a souvenir?","Leave my garden gnome alone!","I will take a photograph instead."],["Space map","Which planet is that?","That is my home planet.","Mark it on the map."],["Farewell","Will you visit us one day?","Only if you have a decent oven.","Safe travels!"]]],["Emergency Channel",2,"Punctuation in urgent exchanges",[["The alarm","Which sector is under attack?","The northern fence has fallen.","Sound the alarm!"],["Overheating","Is the engine overheating?","The temperature gauge is flashing.","Switch off the power!"],["Airlock","Can you reach the emergency lever?","The door is stuck.","Stand back!"],["Rescue","Where is the missing cadet?","I can hear a radio signal.","Follow that sound!"],["Storm","Are the windows secure?","The wind has loosened the latch.","Hold on tightly!"],["Landing","Can we land on that field?","The ground looks clear.","Lower the landing gear!"]]],["Secret Signals",3,"Speech punctuation and reporting clauses",[["Codebook","What does this symbol mean?","It marks the hidden entrance.","Keep the codebook safe."],["Invisible scout","Can anyone see the scout?","I can see its footprints.","Watch the doorway!"],["Locked room","Who has the spare key?","I left it on the bench.","Check under the radio."],["Disappearing map","Did the map just vanish?","The screen has turned blank.","Try the backup switch."],["Strange recording","Is that Granny's voice?","It sounds like a recording.","Play it again."],["Secret password","What is the password?","The clue is on the cupcake.","Do not eat the clue!"]]],["Final Negotiations",3,"Dialogue in a sustained exchange",[["Palace gate","Who guards the palace?","Commander Doompickle is inside.","Tell him Granny has arrived!"],["The treaty","Will you stop invading the garden?","I need somewhere to park.","Use the empty paddock."],["Cupcake bargain","How many cupcakes do you want?","Six would be sufficient.","You can have three."],["Peace talks","Will your fleet leave Earth?","We will return to the moon.","Then we have a deal."],["The apology","Who broke the greenhouse?","My robot misread the instructions.","Please repair the glass."],["Return home","Are we ready to go home?","The engines are charged.","Next stop, Granny's garden!"]]]];
+  function makeTurn(speaker,text){
+    const punctuation=text.slice(-1), stem=text.slice(0,-1);
+    const correctLine='"'+stem+(punctuation==='.'?',':punctuation)+'"';
+    const wrongLine='"'+stem+'"'+(punctuation==='.'?',':punctuation);
+    const noQuotes=stem+(punctuation==='.'?',':punctuation);
+    const who=speaker==='Granny'?'Granny':speaker==='Alien'?'the alien':'the cadet';
+    const verb=punctuation==='?'?'asked':punctuation==='!'?'called':'said';
+    const tag=who+' '+verb;
+    return {speaker,line:{correct:0,options:[{text:correctLine},{text:wrongLine,why:'Keep punctuation inside the speech marks.'},{text:noQuotes,why:'Add speech marks.'}]},tag:{correct:0,options:[{text:tag+'.'},{text:tag,why:'Finish the tag with a full stop.'},{text:tag+',',why:'A completed tag needs a full stop.'}]}};
+  }
+  const missions=[original,...packs.map((p,i)=>({id:'dialogue-mission-'+(i+2),strand:'dialogue',strandName:'Dialogue Forge',title:p[0],level:p[1],opener:p[2],reward:'dialogue',screens:p[3].map((s,j)=>({id:'s'+(j+1),title:s[0],turns:s.slice(1).map((line,k)=>makeTurn(['Granny','Alien','Cadet'][k],line))}))}))];
+  missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
+
 
   function screensOf(mission) {
     return (mission && mission.screens) || [];
@@ -100,18 +116,19 @@
     const wrap = el('div', { class: 'slice-screen forge-dialogue' });
 
     // Top strip: kicker left · counters right (same row = less height)
-    const topStrip = el('div', { class: 'forge-top' });
-    topStrip.appendChild(el('div', { class: 'slice-kicker' }, mission.strandName || 'Dialogue Forge'));
-    const bankBar = el('div', { class: 'forge-hud', role: 'status', 'aria-live': 'polite' });
+    const header = el('div',{style:{position:'sticky',top:'0',zIndex:'5',background:'#211426',padding:'8px 0',borderBottom:'1px solid rgba(126,203,255,.18)'}});
+    const topStrip = el('div', { class: 'forge-top',style:{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'8px'} });
+    topStrip.appendChild(el('div', { class: 'slice-kicker' }, 'Dialogue Forge · '+mission.title));
+    const bankBar = el('div', { class: 'forge-hud', role: 'status', 'aria-live': 'polite',style:{position:'static',width:'auto',maxWidth:'100%'} });
     topStrip.appendChild(bankBar);
-    wrap.appendChild(topStrip);
+    header.appendChild(topStrip);
 
     const headCopy = el('div', { class: 'forge-head-copy' });
-    headCopy.appendChild(el('h2', { class: 'slice-title' }, mission.title));
-    headCopy.appendChild(el('p', { class: 'slice-opener' }, mission.opener || ''));
+    const screenTitle=el('h2',{class:'slice-title',style:{paddingRight:'0',minHeight:'0',fontSize:'24px'}});
+    headCopy.appendChild(screenTitle);
     const status = el('div', { class: 'slice-status' });
     headCopy.appendChild(status);
-    wrap.appendChild(headCopy);
+    header.appendChild(headCopy);wrap.appendChild(header);
 
     const tipBox = el('div', { class: 'slice-tip', hidden: true });
     wrap.appendChild(tipBox);
@@ -164,7 +181,7 @@
     function refreshBank(flashGain) {
       const n = screens.length;
       const cleared = session.cleared | 0;
-      const coins = calcBudget(session);
+      const coins = cleared===n ? (!session.firstTryFail?budgetCfg().paragon:Math.max(budgetCfg().floor,Math.min(budgetCfg().cap,session.bank))) : session.bank;
       const stillParagon = !session.firstTryFail && (session.wrongChecks | 0) === 0;
 
       bankBar.innerHTML = '';
@@ -195,7 +212,7 @@
       const chatCard = el('div', { class: 'forge-hud-card is-chats' });
       chatCard.appendChild(ico('chats', 'Chats'));
       const chatBody = el('div', { class: 'forge-hud-body' });
-      chatBody.appendChild(el('div', { class: 'forge-hud-label' }, 'Chats'));
+      chatBody.appendChild(el('div', { class: 'forge-hud-label' }, 'Sets'));
       chatBody.appendChild(el('div', { class: 'forge-hud-row' },
         el('span', { class: 'forge-hud-num' }, `${cleared}`),
         el('span', { class: 'forge-hud-of' }, `/ ${n}`)
@@ -233,7 +250,8 @@
     function refreshStatus() {
       const n = screens.length;
       const i = screenIdx() + 1;
-      status.textContent = `Conversation ${i} of ${n}`;
+      screenTitle.textContent=currentScreen().title.replace(/^Conversation \d+\s*—\s*/,'');
+      status.textContent = 'Set '+i+' of '+n;
     }
 
     function showTip(text) {
@@ -245,6 +263,7 @@
     function pickOption(turnIdx, slotKey, oi) {
       if (session.done || session.screenPassed) return;
       const picks = currentPicks()[turnIdx];
+      if(picks._reveal && picks._reveal[slotKey] && picks[slotKey]===currentScreen().turns[turnIdx][slotKey].correct)return;
       picks[slotKey] = oi;
       // Changing an answer clears reveal for that slot until next Check
       if (picks._reveal) {
@@ -279,12 +298,12 @@
           const wrongFlash = picks._wrong && picks._wrong[slotKey] === oi;
           let cls = 'forge-opt';
           if (selected) cls += ' selected';
-          if (showReveal && isCorrect) cls += ' correct';
+          if (showReveal && isCorrect && selected) cls += ' correct';
           if (wrongFlash) cls += ' wrong';
           const btn = el('button', {
             type: 'button',
             class: cls,
-            disabled: !!session.screenPassed,
+            disabled: !!session.screenPassed || !!(showReveal && picks[slotKey]===slot.correct),
             onclick: () => pickOption(turnIdx, slotKey, oi)
           }, opt.text);
           optsRow.appendChild(btn);
@@ -335,7 +354,7 @@
           nextBtn.classList.add('forge-btn-hidden');
           nextBtn.classList.remove('forge-btn-pulse');
         }
-        nextBtn.textContent = last ? 'Claim reward →' : 'Next conversation →';
+        nextBtn.textContent = last ? 'Claim reward →' : 'Next set →';
       } else {
         checkBtn.classList.remove('forge-btn-hidden');
         nextBtn.classList.add('forge-btn-hidden');
@@ -566,7 +585,7 @@
       list.innerHTML = '';
       const screen = currentScreen();
       if (!screen) return;
-      list.appendChild(el('div', { class: 'forge-conv-title' }, screen.title));
+
       (screen.turns || []).forEach((_, i) => list.appendChild(renderTurn(i)));
       paintLive();
       refreshStatus();
@@ -600,6 +619,7 @@
   }
 
   global.ForgeDialogue = {
+    missions,
     startSession,
     render: renderForge,
     calcBudget,

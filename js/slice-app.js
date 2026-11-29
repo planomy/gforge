@@ -123,7 +123,7 @@
       (isFixit() ? 'Repair six sets of sentences. Paragon means 100 coins. Reward: ' : isSense() ? 'Complete six sensory scenes. Paragon means 100 coins. Reward: ' : isPower() ? 'Upgrade six screens of vocabulary. Paragon means 100 coins. Reward: ' : isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
       + reward.name + '.'));
 
-    if((isHook() || isPower() || isSense() || isFixit()) && engine()){
+    if(engine() && engine().missions){
       const grid=el('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(235px,1fr))',gap:'12px'}});
       const missions=engine().missions;
       const count=missions.filter(m=>missionRecord(m.id).complete).length;
