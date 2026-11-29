@@ -4463,7 +4463,7 @@ function loadState() {
       merged.upgrades = { owned: [], equipped: null };
     }
     if (!Array.isArray(merged.upgrades.owned)) merged.upgrades.owned = [];
-    if (typeof merged.totalXpEarned !== 'number') merged.totalXpEarned = merged.points || 0;
+    merged.totalXpEarned = Math.max(0, Number(merged.totalXpEarned)||0, Number(merged.points)||0);
     if (typeof merged.dailyQuestClaims !== 'number') merged.dailyQuestClaims = 0;
     if (typeof merged.motherDefeated !== 'boolean') merged.motherDefeated = false;
     if (typeof merged.bossSeen !== 'boolean') merged.bossSeen = false;
@@ -4568,6 +4568,12 @@ const SHIPS = [
       { fx: 0.72, fy: 0.22 }
     ],
     displayH: 92
+  },
+  {
+    id: 'mk6', name: 'Royal Plasma', cost: 60000,
+    src: 'ships/ship5.png',
+    blurb: 'Six turret ports with plasma ammunition.',
+    barrels: [{fx:.165,fy:.47},{fx:.255,fy:.665},{fx:.292,fy:.648},{fx:.708,fy:.648},{fx:.745,fy:.665},{fx:.835,fy:.47}]
   },
   // RANDOM DROP-IN: Granny isn't sold or equipped from the Hangar — she
   // turns up unannounced for a random arcade run (see startArcade). She
@@ -8109,6 +8115,7 @@ const ARC_SHIP_COCKPIT = {
   mk3: 'desert_gunship',
   mk4: 'iron_dreadnought',
   mk5: 'neon_rocket',
+  mk6: 'royal_plasma',
   granny: 'thunder_bug',
 };
 const CANDY_ROCKET_PALETTE = ['#ff4fd8', '#ffe45a', '#5dff9a', '#4af0ff', '#ff7a3d', '#c45cff'];
@@ -13425,7 +13432,11 @@ function showArcadeResult() {
   const livesLost = a.livesLostThisGame, waves = a.wavesCleared;
   const timeUp = a.timeUp || a.won; // a.won only fires on the buzzer-beater edge case
   const xpEarned = previewXp(score);
-  if (xpEarned > 0) state.points += xpEarned;
+  if (xpEarned > 0) {
+    state.totalXpEarned = Math.max(state.totalXpEarned || 0, state.points || 0) + xpEarned;
+    state.points += xpEarned;
+    syncShipUnlocks(false);
+  }
   // Personal best for Alien Atax — shown on the home stats card.
   const prevBest = state.bestArcadeScore || 0;
   const newBest = score > prevBest;
