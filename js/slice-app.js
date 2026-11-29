@@ -2,7 +2,7 @@
 (function (global) {
   const V2_KEY = 'grannyboom.v2';
   let MISSION_ID = 'dialogue-first-contact-quips';
-  const isHook = () => MISSION_ID === 'hook-crash-test';
+  const isHook = () => MISSION_ID.startsWith('hook-');
   const engine = () => isHook() ? global.ForgeHook : global.ForgeDialogue;
 
   const slice = {
@@ -55,9 +55,9 @@
     return v2;
   }
 
-  function missionRecord() {
+  function missionRecord(id=MISSION_ID) {
     const v2 = loadV2();
-    return v2.missions[MISSION_ID] || { complete: false, bestScore: 0 };
+    return v2.missions[id] || { complete: false, bestScore: 0 };
   }
 
   function markMissionComplete(score, xpEarned) {
@@ -66,7 +66,9 @@
     v2.missions[MISSION_ID] = {
       complete: true,
       bestScore: Math.max(prev.bestScore | 0, score | 0),
-      lastXp: xpEarned | 0
+      lastXp: xpEarned | 0,
+      paragon: !!(prev.paragon || (slice.session && slice.session.paragon)),
+      attempts: (prev.attempts | 0) + 1
     };
     if (typeof state !== 'undefined' && state && typeof state.points === 'number') {
       v2.xp = state.points;
@@ -116,6 +118,26 @@
       (isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
       + reward.name + '.'));
 
+    if(isHook() && global.ForgeHook){
+      const grid=el('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(235px,1fr))',gap:'12px'}});
+      const missions=global.ForgeHook.missions;
+      const count=missions.filter(m=>missionRecord(m.id).complete).length;
+      wrap.appendChild(el('p',{class:'slice-status'},count+' / '+missions.length+' missions completed'));
+      missions.forEach((m,i)=>{
+        const rec=missionRecord(m.id);
+        const c=el('div',{class:'slice-mission-card'});
+        c.appendChild(el('div',{class:'slice-mission-meta'},'Mission '+(i+1)+' · Level '+m.level));
+        c.appendChild(el('h3',{},m.title));
+        c.appendChild(el('p',{},m.opener));
+        c.appendChild(el('p',{class:'slice-opener'},'Six sets · One reward battle'));
+        if(rec.complete)c.appendChild(el('div',{class:'slice-complete-badge'},(rec.paragon?'★ Paragon · ':'Completed · ')+'Best '+(rec.bestScore|0)));
+        c.appendChild(el('button',{type:'button',class:'btn primary lg',onclick:()=>{MISSION_ID=m.id;goForge();}},rec.complete?'Play again →':'Start mission →'));
+        grid.appendChild(c);
+      });
+      wrap.appendChild(grid);
+      wrap.appendChild(el('button',{type:'button',class:'btn',style:{marginTop:'16px'},onclick:()=>{if(typeof render==='function')render();}},'⌂ Home'));
+      root.appendChild(wrap);return;
+    }
     const card = el('div', { class: 'slice-mission-card' });
     card.appendChild(el('div', { class: 'slice-mission-meta' },
       `${(m && m.strandName) || 'Dialogue Forge'} · L${(m && m.level) || 1} · Reward: ${reward.name}`));
@@ -208,7 +230,7 @@
       loadout: slice.loadout,
       reward,
       paragon: !!slice.session.paragon,
-      onBack: () => goForge(),
+      onBack: () => goHub(),
       onLaunch: (lo) => launchFight(lo)
     });
   }
@@ -225,7 +247,7 @@
     }
     startArcade({
       reward: true,
-      level: 1,
+      level: (mission() && mission().level) || 1,
       granny: false,
       skipIntro: true,
       duration: 60000,
@@ -280,6 +302,7 @@
 
   /** Called from showArcadeResult when arcade.sliceMissionId is set. */
   function onArcadeFinished(arcadeObj, meta) {
+    if(arcadeObj && global.SLICE_MISSIONS[arcadeObj.sliceMissionId])MISSION_ID=arcadeObj.sliceMissionId;
     showResults({
       score: meta.score | 0,
       xpEarned: meta.xpEarned | 0,
@@ -302,7 +325,7 @@
     showResults,
     onArcadeFinished,
     loadV2,
-    missionId: MISSION_ID,
+    get missionId(){return MISSION_ID;},
     getState: () => slice
   };
 })(window);

@@ -67,7 +67,742 @@
       [['A faint murmur','A thunderous roar','A soft sigh'],['disturbed','shattered','interrupted'],['the quiet.','the uneasy silence inside Doompickle’s throne room.','the silence.']],
       ['Green flames flickered beneath the commander’s throne.','Granny stood beside a towering stone pillar.','A fleet of tiny drones hovered near the ceiling.'])
   ];
-  function currentItems(s){return sets[s.screenIndex].items;}
+  const packs=[
+  [
+    "Strange Encounters",
+    1,
+    "Sound and sensory details",
+    [
+      [
+        "The midnight visitor",
+        "Granny hears a visitor at midnight.",
+        "Granny sprang from her chair as the doorbell screamed.",
+        "startled",
+        "The visitor ___ against the front door.",
+        [
+          "knocked",
+          "hammered",
+          "tapped"
+        ],
+        [
+          "A distant hum",
+          "A thunderous pounding",
+          "A faint rustle"
+        ],
+        "the midnight silence in the hallway.",
+        [
+          "A silver helmet gleamed through the glass.",
+          "The porch light flickered above the steps.",
+          "Granny clutched a wooden spoon."
+        ]
+      ],
+      [
+        "The singing toaster",
+        "Granny’s toaster starts making strange noises.",
+        "Granny ducked as a slice of toast shot towards the ceiling.",
+        "alarmed",
+        "The toast ___ out of the toaster.",
+        [
+          "rose",
+          "rocketed",
+          "moved"
+        ],
+        [
+          "A quiet click",
+          "A piercing screech",
+          "A gentle buzz"
+        ],
+        "the breakfast-time silence in the kitchen.",
+        [
+          "Golden crumbs littered the bench.",
+          "The toaster’s buttons glowed purple.",
+          "Granny stood beside the fridge."
+        ]
+      ],
+      [
+        "The icy greenhouse",
+        "A strange frost covers the greenhouse.",
+        "Granny jerked her hand away as ice raced across the glass.",
+        "cold",
+        "The frost ___ across the glass.",
+        [
+          "spread",
+          "crept",
+          "appeared"
+        ],
+        [
+          "A faint tap",
+          "A deafening crack",
+          "A soft sigh"
+        ],
+        "the stillness inside the greenhouse.",
+        [
+          "White crystals coated the tomato plants.",
+          "A blue light glimmered beneath the soil.",
+          "Granny’s breath hung in the air."
+        ]
+      ],
+      [
+        "The buzzing letterbox",
+        "A letterbox begins to vibrate.",
+        "Granny jumped aside as the letterbox rattled on its post.",
+        "curious",
+        "The metal lid ___ against its frame.",
+        [
+          "moved",
+          "clattered",
+          "shifted"
+        ],
+        [
+          "A soft whistle",
+          "A furious buzzing",
+          "A faint hum"
+        ],
+        "the afternoon quiet beside the footpath.",
+        [
+          "Tiny antennae poked through the slot.",
+          "A red glow lit the metal interior.",
+          "Granny held a bundle of unopened letters."
+        ]
+      ],
+      [
+        "The pond monster",
+        "Something enormous lurks in the duck pond.",
+        "Granny stumbled backwards as water erupted above the pond.",
+        "frightened",
+        "Water ___ over the stones.",
+        [
+          "went",
+          "surged",
+          "moved"
+        ],
+        [
+          "A faint ripple",
+          "A thunderous splash",
+          "A gentle trickle"
+        ],
+        "the morning calm around the pond.",
+        [
+          "Ripples covered the muddy water.",
+          "Two enormous eyes gleamed beneath the reeds.",
+          "Granny stood on the slippery bank."
+        ]
+      ],
+      [
+        "The invisible drummer",
+        "A mysterious rhythm shakes the lounge room.",
+        "Granny grabbed the mantelpiece as the furniture began to jump.",
+        "confused",
+        "The windows ___ in their frames.",
+        [
+          "moved",
+          "rattled",
+          "shifted"
+        ],
+        [
+          "A faint click",
+          "A deafening drumbeat",
+          "A soft tap"
+        ],
+        "the evening quiet inside the lounge room.",
+        [
+          "Picture frames trembled on the wall.",
+          "The carpet bulged beneath the coffee table.",
+          "Granny stared at the empty armchair."
+        ]
+      ]
+    ]
+  ],
+  [
+    "Unexplained Mysteries",
+    2,
+    "Curiosity and suspense",
+    [
+      [
+        "The missing shadow",
+        "Granny’s shadow has vanished.",
+        "Granny spun around as her shadow detached itself from the pavement.",
+        "puzzled",
+        "The shadow ___ beneath the gate.",
+        [
+          "went",
+          "slithered",
+          "moved"
+        ],
+        [
+          "A faint whisper",
+          "A chilling hiss",
+          "A gentle sigh"
+        ],
+        "the uneasy quiet beside the gate.",
+        [
+          "The pavement lay bare beneath Granny’s feet.",
+          "A dark shape curled around the fence post.",
+          "Sunlight flooded the empty driveway."
+        ]
+      ],
+      [
+        "The locked attic",
+        "A locked attic contains a mysterious light.",
+        "Granny recoiled as a beam of light burst through the keyhole.",
+        "uneasy",
+        "The light ___ the darkness.",
+        [
+          "entered",
+          "pierced",
+          "reached"
+        ],
+        [
+          "A soft tick",
+          "A thunderous knock",
+          "A faint hum"
+        ],
+        "the silence above Granny’s staircase.",
+        [
+          "Dust floated beneath the attic hatch.",
+          "A brass key rested on the windowsill.",
+          "Granny held a flickering torch."
+        ]
+      ],
+      [
+        "The impossible footprints",
+        "Footprints appear inside a locked room.",
+        "Granny lurched backwards as wet footprints appeared across the carpet.",
+        "confused",
+        "The footprints ___ across the rug.",
+        [
+          "went",
+          "snaked",
+          "spread"
+        ],
+        [
+          "A faint hum",
+          "A sharp crack",
+          "A soft whisper"
+        ],
+        "the midnight silence in the spare room.",
+        [
+          "Mud stained the pale carpet.",
+          "The window latch remained firmly closed.",
+          "A cold draught touched Granny’s ankles."
+        ]
+      ],
+      [
+        "The backwards clock",
+        "A clock runs in reverse.",
+        "Granny grabbed the clock as its hands spun wildly backwards.",
+        "startled",
+        "The clock hands ___ around the dial.",
+        [
+          "moved",
+          "whirled",
+          "went"
+        ],
+        [
+          "A soft tick",
+          "A deafening chime",
+          "A quiet click"
+        ],
+        "the stillness of Granny’s study.",
+        [
+          "The clock face glowed pale green.",
+          "Books stood neatly on the shelves.",
+          "Granny’s watch showed twelve o’clock."
+        ]
+      ],
+      [
+        "The empty envelope",
+        "An apparently empty envelope contains a secret.",
+        "Granny dropped the envelope as glowing letters burst from its flap.",
+        "surprised",
+        "The glowing letters ___ above the desk.",
+        [
+          "floated",
+          "swirled",
+          "moved"
+        ],
+        [
+          "A faint rustle",
+          "A piercing whistle",
+          "A soft tap"
+        ],
+        "the quiet of Granny’s study.",
+        [
+          "Tiny symbols floated above the paper.",
+          "The desk lamp cast a narrow circle of light.",
+          "Granny’s fingers rested on the empty envelope."
+        ]
+      ],
+      [
+        "The mirror message",
+        "Granny sees a message in a mirror.",
+        "Granny stumbled away as crimson words crawled across the mirror.",
+        "uneasy",
+        "The letters ___ across the glass.",
+        [
+          "moved",
+          "crept",
+          "went"
+        ],
+        [
+          "A soft sigh",
+          "A chilling shriek",
+          "A faint hum"
+        ],
+        "the silence inside the bathroom.",
+        [
+          "Crimson letters glowed on the glass.",
+          "The bathroom tiles gleamed in the torchlight.",
+          "Granny stood beside the closed door."
+        ]
+      ]
+    ]
+  ],
+  [
+    "Imminent Danger",
+    2,
+    "Tension and atmosphere",
+    [
+      [
+        "The collapsing bridge",
+        "Granny crosses a damaged bridge.",
+        "Granny lunged for the rail as the bridge buckled beneath her.",
+        "terrified",
+        "The wooden planks ___ beneath Granny’s boots.",
+        [
+          "moved",
+          "splintered",
+          "shifted"
+        ],
+        [
+          "A faint creak",
+          "A thunderous crack",
+          "A quiet tap"
+        ],
+        "the uneasy silence above the ravine.",
+        [
+          "Loose ropes swung above the rushing river.",
+          "Granny gripped the wooden rail.",
+          "Grey clouds gathered over the mountains."
+        ]
+      ],
+      [
+        "The runaway scooter",
+        "Granny’s scooter is racing downhill.",
+        "Granny seized the handlebars as the scooter shot down the hill.",
+        "alarmed",
+        "The scooter ___ down the steep road.",
+        [
+          "went",
+          "hurtled",
+          "moved"
+        ],
+        [
+          "A faint beep",
+          "A piercing screech",
+          "A soft hum"
+        ],
+        "the quiet of the hillside.",
+        [
+          "The speedometer needle trembled near its limit.",
+          "Trees lined the narrow road.",
+          "Granny’s fingers tightened around the handlebars."
+        ]
+      ],
+      [
+        "The flooding tunnel",
+        "Water enters an underground tunnel.",
+        "Granny scrambled onto a ledge as water burst through the tunnel.",
+        "worried",
+        "Water ___ through the tunnel.",
+        [
+          "went",
+          "surged",
+          "moved"
+        ],
+        [
+          "A soft drip",
+          "A thunderous roar",
+          "A faint trickle"
+        ],
+        "the silence of the underground tunnel.",
+        [
+          "Brown water churned beneath the ledge.",
+          "Emergency lamps glowed along the ceiling.",
+          "Granny held her torch above her head."
+        ]
+      ],
+      [
+        "The falling satellite",
+        "A satellite falls towards the neighbourhood.",
+        "Granny dived beneath a bench as a satellite streaked across the sky.",
+        "frightened",
+        "The satellite ___ towards the rooftops.",
+        [
+          "went",
+          "plummeted",
+          "moved"
+        ],
+        [
+          "A faint whistle",
+          "A deafening boom",
+          "A quiet hum"
+        ],
+        "the evening calm above the suburb.",
+        [
+          "Orange trails streaked across the clouds.",
+          "The streetlights flickered along the road.",
+          "Granny crouched beneath the park bench."
+        ]
+      ],
+      [
+        "The storm on the roof",
+        "Granny is caught in a fierce storm.",
+        "Granny grabbed the chimney as a gust ripped tiles from the roof.",
+        "anxious",
+        "The wind ___ against the chimney.",
+        [
+          "blew",
+          "slammed",
+          "gusted"
+        ],
+        [
+          "A soft patter",
+          "A thunderous rumble",
+          "A faint hiss"
+        ],
+        "the tense silence above Granny’s house.",
+        [
+          "Rain lashed the slippery tiles.",
+          "Black clouds crowded the horizon.",
+          "Granny clung to the chimney’s brickwork."
+        ]
+      ],
+      [
+        "The closing airlock",
+        "An airlock threatens to trap Granny.",
+        "Granny flung herself sideways as the steel doors slid together.",
+        "desperate",
+        "The steel doors ___ shut.",
+        [
+          "moved",
+          "slammed",
+          "went"
+        ],
+        [
+          "A faint click",
+          "A deafening alarm",
+          "A soft beep"
+        ],
+        "the tense silence inside the spacecraft.",
+        [
+          "Red warning lights flashed above the doorway.",
+          "Steel panels lined the cramped corridor.",
+          "Granny stood beside the emergency lever."
+        ]
+      ]
+    ]
+  ],
+  [
+    "Against All Odds",
+    3,
+    "Character and emotion",
+    [
+      [
+        "The last cupcake",
+        "Granny must protect her last cupcake.",
+        "Granny threw herself across the counter as a robotic claw descended.",
+        "determined",
+        "The robotic claw ___ towards the plate.",
+        [
+          "moved",
+          "lunged",
+          "went"
+        ],
+        [
+          "A soft buzz",
+          "A piercing screech",
+          "A faint hum"
+        ],
+        "the tense silence inside the bakery.",
+        [
+          "A single cupcake rested on a china plate.",
+          "Granny’s jaw was clenched.",
+          "The robot’s metal fingers glinted beneath the lights."
+        ]
+      ],
+      [
+        "The trapped duckling",
+        "Granny tries to rescue a frightened duckling.",
+        "Granny plunged into the pond as the duckling vanished beneath the reeds.",
+        "worried",
+        "Granny ___ into the cold water.",
+        [
+          "went",
+          "plunged",
+          "moved"
+        ],
+        [
+          "A soft chirp",
+          "A desperate cry",
+          "A faint peep"
+        ],
+        "the stillness around the duck pond.",
+        [
+          "Wet reeds crowded the muddy bank.",
+          "Granny’s hands trembled in the water.",
+          "A tiny yellow head bobbed among the leaves."
+        ]
+      ],
+      [
+        "The broken trophy",
+        "Granny faces disappointment at the competition.",
+        "Granny lunged for the trophy as it tumbled off the table.",
+        "upset",
+        "The trophy ___ towards the floor.",
+        [
+          "went",
+          "plummeted",
+          "moved"
+        ],
+        [
+          "A faint tap",
+          "A deafening crash",
+          "A soft rustle"
+        ],
+        "the uneasy quiet inside the hall.",
+        [
+          "A cracked plaque lay on the table.",
+          "Granny’s lips were pressed tightly together.",
+          "Gold ribbons hung from the judging stand."
+        ]
+      ],
+      [
+        "The frightened robot",
+        "Granny discovers a trembling robot.",
+        "Granny raced across the workshop as the tiny robot toppled from its stand.",
+        "concerned",
+        "The robot ___ beneath the workbench.",
+        [
+          "went",
+          "scuttled",
+          "moved"
+        ],
+        [
+          "A gentle buzz",
+          "A piercing squeal",
+          "A faint hum"
+        ],
+        "the stillness inside the workshop.",
+        [
+          "The robot’s green eyes blinked rapidly.",
+          "Granny knelt beside the scattered screws.",
+          "A small dent marked the robot’s metal shoulder."
+        ]
+      ],
+      [
+        "The lost cadet",
+        "Granny searches for a missing radio cadet.",
+        "Granny sprinted through the hangar as a distress signal crackled from the speakers.",
+        "anxious",
+        "Granny ___ through the hangar.",
+        [
+          "went",
+          "sprinted",
+          "moved"
+        ],
+        [
+          "A faint whisper",
+          "A piercing alarm",
+          "A gentle hum"
+        ],
+        "the tense silence inside the hangar.",
+        [
+          "Empty helmets hung beside the doorway.",
+          "Granny’s knuckles whitened around the radio.",
+          "A red beacon flashed on the control desk."
+        ]
+      ],
+      [
+        "The unlikely ally",
+        "Granny must trust an alien stranger.",
+        "Granny seized the alien’s hand as the platform tilted into the darkness.",
+        "nervous",
+        "The platform ___ towards the abyss.",
+        [
+          "moved",
+          "lurched",
+          "went"
+        ],
+        [
+          "A faint click",
+          "A thunderous groan",
+          "A soft sigh"
+        ],
+        "the uneasy silence above the abyss.",
+        [
+          "The alien’s fingers curled around Granny’s wrist.",
+          "A narrow beam stretched between the platforms.",
+          "Granny’s boots scraped against the steel floor."
+        ]
+      ]
+    ]
+  ],
+  [
+    "Master Storyteller",
+    3,
+    "Combining opening techniques",
+    [
+      [
+        "The town without sound",
+        "The town suddenly falls silent.",
+        "Granny slammed on the brakes as every sound in the street vanished.",
+        "perplexed",
+        "Granny ___ to a halt beside the empty shops.",
+        [
+          "came",
+          "skidded",
+          "drew"
+        ],
+        [
+          "A faint tick",
+          "A piercing scream",
+          "A soft whisper"
+        ],
+        "the unnatural silence along the deserted street.",
+        [
+          "Empty cars stood beside the kerb.",
+          "Granny’s reflection stared back from a shop window.",
+          "A single red balloon hovered above the road."
+        ]
+      ],
+      [
+        "The garden beneath the stars",
+        "Granny’s garden floats into space.",
+        "Granny clutched the fence as her entire garden lifted into the sky.",
+        "amazed",
+        "The garden ___ above the rooftops.",
+        [
+          "went",
+          "soared",
+          "moved"
+        ],
+        [
+          "A faint hum",
+          "A thunderous rumble",
+          "A soft rustle"
+        ],
+        "the midnight stillness above the rooftops.",
+        [
+          "Stars glittered beyond the floating flower beds.",
+          "Granny’s garden rake rested against the fence.",
+          "A pale moon illuminated the vegetable patch."
+        ]
+      ],
+      [
+        "The time machine kettle",
+        "Granny’s kettle opens a window into another age.",
+        "Granny leapt aside as a dinosaur’s snout burst through a cloud of steam.",
+        "astonished",
+        "The steam ___ around the kitchen.",
+        [
+          "went",
+          "billowed",
+          "moved"
+        ],
+        [
+          "A quiet click",
+          "A deafening roar",
+          "A soft hiss"
+        ],
+        "the breakfast-time quiet inside the kitchen.",
+        [
+          "Steam curled around the kitchen cupboards.",
+          "A scaly snout hovered above the bench.",
+          "Granny clutched a chipped teacup."
+        ]
+      ],
+      [
+        "The city of glass",
+        "Granny enters a city made entirely of glass.",
+        "Granny flung her arms over her head as glass fragments rained onto the street.",
+        "alarmed",
+        "Glass fragments ___ onto the pavement.",
+        [
+          "fell",
+          "cascaded",
+          "dropped"
+        ],
+        [
+          "A faint tap",
+          "A thunderous crash",
+          "A soft rustle"
+        ],
+        "the uneasy silence among the glass towers.",
+        [
+          "Reflections shimmered across the transparent walls.",
+          "Granny stood beneath a narrow stone arch.",
+          "Sunlight scattered into rainbows across the pavement."
+        ]
+      ],
+      [
+        "The message from tomorrow",
+        "A message arrives from Granny’s future self.",
+        "Granny jerked away as her own face flashed across the radio screen.",
+        "confused",
+        "The image ___ across the radio screen.",
+        [
+          "appeared",
+          "flickered",
+          "showed"
+        ],
+        [
+          "A faint hum",
+          "A piercing burst of static",
+          "A soft click"
+        ],
+        "the midnight silence inside the radio room.",
+        [
+          "Granny’s face glowed on the tiny screen.",
+          "A clock above the desk showed midnight.",
+          "Granny’s hand rested beside the radio controls."
+        ]
+      ],
+      [
+        "The final portal",
+        "Granny discovers a portal leading home.",
+        "Granny dived through the doorway as the alien palace trembled around her.",
+        "hopeful",
+        "The portal ___ across the doorway.",
+        [
+          "appeared",
+          "blazed",
+          "formed"
+        ],
+        [
+          "A faint whisper",
+          "A thunderous roar",
+          "A soft hum"
+        ],
+        "the uneasy silence within the palace.",
+        [
+          "Golden light spilled across the marble floor.",
+          "Granny’s familiar garden shimmered beyond the doorway.",
+          "Doompickle’s abandoned crown rested beside a pillar."
+        ]
+      ]
+    ]
+  ]
+];
+  const missions=[{...mission,title:'Alien Invasion',opener:'Action and powerful verbs.',sets},...packs.map((p,i)=>({...mission,id:'hook-mission-'+(i+2),title:p[0],level:p[1],opener:p[2]+'.',sets:p[3].map(a=>{
+    const [title,opener,action,emotion,verb,verbs,sounds,setting,parts]=a;
+    const item=makeSet(title,opener,['It was an ordinary day.',action,opener],'Granny was really very '+emotion+'.',[2,3],'Choose the verb that best conveys the movement or sound: '+verb,verbs,[sounds,['disturbed','shattered','interrupted'],['the quiet.',setting,'the silence.']],parts);
+    item.items[3].prompt='Build a dramatic opening with a striking sound, a forceful verb and a specific setting.';
+    return item;
+  })}))];
+  missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
+  function missionSets(s){const m=global.SLICE_MISSIONS[s.missionId];return m&&m.sets?m.sets:sets;}
+  function currentItems(s){return missionSets(s)[s.screenIndex].items;}
   function resetSet(s){
     s.answers=[null,[],null,[null,null,null],[],''];
     s.orders=[shuffled(3),null,shuffled(3),[shuffled(3),shuffled(3),shuffled(3)],shuffled(3)];
@@ -78,8 +813,8 @@
     for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
     return a;
   }
-  function startSession() {
-    const s={missionId:mission.id,rewardId:'hook',screenIndex:0,wrongChecks:0,firstTryFail:false,paragon:false,bank:0,cleared:0,budget:0,done:false};resetSet(s);return s;
+  function startSession(selected=missions[0]) {
+    const s={missionId:selected.id,rewardId:'hook',screenIndex:0,wrongChecks:0,firstTryFail:false,paragon:false,bank:0,cleared:0,budget:0,done:false};resetSet(s);return s;
   }
   function reviewText(s) {
     const items=currentItems(s);
@@ -114,17 +849,17 @@
     }
     s.screenPassed=true;s.cleared++;
     s.lastGain=s.screenHadWrong?14:18;s.bank+=s.lastGain;
-    s.paragon=!s.firstTryFail&&s.cleared===sets.length;
-    s.budget=s.cleared===sets.length?(s.paragon?100:Math.max(40,Math.min(92,s.bank))):s.bank;
+    s.paragon=!s.firstTryFail&&s.cleared===missionSets(s).length;
+    s.budget=s.cleared===missionSets(s).length?(s.paragon?100:Math.max(40,Math.min(92,s.bank))):s.bank;
     return 'passed';
   }
   function nextSet(s){
-    if(!s.screenPassed||s.screenIndex>=sets.length-1)return false;
+    if(!s.screenPassed||s.screenIndex>=missionSets(s).length-1)return false;
     s.screenIndex++;resetSet(s);return true;
   }
   function render(root,opts) {
     const s=opts.session;
-    const set=sets[s.screenIndex],items=set.items;
+    const sets=missionSets(s),set=sets[s.screenIndex],items=set.items;
     s.results=s.results||items.map(()=>null);
     let passed=s.screenPassed,celebrating=false;
     const wrap=el('div',{class:'slice-screen forge-dialogue'});
@@ -197,5 +932,5 @@
     }
     paintHeader();panels.forEach((_,i)=>paintPanel(i));
   }
-  global.ForgeHook={startSession,render,check,checkSet,nextSet,reviewText,writingValid,sets,items:firstItems};
+  global.ForgeHook={startSession,render,check,checkSet,nextSet,reviewText,writingValid,sets,missions,items:firstItems};
 })(window);
