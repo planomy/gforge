@@ -5215,8 +5215,8 @@ function randomHatchDays() {
 function receiveCritterEgg(topic) {
   const days = randomHatchDays();
   const today = todayStr();
-  if(getCritterRecord(topic))return;
   state.pendingCritterDeliveries=(state.pendingCritterDeliveries||[]).filter(p=>p.topic!==topic);
+  if(getCritterRecord(topic)){saveState();return;}
   state.critters[topic] = {
     eggDate: today,
     hatchDate: addDaysToDateStr(today, days),
@@ -5239,8 +5239,11 @@ function queueCritterForTheme(topic) {
 }
 function retroactiveCritterQueue() {
   for (const topic of CRITTER_TOPICS) {
-    if (getCritterRecord(topic) || state.themesCritterQueued.includes(topic)) continue;
-    if (isThemeComplete(topic)) queueCritterForTheme(topic);
+    if (getCritterRecord(topic)) continue;
+    if (isThemeComplete(topic)) {
+      if(state.themesCritterQueued.includes(topic)&&!state.pendingCritterDeliveries.some(p=>p.topic===topic))state.themesCritterQueued=state.themesCritterQueued.filter(t=>t!==topic);
+      queueCritterForTheme(topic);
+    }
   }
 }
 function processCritterHatches(interactive) {
@@ -5904,18 +5907,20 @@ function playCritterDeliveryAnimation(topic, onDone) {
 }
 function runCritterBirthSequence(topic, onDone) {
   if (!arcade) { if (onDone) onDone(); return; }
+  const run=arcade;
   arcade.paused = true;
   preloadCritterImg(topic, 'birth_ship');
   preloadCritterImg(topic, 'card');
   preloadCritterImg(topic, 'egg');
   const afterLanding = () => {
+    if(arcade!==run)return;
     receiveCritterEgg(topic);
     showCritterRevealCard(topic, () => {
       if (onDone) onDone();
     });
   };
   const img = CRITTER_IMGS[`${topic}/birth_ship`];
-  const startAnim = () => playCritterDeliveryAnimation(topic, afterLanding);
+  const startAnim = () => {if(arcade===run)playCritterDeliveryAnimation(topic, afterLanding);};
   if (img && img.complete && img.naturalHeight > 0) {
     startAnim();
   } else if (img) {
@@ -6689,6 +6694,7 @@ function openHowToPlayCarousel() {
 }
 
 function renderHowToPlay() {
+  if(arcade)endArcade();
   const app = $('#app');
   app.innerHTML = '';
   app.appendChild(topbar());
@@ -6863,6 +6869,7 @@ function correctParagraph(story) {
 
 /* --------------------- VIEWS --------------------- */
 function render() {
+  if(arcade)endArcade();
   hideLadderFloatTip();
   const app = $('#app');
   if (!app) return;
@@ -7688,6 +7695,7 @@ function finishStory() {
 
 /* --------------------- MY STORIES GALLERY --------------------- */
 function renderGallery() {
+  if(arcade)endArcade();
   const app = $('#app');
   app.innerHTML = '';
   app.appendChild(topbar());
@@ -7779,6 +7787,7 @@ function downloadAllParagraphs() {
 
 /* --------------------- PROGRESS OVERVIEW --------------------- */
 function renderProgress() {
+  if(arcade)endArcade();
   const app = $('#app');
   app.innerHTML = '';
   app.appendChild(topbar());
@@ -9112,6 +9121,7 @@ function showForgePatch(a){
   flashArcHudBanner('PATCH KIT','HIT ABSORBED',0,'mega');return true;
 }
 function startArcade(opts = {}) {
+  if(arcade)endArcade();
   clearDeathAlert();
   arcLoadAudioPrefs();
   arcAudio.musicDuck = 1;
@@ -9211,7 +9221,9 @@ function startArcade(opts = {}) {
   //   Replay/dev  → no cinematic (would burn out fast on rapid replays);
   //                 jumps straight into Get Ready / Granny portrait
   // The player can skip the SAVE US cinematic with any key, click, or tap.
+  const currentRun=arcade;
   const showGetReady = () => {
+    if(arcade!==currentRun)return;
     const secs = Math.round(duration / 1000);
     const sub = streakBonus
       ? `${secs} seconds (streak bonus!) — score as much as you can!`
@@ -9219,7 +9231,7 @@ function startArcade(opts = {}) {
     showArcOverlay('Get Ready!', sub);
     // 2-second hold (up from 1s) gives players more time to read the
     // duration / streak-bonus subtitle before the round really kicks in.
-    setTimeout(() => hideArcOverlay(), 2000);
+    setTimeout(() => {if(arcade===currentRun)hideArcOverlay();}, 2000);
   };
   const showGrannyIntro = () => {
     if (!arcade) return;
@@ -9241,7 +9253,7 @@ function startArcade(opts = {}) {
     if (opts.skipIntro) {
       arcade.paused = false;
       showGetReady();
-      setTimeout(() => { if (arcade) hideArcOverlay(); }, 900);
+      setTimeout(() => { if (arcade===currentRun) hideArcOverlay(); }, 900);
       return;
     }
     if (grannyRound) {
@@ -9270,12 +9282,13 @@ function startArcade(opts = {}) {
       showGetReady();
     }
   };
+  const run=arcade;
   const pendingDelivery = Array.isArray(state.pendingCritterDeliveries) && state.pendingCritterDeliveries.length
     ? state.pendingCritterDeliveries[0]
     : null;
   if (pendingDelivery && pendingDelivery.topic) {
     saveState();
-    runCritterBirthSequence(pendingDelivery.topic, runBaseIntro);
+    runCritterBirthSequence(pendingDelivery.topic, () => {if(arcade===run)runBaseIntro();});
   } else {
     runBaseIntro();
   }
@@ -9854,6 +9867,12 @@ function drawArcPilotOverlay() {
   ctx.clearRect(0, 0, cnv.width, cnv.height);
   if (!arcade || !arcade.active) return;
   drawArcPilotSeat(ctx);
+  const im=arcade.sidekickImg;
+  if(im&&im.complete&&im.naturalWidth>0&&!arcade.over&&!arcade.deathCinematic){
+    const size=58,scale=size/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;
+    const x=ARC_W*.12,y=ARC_H*.87+Math.sin(performance.now()*.003)*2;
+    ctx.save();ctx.shadowColor='#6ee7ff';ctx.shadowBlur=8;ctx.drawImage(im,x-w/2,y-h/2,w,h);ctx.restore();
+  }
   for (const pt of arcade.particles || []) {
     if (pt.type === 'roach') drawDeathRoach(ctx, pt);
   }
@@ -10577,6 +10596,8 @@ for (const key of Object.keys(ARC_CINEMATIC_SRC)) {
 // fade-out exposes the canvas (aliens, ship) until the next overlay
 // fades back in.
 function showArcadeCinematicCard(src, holdMs, onDone, opts) {
+  const run=arcade;
+  const callback=onDone;onDone=()=>{if(arcade===run&&callback)callback();};
   opts = opts || {};
   const handoff = !!opts.handoff;
   const cardClass = (opts.cardClass || '').trim();
@@ -10750,7 +10771,8 @@ function arcadeLoop(ts) {
     arcade.raf = null;
     if (!arcade.resultShown) {
       arcade.resultShown = true;
-      setTimeout(() => showArcadeResult(), 600);
+      const run=arcade;
+      setTimeout(() => {if(arcade===run&&run.active)showArcadeResult();}, 600);
     }
   }
 }
