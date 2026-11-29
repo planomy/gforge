@@ -4419,6 +4419,35 @@
 @media(min-width:900px) and (min-height:550px){.gb-command .gb-cinematic-header:before{background-size:100% 100%,max(100%,calc((100dvh - 10px)*.10*8.9)) auto}}
 @media(max-width:1100px){.gb-command .gb-cinematic-header .brand .brand-wordmark,.gb-command .gb-cinematic-header .brand .brand-granny{height:60px}.gb-command .gb-cinematic-header .critter-slot{width:clamp(25px,3.1cqw,40px)}}
 @media(max-width:899px){.gb-command .gb-cinematic-header{grid-template-columns:auto 1fr;grid-template-rows:auto auto}.gb-command .gb-cinematic-header .critter-nest{grid-column:2;grid-row:1;justify-self:end}.gb-command .gb-cinematic-header .row-wrap{grid-column:1/-1;grid-row:2;justify-self:end;flex-wrap:wrap}.gb-command .gb-cinematic-header:before{background-size:100% 100%,auto max(300%,calc(100cqw * .3333));}}
+</style><style>
+.gb-command .gb-left .stat{position:relative;overflow:hidden;padding:7px 8px 7px 42px;background:linear-gradient(135deg,#382447,#170d24);border:1px solid #9d784c;box-shadow:inset 0 0 12px #edac2a16;text-align:left}
+.gb-command .gb-left .stat:before{content:'';position:absolute;left:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;background:center/contain no-repeat;filter:drop-shadow(0 0 5px #ffd06266)}
+.gb-command .gb-left .gb-xp:before{background-image:url('topbar/xp.png')}
+.gb-command .gb-left .gb-money:before{background-image:url('ui/hud/coins.png')}
+.gb-command .gb-left .stat .v{font-size:clamp(22px,2.2cqw,38px);color:#ffda77;line-height:1.1;text-shadow:0 2px 2px #000;overflow-wrap:anywhere}
+.gb-command .gb-left .stat .k{font-size:clamp(10px,.85cqw,14px)}
+.gb-command .gb-daily{position:relative;isolation:isolate;overflow:hidden;flex:0 0 auto;min-height:clamp(68px,10vh,118px);display:flex;align-items:center;border:1px solid #ca984e;border-radius:9px;background:linear-gradient(100deg,#291939,#180d22);box-shadow:inset 0 0 8px #ec9a2844;text-align:left}
+.gb-command .gb-daily-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.gb-command .gb-daily:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,transparent,#130c20bb 45%,#130c20f0)}
+.gb-command .gb-daily-content{padding:6px 8px;margin-left:36%;display:flex;flex-direction:column;gap:3px;min-width:0}
+.gb-command .gb-daily-kicker{font-size:clamp(9px,.8cqw,14px);color:#ffe485;font-weight:900;line-height:1.1}
+.gb-command .gb-daily-title{font-size:clamp(12px,1.15cqw,19px);line-height:1.15;text-shadow:0 1px 3px #000}
+.gb-command .gb-daily .btn{align-self:flex-start}
+.gb-command .gb-forges{column-gap:clamp(9px,1.05cqw,20px)}
+.gb-command .gb-dot{width:clamp(9px,.92cqw,15px);border:1.5px solid #b69b76}
+.gb-command .gb-dot.done{box-shadow:0 0 9px #ffc44a,inset 0 0 4px #fff}
+.gb-command .gb-hangar-chamber{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;flex:1;min-height:0;width:100%;border:1px solid #85629d;border-radius:9px;overflow:hidden;background:radial-gradient(ellipse at 50% 100%,#9653ed99,transparent 65%),repeating-linear-gradient(90deg,transparent 0 18%,#9d8bb31f 18% 19%,transparent 19% 25%),linear-gradient(#090c24,#21143b);box-shadow:inset 0 0 18px #a95dff66}
+.gb-command .gb-hangar-chamber:before{content:'';position:absolute;bottom:4%;left:8%;right:8%;height:18%;border:2px solid #b278ff;border-radius:50%;background:#5d31a655;box-shadow:0 0 18px #c95aff;z-index:-1}
+.gb-command .gb-hangar-chamber .gb-reward-art{flex:0 1 auto;max-height:17vh;min-height:0;height:auto;width:90%;border:0;background:none;box-shadow:none;filter:drop-shadow(0 0 10px #c087ff)}
+.gb-command .boom-guide-step img{width:clamp(36px,4.2cqw,65px);height:clamp(30px,3.2cqw,48px);object-fit:contain;border-radius:4px}
+.gb-command .gb-cinematic-header:after{content:'';position:absolute;inset:3px;border-radius:8px;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 34% 70%,#ffb63e22,transparent 24%);animation:gb-reactor-breathe 5s ease-in-out infinite}
+.gb-command .gb-pet .gb-art-egg{animation:gb-egg-glow 4.8s ease-in-out infinite}
+.gb-command .gb-steps:before{background:linear-gradient(90deg,#c38a38,#8352db,#ffc754,#483b66);background-size:250% 100%;animation:gb-energy-flow 7s linear infinite}
+@keyframes gb-reactor-breathe{0%,100%{opacity:.15}50%{opacity:1}}
+@keyframes gb-egg-glow{0%,100%{filter:drop-shadow(0 0 3px #ac53f733)}50%{filter:drop-shadow(0 0 10px #c75bfc99)}}
+@keyframes gb-energy-flow{0%{background-position:100% 0}100%{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.gb-command .gb-cinematic-header:after,.gb-command .gb-pet .gb-art-egg,.gb-command .gb-steps:before{animation:none}}
+@media(max-width:1100px){.gb-command .gb-left .stat{padding-left:30px}.gb-command .gb-left .stat:before{width:22px;height:22px;left:4px}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -7292,6 +7321,22 @@ function buildCommandCollection(){
   next.onclick=()=>{commandCollectionIndex++;refresh();};
   wrap.appendChild(heading);wrap.appendChild(el('div',{class:'gb-card-carousel'},prev,art,next));wrap.appendChild(label);refresh();return wrap;
 }
+function buildCommandDaily(){
+  const dq=ensureDailyQuest();
+  const story=dq&&STORIES.find(s=>s.id===dq.storyId);
+  if(!story)return null;
+  const tile=el('section',{class:'gb-daily'+(dq.claimed?' claimed':'')});
+  const cover=el('img',{class:'gb-daily-cover',alt:'',draggable:false});
+  let i=0;
+  const load=()=>{if(i<ART_EXT_ORDER.length)cover.src='art/'+story.id+'.'+ART_EXT_ORDER[i++];else{cover.onerror=null;cover.src='assets/promo/how-to-forge.png';}};
+  cover.onerror=load;load();
+  tile.appendChild(cover);
+  const body=el('div',{class:'gb-daily-content'},el('div',{class:'gb-daily-kicker'},dq.claimed?'TODAY’S SPECIAL · CLAIMED':'TODAY’S SPECIAL · 2× XP'),el('strong',{class:'gb-daily-title'},story.title));
+  if(!dq.claimed)body.appendChild(el('button',{type:'button',class:'btn primary',onclick:()=>{state.selectedTopic=story.topic;startForge(story.id);}},'FORGE NOW →'));
+  else body.appendChild(el('span',{class:'gb-caption'},'New challenge tomorrow'));
+  tile.appendChild(body);
+  return tile;
+}
 function renderHome(app) {
   // Native state and actions only; classic view remains available for rollback.
   if(new URLSearchParams(location.search).has('classicHome')) return renderClassicHome(app);
@@ -7313,10 +7358,11 @@ function renderHome(app) {
   const left=panel();left.classList.add('gb-left');
   left.appendChild(el('h2',{},'Welcome back, '+state.name+'!'));
   
-  const money=stat('Coins',state.coins||0);money.classList.add('gb-money');
-  left.appendChild(el('div',{class:'gb-statline'},stat('Lifetime XP',state.totalXpEarned||0),money));
+  const money=stat('Coins',Number(state.coins||0).toLocaleString());money.classList.add('gb-money');
+  const xp=stat('Lifetime XP',Number(state.totalXpEarned||0).toLocaleString());xp.classList.add('gb-xp');
+  left.appendChild(el('div',{class:'gb-statline'},xp,money));
   left.appendChild(el('p',{class:'gb-caption'},'Streak: '+(state.streak||0)+' 🔥 · High score: '+(state.bestArcadeScore||0)));
-  const daily=buildDailyQuestTile({compact:true});if(daily)left.appendChild(daily);
+  const daily=buildCommandDaily();if(daily)left.appendChild(daily);
   left.appendChild(buildCommandCollection());
   left.appendChild(buildStreakLadderEl());
   main.appendChild(left);
@@ -7339,7 +7385,7 @@ function renderHome(app) {
   const upgrade=panel(),next=nextShipUnlock();
   upgrade.appendChild(el('h2',{},'Your next cockpit'));
   const ship=next?next.ship:getEquippedShip();
-  upgrade.appendChild(el('img',{class:'gb-reward-art',src:ship.src,alt:ship.name}));
+  upgrade.appendChild(el('div',{class:'gb-hangar-chamber'},el('img',{class:'gb-reward-art',src:ship.src,alt:ship.name})));
   upgrade.appendChild(el('h3',{},next?cockpitForShip(ship.id).name:'All XP cockpits unlocked'));
   upgrade.appendChild(meter(next?100*next.xp/next.cost:100));
   upgrade.appendChild(el('p',{class:'gb-caption'},next?next.xp.toLocaleString()+' / '+next.cost.toLocaleString()+' XP · '+next.need.toLocaleString()+' to go':'Choose your cockpit in the Hangar'));
@@ -7358,7 +7404,7 @@ function renderHome(app) {
   conquest.appendChild(steps);conquest.appendChild(el('div',{class:'gb-art-realm',role:'img','aria-label':'Alien world artwork'}));conquest.appendChild(btn('VIEW PROGRESS',renderProgress));root.appendChild(conquest);
   const guide=el('section',{class:'panel boom-guide','aria-label':'How Granny Boom works'},el('h2',{},'HOW GRANNY BOOM WORKS'));
   const row=el('div',{class:'boom-guide-grid'});
-  for(const step of [{title:'WRITE',copy:'Complete writing missions.',art:FORGES[0].art},{title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Finish missions to earn eggs.',art:'pets/shared/egg.png'},{title:'BATTLE',copy:'Power up and blast the aliens!',art:'ui/cockpits/royal_plasma.png'}])row.appendChild(el('div',{class:'boom-guide-step'},el('img',{src:step.art,alt:''}),el('div',{},el('h3',{},step.title),el('p',{},step.copy))));
+  for(const step of [{title:'WRITE',copy:'Complete writing missions.',art:'assets/promo/how-to-forge.png'},{title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Finish missions to earn eggs.',art:'assets/promo/earn-xp.png'},{title:'BATTLE',copy:'Power up and blast the aliens!',art:'assets/promo/firepower.png'}])row.appendChild(el('div',{class:'boom-guide-step'},el('img',{src:step.art,alt:''}),el('div',{},el('h3',{},step.title),el('p',{},step.copy))));
   guide.appendChild(row);root.appendChild(guide);
   
   app.appendChild(root);
