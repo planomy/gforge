@@ -4510,6 +4510,13 @@
 .av-buy{width:100%;font-weight:900;font-size:clamp(8px,.88cqw,13px);min-height:24px;line-height:1.1;padding:5px 2px;border-radius:5px;border:1px solid #d396ff;background:linear-gradient(#9d50db,#4b1d92);color:white;cursor:pointer}.av-buy:disabled{background:#151c2d;border-color:#5e687b;color:#d8deeb;cursor:default}.av-buy.active,.av-buy.owned{background:linear-gradient(#198b4d,#074323);border-color:#6dfb91;color:#e8fff1}
 .av-side{min-width:0;display:flex;flex-direction:column;gap:8px}.av-test{width:100%;padding:8px 4px;font-weight:1000;color:#e8ffe3;background:linear-gradient(#167c27,#073d17);border:2px solid #7cff55;box-shadow:0 0 10px #69ff5966,inset 0 0 8px #9aff5855;border-radius:7px;font-size:clamp(13px,1.55cqw,24px);cursor:pointer}.av-test small{display:block;font-size:clamp(8px,.7cqw,11px);letter-spacing:.03em;margin-top:2px}.av-test:hover{filter:brightness(1.2)}.av-load,.av-detail{border:1px solid #6899c7;background:#0d192d;border-radius:8px;padding:8px}.av-load h3{text-align:center;color:#c7ebff;font-size:clamp(12px,1.4cqw,20px);margin:0 0 8px}.av-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.av-slot{min-width:0;border:1px solid var(--av);border-radius:5px;background:rgba(var(--avrgb),.1);color:#fff;padding:4px;cursor:pointer}.av-slot strong{display:block;text-transform:uppercase;color:var(--av);font-size:clamp(7px,.64cqw,10px)}.av-slot small{display:block;font-size:clamp(8px,.7cqw,11px);line-height:1.15;min-height:2.3em}.av-slot .av-art-fallback{font-size:clamp(16px,2cqw,34px)}.av-empty{font-size:clamp(20px,3cqw,40px);color:var(--av)}.av-detail{border-color:var(--av);flex:1;display:flex;flex-direction:column;gap:6px}.av-detail-art{background:radial-gradient(ellipse,rgba(var(--avrgb),.3),#060d1c 72%);border:1px solid rgba(var(--avrgb),.5);border-radius:6px;overflow:hidden}.av-detail-art .av-art{aspect-ratio:1.8}.av-detail-art .av-art-fallback{font-size:clamp(45px,7cqw,115px)}.av-detail h3{margin:0;color:#ffdc82;font-size:clamp(15px,1.8cqw,26px);text-transform:uppercase;line-height:1.1}.av-detail p{font-size:clamp(10px,1cqw,15px);margin:0;color:#e5eafa}.av-detail-meta{color:#b7c9e7;font-size:clamp(9px,.8cqw,12px);margin:auto 0 3px}.gb-command .gb-money[role=button]{cursor:pointer}.gb-command .gb-money[role=button]:hover{filter:brightness(1.2)}
 @media(max-width:850px){.av-layout{grid-template-columns:1fr}.av-side{display:grid;grid-template-columns:1fr 1fr}.av-detail{grid-column:1/-1}.av-detail-art .av-art{max-height:160px}.av-cards{grid-template-columns:repeat(6,minmax(0,1fr))}.av-header{gap:5px;padding:6px}.av-brand{max-width:75px}}@media(max-width:520px){.av-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.av-side{display:flex}.av-brand{display:none}.av-header{grid-template-columns:1fr auto auto}}
+</style><style>
+.av-art .av-atlas-window{width:100%;max-height:100%;display:block;background-image:url('assets/gb2/armoury/atlas.png');background-repeat:no-repeat;border-radius:4px;filter:saturate(1.06);mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent)}
+.av-card .av-art{aspect-ratio:1.6}
+.av-detail-art .av-atlas-window{width:100%}
+.av-slot .av-atlas-window{mask-image:none}
+.av-header{background-image:linear-gradient(90deg,#0b122644,#0b1226d9 32%,#0b1226c9 78%,#0b1226),url('assets/gb2/orbital-header.jpg');background-size:cover;background-position:center}
+.av-card:hover .av-atlas-window{filter:saturate(1.2) brightness(1.12)}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -6573,10 +6580,22 @@ function initArcadeUpgrades(a, trialLoadout) {
 const ARMOURY_WIRED = new Set(ArmouryV2.catalog.map(u=>u.id));
 const ARMOURY_SYMBOLS={afterburn:'🔥',triple:'☄',skewer:'➶',seeker:'🚀',chain:'ϟ',doom:'💥',bubble:'⬡',titanium:'🛡',repair:'🤖',emp:'◎',freeze:'❄',core:'∞',magnet:'🧲',turbo:'⚡',wingman:'🛸',recipe:'🧁',reactor:'✦',blackhole:'◉'};
 let armourySelection='seeker';
+// Art-only atlas windows, measured against the approved 1536×1024 concept.
+const ARMOURY_ART_CROPS={
+ afterburn:[46,301,160,94],triple:[229,301,154,94],skewer:[405,301,156,94],seeker:[583,301,153,94],chain:[760,301,156,94],doom:[936,301,153,94],
+ bubble:[46,540,160,89],titanium:[229,540,154,89],repair:[405,540,156,89],emp:[583,540,153,89],freeze:[760,540,156,89],core:[936,540,153,89],
+ magnet:[46,778,160,99],turbo:[229,778,154,99],wingman:[405,778,156,99],recipe:[583,778,153,99],reactor:[760,778,156,99],blackhole:[936,778,153,99]
+};
 function armouryArt(u,cls=''){
+ const crop=ARMOURY_ART_CROPS[u.id];
  const node=el('div',{class:'av-art '+cls},el('span',{class:'av-art-fallback','aria-hidden':'true'},ARMOURY_SYMBOLS[u.id]||'✦'));
- const img=el('img',{src:'assets/gb2/armoury/'+u.id+'.png',alt:'',draggable:false});
- img.onload=()=>node.classList.add('has-art');img.onerror=()=>img.remove();node.appendChild(img);return node;
+ if(!crop)return node;
+ const [x,y,w,h]=crop;
+ const art=el('span',{class:'av-atlas-window','aria-hidden':'true'});
+ art.style.aspectRatio=w+'/'+h;
+ art.style.backgroundSize=(1536/w*100)+'% '+(1024/h*100)+'%';
+ art.style.backgroundPosition=(x/(1536-w)*100)+'% '+(y/(1024-h)*100)+'%';
+ node.appendChild(art);node.classList.add('has-art');return node;
 }
 function openSkillTree(){
  const A=ArmouryV2;
