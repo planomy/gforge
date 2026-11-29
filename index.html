@@ -5106,7 +5106,7 @@ const CRITTER_DEFS = {
 };
 // Same order as theme tabs (Sport → Horror) for nest slots + gallery carousel.
 const EXTRA_EGG_TOPICS={dialogue:'sport',hook:'adventure',power:'fantasy',sense:'scifi',fixit:'mystery'};
-for(const [id,base] of Object.entries(EXTRA_EGG_TOPICS))CRITTER_DEFS[id]={...CRITTER_DEFS[base],label:({dialogue:'Dialogue',hook:'Hook',power:'Power Words',sense:'Sense',fixit:'Fix-It'})[id]};
+for(const [id,base] of Object.entries(EXTRA_EGG_TOPICS))CRITTER_DEFS[id]={...CRITTER_DEFS[base],label:({dialogue:'Dialogue',hook:'Hook',power:'Power Forge',sense:'Sense',fixit:'Fix-It'})[id]};
 const CRITTER_TOPICS = [...TOPICS.map(t => t.id),...Object.keys(EXTRA_EGG_TOPICS)];
 const CRITTER_IMGS = {};
 const BABY_CARD_DEFS = {
@@ -6985,7 +6985,7 @@ const FORGES = [
   { id: 'dialogue', name: 'Dialogue Forge', blurb: 'Speech marks, tags, and who-said-what — then load the guns.', art: 'forges/dialogue.png', mode: 'full' },
   { id: 'hook', name: 'Hook Forge', blurb: 'Openings that grab — tension, curiosity, in media res.', art: 'forges/hook.png', mode: 'full',
     tips: ['Start mid-action or mid-trouble — skip the alarm-clock wake-up.', 'Ask a question the reader needs answered.', 'Drop one concrete detail that feels wrong or dangerous.'] },
-  { id: 'power', name: 'Power Words', blurb: 'Upgrade weak vocabulary without purple prose.', art: 'forges/power.png', mode: 'full',
+  { id: 'power', name: 'Power Forge', blurb: 'Upgrade weak vocabulary without purple prose.', art: 'forges/power-forge.svg', mode: 'full',
     tips: ['Swap vague verbs (went, got, did) for ones that show how.', 'One strong word beats three fancy ones.', 'Keep the voice of a kid writer — clear, not thesaurus-y.'] },
   { id: 'sense', name: 'Sense Forge', blurb: 'Concrete see / hear / touch / smell / feel detail.', art: 'forges/sense.png', mode: 'full',
     tips: ['Name what the character notices first with their body.', 'Prefer specific: “wet chalk” over “bad smell”.', 'Mix senses — don’t only paint pictures.'] },
@@ -7876,7 +7876,7 @@ function renderProgress() {
 
   // All five additional writing Forges.
   const records=window.SliceApp?window.SliceApp.loadV2().missions:{};
-  for(const [strand,label] of Object.entries({dialogue:'Dialogue Forge',hook:'Hook Forge',power:'Power Words',sense:'Sense Forge',fixit:'Fix-It Forge'})){
+  for(const [strand,label] of Object.entries({dialogue:'Dialogue Forge',hook:'Hook Forge',power:'Power Forge',sense:'Sense Forge',fixit:'Fix-It Forge'})){
     const missions=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===strand);
     const panel=el('div',{class:'panel topic-matrix'});
     panel.appendChild(el('h3',{},label+' · '+missions.filter(m=>records[m.id]?.complete).length+' / '+missions.length+' completed'));

@@ -7,7 +7,7 @@
   const isSense = () => MISSION_ID.startsWith('sense-');
   const isFixit = () => MISSION_ID.startsWith('fixit-');
   const strand = () => isFixit() ? 'fixit' : isSense() ? 'sense' : isPower() ? 'power' : isHook() ? 'hook' : 'dialogue';
-  const forgeName = () => isFixit() ? 'Fix-It Forge' : isSense() ? 'Sense Forge' : isPower() ? 'Power Words' : isHook() ? 'Hook Forge' : 'Dialogue Forge';
+  const forgeName = () => isFixit() ? 'Fix-It Forge' : isSense() ? 'Sense Forge' : isPower() ? 'Power Forge' : isHook() ? 'Hook Forge' : 'Dialogue Forge';
   const engine = () => isFixit() ? global.ForgeFixit : isSense() ? global.ForgeSense : isPower() ? global.ForgePower : isHook() ? global.ForgeHook : global.ForgeDialogue;
 
   const slice = {
