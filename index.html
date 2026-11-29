@@ -4682,12 +4682,12 @@ function drawArcPortDebug(ctx) {
   ctx.fillText(strip, ARC_W * 0.5, 12);
   ctx.restore();
 }
-const STORE_KEY = 'grannyboom.armoury-dev.v2';
+const STORE_KEY = DEV_MODE ? 'grannyboom.armoury-dev.v2' : 'grannyboom.v1';
 // Legacy keys we migrate from on first load so existing testers keep their
 // XP, ships, streaks, paragraphs, etc. Walked oldest-first so each rename
 // generation auto-upgrades. Add new entries to the FRONT of the list when
 // renaming again later.
-const LEGACY_STORE_KEYS = [];
+const LEGACY_STORE_KEYS = DEV_MODE ? [] : ['gforge.v1', 'gforce.v1'];
 
 function defaultState() {
   return {
@@ -8446,7 +8446,7 @@ function openTrophyModal() {
       });
       if (ok) {
         localStorage.removeItem(STORE_KEY);
-        localStorage.removeItem('grannyboom.armoury-dev.slice.v2');
+        localStorage.removeItem(DEV_MODE ? 'grannyboom.armoury-dev.slice.v2' : 'grannyboom.v2');
         for (const oldKey of LEGACY_STORE_KEYS) {
           try { localStorage.removeItem(oldKey); } catch (_) {}
         }
