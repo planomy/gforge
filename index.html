@@ -7077,7 +7077,7 @@ function renderSentenceForge(app) {
     const cover=el('img',{alt:s.title,loading:'lazy',decoding:'async',style:{display:'block',width:'100%',aspectRatio:'3 / 2',objectFit:'contain',background:'#100b19',borderRadius:'10px',marginBottom:'10px'}});
     let ext=0;
     const loadCover=()=>{if(ext<ART_EXT_ORDER.length){cover.src='art/'+s.id+'.'+ART_EXT_ORDER[ext++];}else{cover.onerror=null;cover.src='forges/sentence.png';}};
-    if(s.topic==='horror')cover.style.filter='brightness(1.65) contrast(0.90) saturate(1.12)';
+    if(s.topic==='horror'||s.topic==='mystery')cover.style.filter='brightness(1.65) contrast(0.90) saturate(1.12)';
     cover.onerror=loadCover;loadCover();
     card.appendChild(cover);
     card.appendChild(el('div',{class:'slice-mission-meta'},'Mission '+(i+1)+' · Level '+s.level));
