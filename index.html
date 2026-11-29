@@ -4388,6 +4388,21 @@
 .gb-command .gb-rewards>.gb-panel{justify-content:space-evenly}
 }
 @media(max-width:899px){.gb-command .gb-single-card img{height:160px}.gb-command .gb-banner{min-height:55px}}
+</style><style>
+.gb-command .brand .brand-wordmark{height:clamp(75px,7.4vh,110px);margin:0}
+.gb-command .brand .brand-granny{height:clamp(77px,7.6vh,112px);margin:-3px 0 -3px -15px}
+.gb-command .gb-single-collection{flex:0 1 auto;min-height:0;gap:5px}
+.gb-command .gb-card-carousel{flex:0 1 auto;height:clamp(100px,26vh,300px)}
+.gb-command .gb-single-card img{max-height:100%}
+.gb-command .gb-left .gb-statline{gap:6px;align-items:stretch}
+.gb-command .gb-left .stat{min-height:clamp(50px,7vh,85px);padding:7px 10px;display:flex;flex-direction:column;justify-content:center;flex:1;min-width:0}
+.gb-command .gb-left .stat .k{font-size:clamp(11px,1.05cqw,17px)}
+.gb-command .gb-left .stat .v{font-size:clamp(22px,2cqw,34px);line-height:1.1}
+.gb-command .gb-left{justify-content:space-between}
+.gb-command .gb-left .streak-ladder .ladder-table{width:100%;table-layout:fixed}
+.gb-command .gb-left .streak-ladder .ladder-table td{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:900px) and (min-height:550px){.gb-command .gb-left .gb-single-collection{flex:0 1 auto}.gb-command .gb-left .gb-card-carousel{height:clamp(85px,25vh,290px)}}
+@media(max-height:700px){.gb-command .gb-left .gb-card-carousel{height:19vh}.gb-command .brand .brand-wordmark,.gb-command .brand .brand-granny{height:62px}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -7255,7 +7270,7 @@ function buildCommandCollection(){
     image.alt=record?.hatched?(BABY_CARD_DEFS[topic]?.title||def.label):def.label+(record?' egg':' locked card');
     art.disabled=!record;art.classList.toggle('locked',!record);
     art.onclick=record?()=>openCritterNestModal(topic):null;
-    label.textContent=(record?.hatched?(record.name||BABY_CARD_DEFS[topic]?.title||def.label):def.label)+' · '+(commandCollectionIndex+1)+'/'+topics.length+' · '+(record?(record.hatched?'Hatched':(daysUntilHatch(record)===0?'Hatching soon':daysUntilHatch(record)+' days to hatch')):'Locked');
+    label.textContent=(record?.hatched&&record.name?record.name:(BABY_CARD_DEFS[topic]?.title||def.label))+' · '+(commandCollectionIndex+1)+'/'+topics.length+' · '+(record?(record.hatched?'Hatched':(daysUntilHatch(record)===0?'Hatching soon':daysUntilHatch(record)+' days to hatch')):'Locked');
   }
   prev.onclick=()=>{commandCollectionIndex--;refresh();};
   next.onclick=()=>{commandCollectionIndex++;refresh();};
@@ -7319,7 +7334,7 @@ function renderHome(app) {
     return {t,done:STORIES.filter(s=>s.topic===t).map(s=>!!state.completed[s.id])};
   }).sort((a,b)=>b.done.filter(Boolean).length/Math.max(1,b.done.length)-a.done.filter(Boolean).length/Math.max(1,a.done.length))[0];
   pet.appendChild(el('div',{class:'gb-art-egg',role:'img','aria-label':'Alien egg incubator'}));
-  pet.appendChild(el('h3',{},target?CRITTER_DEFS[target.t].label:'All egg missions completed'));
+  pet.appendChild(el('h3',{},target?(BABY_CARD_DEFS[target.t]?.title||CRITTER_DEFS[target.t].label):'All egg missions completed'));
   if(target){pet.appendChild(dots(target.done));pet.appendChild(el('p',{class:'gb-caption'},target.done.filter(Boolean).length+' / '+target.done.length+' missions complete'));}
   pet.appendChild(btn('PET PANTRY',()=>openPetShop()));rewards.appendChild(pet);main.appendChild(rewards);root.appendChild(main);
   const conquest=el('section',{class:'gb-conquest'},el('div',{},el('h2',{},'Forge Conquest'),el('div',{class:'gb-caption'},groups.filter(completed).length+' / 6 Forges completed · '+countAllForges()+' / '+totalForgeMissions()+' missions')));
