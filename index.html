@@ -4453,6 +4453,12 @@
 .gb-command .gb-cinematic-header .row-wrap{gap:clamp(3px,.45cqw,8px)}
 .gb-command .gb-cinematic-header .icon-btn{width:clamp(28px,3.35cqw,56px);height:clamp(28px,3.35cqw,56px)}
 @media(max-width:1100px){.gb-command .gb-cinematic-header .icon-btn{width:clamp(25px,3cqw,36px);height:clamp(25px,3cqw,36px)}.gb-command .gb-cinematic-header .critter-nest{margin-right:3px;gap:2px}}
+</style><style>
+.gb-command .gb-clickable-reward{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.gb-command .gb-clickable-reward:hover,.gb-command .gb-clickable-reward:focus-visible{border-color:#ffe1a0;box-shadow:inset 0 0 0 2px #9a6c37,0 0 12px #ffb84b88}
+.gb-command .gb-clickable-reward:focus-visible{outline:2px solid #fff1c7;outline-offset:-4px}
+.gb-command .gb-reward-cta{display:block;text-align:center;width:100%;box-sizing:border-box}
+@media(prefers-reduced-motion:reduce){.gb-command .gb-clickable-reward{transition:none}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -7358,6 +7364,17 @@ function renderHome(app) {
   const meter=p=>el('div',{class:'gb-meter',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(p))},el('span',{style:{width:Math.max(0,Math.min(100,p))+'%'}}));
   const btn=(label,onclick)=>el('button',{type:'button',class:'btn primary',onclick},label);
   const panel=()=>el('section',{class:'gb-panel'});
+  const clickablePanel=(node,label,action)=>{
+    node.classList.add('gb-clickable-reward');
+    node.setAttribute('role','button');
+    node.setAttribute('tabindex','0');
+    node.setAttribute('aria-label',label);
+    node.addEventListener('click',action);
+    node.addEventListener('keydown',e=>{
+      if(e.target===node&&(e.key==='Enter'||e.key===' ')){e.preventDefault();action();}
+    });
+  };
+  const rewardCta=label=>el('span',{class:'btn primary gb-reward-cta','aria-hidden':'true'},label);
   const header=topbar();header.classList.add('gb-cinematic-header');header.querySelector('.hangar-btn')?.remove();root.appendChild(header);
   const main=el('div',{class:'gb-main'});
   const left=panel();left.classList.add('gb-left');
@@ -7394,7 +7411,7 @@ function renderHome(app) {
   upgrade.appendChild(el('h3',{},next?cockpitForShip(ship.id).name:'All XP cockpits unlocked'));
   upgrade.appendChild(meter(next?100*next.xp/next.cost:100));
   upgrade.appendChild(el('p',{class:'gb-caption'},next?next.xp.toLocaleString()+' / '+next.cost.toLocaleString()+' XP · '+next.need.toLocaleString()+' to go':'Choose your cockpit in the Hangar'));
-  upgrade.appendChild(btn('OPEN HANGAR',openHangar));rewards.appendChild(upgrade);
+  upgrade.appendChild(rewardCta('OPEN HANGAR'));clickablePanel(upgrade,'Open Hangar',openHangar);rewards.appendChild(upgrade);
   const pet=panel();pet.classList.add('gb-pet');pet.appendChild(el('h2',{},'Your next sidekick'));
   const target=CRITTER_TOPICS.filter(t=>!getCritterRecord(t)&&!isThemeComplete(t)).map(t=>{
     if(EXTRA_EGG_TOPICS[t]){const ms=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===t);return {t,done:ms.map(m=>!!slice[m.id]?.complete)};}
@@ -7403,7 +7420,7 @@ function renderHome(app) {
   pet.appendChild(el('div',{class:'gb-art-egg',role:'img','aria-label':'Alien egg incubator'}));
   pet.appendChild(el('h3',{},target?(BABY_CARD_DEFS[target.t]?.title||CRITTER_DEFS[target.t].label):'All egg missions completed'));
   if(target){pet.appendChild(dots(target.done));pet.appendChild(el('p',{class:'gb-caption'},target.done.filter(Boolean).length+' / '+target.done.length+' missions complete'));}
-  pet.appendChild(btn('PET PANTRY',()=>openPetShop()));rewards.appendChild(pet);main.appendChild(rewards);root.appendChild(main);
+  pet.appendChild(rewardCta('PET PANTRY'));clickablePanel(pet,'Open Pet Pantry',()=>openPetShop());rewards.appendChild(pet);main.appendChild(rewards);root.appendChild(main);
   const conquest=el('section',{class:'gb-conquest'},el('div',{},el('h2',{},'Forge Conquest'),el('div',{class:'gb-caption'},groups.filter(completed).length+' / 6 Forges completed · '+countAllForges()+' / '+totalForgeMissions()+' missions')));
   const steps=el('div',{class:'gb-steps'});groups.forEach((g,i)=>steps.appendChild(el('button',{type:'button',class:'gb-step'+(completed(g)?' done':''),title:g.f.name,onclick:()=>openForge(g.f.id)},String(i+1))));
   conquest.appendChild(steps);conquest.appendChild(el('div',{class:'gb-art-realm',role:'img','aria-label':'Alien world artwork'}));conquest.appendChild(btn('VIEW PROGRESS',renderProgress));root.appendChild(conquest);
