@@ -4480,6 +4480,15 @@
 .gb-command .gb-daily:not(.claimed):after{content:'';position:absolute;inset:0 auto 0 -35%;width:23%;background:linear-gradient(100deg,transparent,#ffe6a35c,transparent);transform:skewX(-18deg);pointer-events:none;z-index:2;animation:gb-daily-shimmer 6s ease-in-out infinite}
 @keyframes gb-daily-shimmer{0%,70%{left:-35%;opacity:0}76%{opacity:1}96%,100%{left:115%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.gb-command .gb-monster-patrol img,.gb-command .gb-pet .gb-art-egg,.gb-command .gb-daily:after{animation:none!important}.gb-command .gb-hangar-chamber .gb-reward-art{transition:none!important;transform:none!important}}
+</style><style>
+.skill-card.locked-gate{opacity:1}
+.skill-card.locked-gate .sk-icon{opacity:.65}
+.skill-card.locked-gate .sk-desc{color:#d2c0e3}
+.skill-card .sk-price{font-weight:900;color:#ffdc76;font-size:16px;margin:5px 0 8px;text-align:center;display:flex;align-items:center;justify-content:center;gap:5px}
+.skill-card .sk-price:before{content:'';display:inline-block;width:20px;height:20px;background:url('ui/hud/coins.png') center/contain no-repeat}
+.skill-card.owned .sk-price{color:#a5edb6}
+.skill-card.owned .sk-price:before{display:none}
+.skill-card .hangar-btn-cta:disabled{opacity:.7;cursor:not-allowed}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -6556,6 +6565,7 @@ function openSkillTree() {
     card.appendChild(el('h4', {}, u.name));
     card.appendChild(el('p', { class: 'sk-desc' }, u.desc));
     card.appendChild(el('p', { class: 'sk-gate' }, gateOk ? '✓ ' + u.gate : '🔒 ' + u.gate));
+    card.appendChild(el('div',{class:'sk-price'},owned?'OWNED':u.cost.toLocaleString()+' coins'));
     if (!gateOk && !owned) {
       card.appendChild(el('div', { class: 'hangar-cta cta-locked' }, el('div', {}, 'Locked')));
     } else if (owned) {
@@ -6569,6 +6579,8 @@ function openSkillTree() {
           state.upgrades.equipped = u.id; saveState(); closeModal(); openSkillTree();
         } }, 'Use this skill'));
       }
+    } else if (state.coins < u.cost) {
+      card.appendChild(el('button',{type:'button',class:'btn ghost hangar-btn-cta',disabled:true},(u.cost-state.coins).toLocaleString()+' more coins needed'));
     } else {
       card.appendChild(el('button', { class: 'btn primary hangar-btn-cta', onclick: async () => {
         const ok = await confirmDialog({
@@ -6585,7 +6597,9 @@ function openSkillTree() {
         state.coins -= u.cost;
         state.upgrades.owned.push(u.id);
         state.upgrades.equipped = u.id;
-        saveState(); closeModal(); openSkillTree();
+        saveState();
+        const balance=document.querySelector('.gb-command .gb-money .v');if(balance)balance.textContent=state.coins.toLocaleString();
+        closeModal(); openSkillTree();
         toast(`${u.name} unlocked & selected!`, u.icon);
       } }, `Unlock — ${u.cost.toLocaleString()} coins`));
     }
@@ -6596,9 +6610,9 @@ function openSkillTree() {
   const foot = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '16px' } });
   foot.appendChild(el('button', { class: 'btn ghost', onclick: closeModal }, 'Close'));
   wrap.appendChild(foot);
+  openModal(wrap);
   const modal = $('#modal');
   if (modal) modal.classList.add('wide');
-  openModal(wrap);
 }
 
 // Kick off a preload of the equipped ship sprite so it's ready by arcade-time.
