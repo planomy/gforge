@@ -4271,6 +4271,84 @@
 .gb-command .gb-forges{gap:clamp(6px,.65cqw,12px)}
 .gb-command .gb-dot{border:2px solid #b59b73}
 .gb-command .gb-dot.done{box-shadow:0 0 10px var(--accent,#a2f84a)}
+</style><style>
+/* Command centre compact viewport layout. Sprite crops omit painted progress dots. */
+.gb-command .gb-art-sentence{aspect-ratio:263/214;background-size:626.615969581749% 433.64485981308405%;background-position:30.25270758122744% 35.01400560224089%}
+.gb-command .gb-art-dialogue{aspect-ratio:264/214;background-size:624.2424242424242% 433.64485981308405%;background-position:50.28901734104046% 35.01400560224089%}
+.gb-command .gb-art-hook{aspect-ratio:259/214;background-size:636.2934362934362% 433.64485981308405%;background-position:70.1223902087833% 35.01400560224089%}
+.gb-command .gb-art-power{aspect-ratio:263/222;background-size:626.615969581749% 418.018018018018%;background-position:30.25270758122744% 70.96317280453258%}
+.gb-command .gb-art-sense{aspect-ratio:264/222;background-size:624.2424242424242% 418.018018018018%;background-position:50.28901734104046% 70.96317280453258%}
+.gb-command .gb-art-fixit{aspect-ratio:259/222;background-size:636.2934362934362% 418.018018018018%;background-position:70.1223902087833% 70.96317280453258%}
+.gb-command .gb-art-granny{aspect-ratio:383/231;background-size:430.28720626631855% 401.7316017316017%;background-position:1.5019762845849802% 22.812051649928264%}
+.gb-command .gb-dot{width:9px;border:1px solid #b59b73;background:#18131f}
+.gb-command .gb-dot.done{background:#ffdb76;border-color:#fff3c6;box-shadow:0 0 5px #ffc24a}
+.gb-command .gb-art-granny{width:100%;max-width:100%;margin:0 auto}
+.gb-command .gb-banner{position:relative;flex:1 1 130px;min-width:80px;width:auto;height:58px;aspect-ratio:auto;border:0;border-radius:6px;background-size:242.35% 640%;background-position:51.14% 0%}
+.gb-command .topbar{gap:5px;padding:5px 8px;flex-wrap:nowrap}
+.gb-command .topbar .brand{flex:0 0 auto;gap:4px}
+.gb-command .brand .brand-wordmark{height:58px;margin:0}
+.gb-command .brand .brand-granny{height:62px;margin:-3px 0 -3px -12px}
+.gb-command .critter-nest{flex:0 1 310px;min-width:120px;gap:2px;height:50px}
+.gb-command .critter-slot{width:clamp(26px,3.4vw,58px);height:48px}
+.gb-command .critter-slot-visual{height:37px;flex-basis:37px}
+.gb-command .critter-slot-base,.gb-command .critter-occupant{height:37px;object-fit:contain}
+.gb-command .topbar .row-wrap{flex:0 0 auto;gap:4px;flex-wrap:nowrap}
+.gb-command .topbar .icon-btn{width:clamp(25px,2.7vw,44px);height:clamp(25px,2.7vw,44px);padding:0}
+.gb-command .topbar .icon-btn img{max-width:100%;max-height:100%;object-fit:contain}
+.gb-command .gb-panel{padding:7px}
+.gb-command .gb-panel h2,.gb-command .gb-panel h3,.gb-command .gb-conquest h2{font-size:clamp(12px,1.5cqw,24px);margin:2px 0 5px}
+.gb-command .gb-caption{font-size:clamp(10px,.85cqw,14px);margin:2px 0}
+.gb-command .gb-forges{margin-top:5px;gap:5px;min-height:0}
+.gb-command .gb-forge{gap:3px;min-height:0}
+.gb-command .gb-random{width:100%;max-width:100%;margin:auto}
+.gb-command .gb-forge button{min-height:0;display:grid;place-items:center}
+.gb-command .gb-forge .gb-art{width:100%;max-width:100%;margin:auto}
+.gb-command .gb-art-treasure{width:85%;margin:4px auto}
+.gb-command .gb-conquest{padding:4px 10px;gap:8px}
+.gb-command .gb-art-realm{width:clamp(65px,8cqw,125px)}
+.gb-command .gb-step{width:clamp(22px,2.1cqw,36px)}
+.gb-command .gb-collection{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;text-align:left}
+.gb-command .baby-gallery{margin:0;padding:3px 34px}
+.gb-command .baby-gallery-strip{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.gb-command .baby-card{min-height:0;height:100%}
+.gb-command .baby-card-art{height:100%;object-fit:contain;display:block}
+.gb-command .streak-ladder{margin:0}
+.gb-command .streak-ladder .ladder-table{font-size:clamp(9px,.78cqw,13px)}
+.gb-command .boom-guide{padding:5px 9px}
+.gb-command .boom-guide h2{font-size:12px;margin:0 0 3px}
+.gb-command .boom-guide-step{padding:3px 6px;gap:5px}
+.gb-command .boom-guide-step img{width:30px;height:30px;object-fit:contain}
+.gb-command .boom-guide-step h3,.gb-command .boom-guide-step p{font-size:11px;margin:0}
+.gb-command .gb-left .daily-quest{margin:4px 0;max-width:100%}
+.gb-command .gb-left .stat{padding:5px 8px}
+.gb-command .gb-left .stat .v{font-size:16px}
+.gb-command .gb-left .stat .k{font-size:10px}
+.gb-command .gb-panel .btn{padding:5px 10px;font-size:11px;min-height:0}
+@media(min-width:900px) and (min-height:550px){
+.app:has(.gb-command){padding:5px 8px;max-width:1920px}
+.gb-command{height:calc(100dvh - 10px);grid-template-rows:minmax(56px,9fr) minmax(0,66fr) minmax(34px,7fr) minmax(43px,7fr) minmax(60px,11fr);gap:5px}
+.gb-command .gb-main{min-height:0;grid-template-columns:minmax(0,23fr) minmax(0,54fr) minmax(0,23fr);gap:5px}
+.gb-command .gb-left,.gb-command .gb-center,.gb-command .gb-rewards>.gb-panel{display:flex;flex-direction:column;min-height:0;justify-content:space-evenly;gap:2px}
+.gb-command .gb-center{justify-content:flex-start}
+.gb-command .gb-random{flex:0 0 auto;max-width:min(100%,60vh);margin:0 auto}
+.gb-command .gb-forges{flex:1;grid-template-rows:repeat(2,minmax(0,1fr))}
+.gb-command .gb-forge button{flex:1;min-height:0}
+.gb-command .gb-forge .gb-art{height:auto;width:min(100%,22vh);max-height:none}
+.gb-command .gb-left .gb-art-granny{width:min(100%,27vh)}
+.gb-command .gb-left .gb-art-treasure{width:min(75%,21vh)}
+.gb-command .gb-rewards{grid-template-rows:repeat(2,minmax(0,1fr));gap:5px}
+.gb-command .gb-reward-art{flex:1;min-height:0;height:auto;width:100%;max-height:15vh}
+.gb-command .gb-art-egg{width:min(100%,27vh)}
+.gb-command .gb-meter{height:9px;flex-shrink:0;margin:2px 0}
+.gb-command .gb-conquest{min-height:0}
+.gb-command .gb-art-realm{width:min(8cqw,9vh)}
+.gb-command .gb-collection{min-height:0;padding:3px 8px}
+.gb-command .baby-gallery,.gb-command .baby-gallery-strip{height:100%;min-height:0}
+.gb-command .boom-guide{min-height:0;display:flex;align-items:center;gap:8px}
+.gb-command .boom-guide h2{max-width:110px;flex:0 0 auto}
+.gb-command .boom-guide-grid{flex:1;gap:5px}
+}
+@media(max-width:899px){.gb-command .topbar{flex-wrap:wrap}.gb-command .gb-banner{min-width:150px}.gb-command .critter-nest{flex:1 1 250px}.gb-command .baby-card-art{height:90px}.gb-command .gb-collection{grid-template-columns:1fr}.gb-command .topbar .row-wrap{flex-wrap:wrap}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -7137,10 +7215,9 @@ function renderHome(app) {
   const meter=p=>el('div',{class:'gb-meter',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(Math.round(p))},el('span',{style:{width:Math.max(0,Math.min(100,p))+'%'}}));
   const btn=(label,onclick)=>el('button',{type:'button',class:'btn primary',onclick},label);
   const panel=()=>el('section',{class:'gb-panel'});
-  root.appendChild(topbar());
-  root.appendChild(el('div',{class:'gb-banner'},el('h1',{},'The Writing Forge')));
+  const header=topbar();header.insertBefore(el('div',{class:'gb-banner',role:'img','aria-label':'The Writing Forge orbital station'}),header.children[1]);root.appendChild(header);
   const main=el('div',{class:'gb-main'});
-  const left=panel();
+  const left=panel();left.classList.add('gb-left');
   left.appendChild(el('h2',{},'Welcome back, '+state.name+'!'));
   left.appendChild(el('div',{class:'gb-art-granny',role:'img','aria-label':'Granny with plasma cannon'}));
   left.appendChild(el('div',{class:'gb-statline'},stat('Lifetime XP',state.totalXpEarned||0),stat('Coins',state.coins||0)));
@@ -7148,7 +7225,7 @@ function renderHome(app) {
   const daily=buildDailyQuestTile({compact:true});if(daily)left.appendChild(daily);
   left.appendChild(buildGrannyDailyQuoteEl());left.appendChild(el('div',{class:'gb-art-treasure',role:'img','aria-label':'Treasure chest'}));
   main.appendChild(left);
-  const center=panel();
+  const center=panel();center.classList.add('gb-center');
   center.appendChild(el('button',{type:'button',class:'gb-random',onclick:()=>{
     const available=groups.filter(g=>!completed(g));const pool=available.length?available:groups;
     openForge(pool[Math.floor(Math.random()*pool.length)].f.id);
@@ -7172,7 +7249,7 @@ function renderHome(app) {
   upgrade.appendChild(meter(next?100*next.xp/next.cost:100));
   upgrade.appendChild(el('p',{class:'gb-caption'},next?next.xp.toLocaleString()+' / '+next.cost.toLocaleString()+' XP · '+next.need.toLocaleString()+' to go':'Choose your cockpit in the Hangar'));
   upgrade.appendChild(btn('OPEN HANGAR',openHangar));rewards.appendChild(upgrade);
-  const pet=panel();pet.appendChild(el('h2',{},'Your next sidekick'));
+  const pet=panel();pet.classList.add('gb-pet');pet.appendChild(el('h2',{},'Your next sidekick'));
   const target=CRITTER_TOPICS.filter(t=>!getCritterRecord(t)&&!isThemeComplete(t)).map(t=>{
     if(EXTRA_EGG_TOPICS[t]){const ms=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===t);return {t,done:ms.map(m=>!!slice[m.id]?.complete)};}
     return {t,done:STORIES.filter(s=>s.topic===t).map(s=>!!state.completed[s.id])};
@@ -7188,7 +7265,7 @@ function renderHome(app) {
   const row=el('div',{class:'boom-guide-grid'});
   for(const step of [{title:'WRITE',copy:'Complete writing missions.',art:FORGES[0].art},{title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Finish missions to earn eggs.',art:'pets/shared/egg.png'},{title:'BATTLE',copy:'Power up and blast the aliens!',art:'ui/cockpits/royal_plasma.png'}])row.appendChild(el('div',{class:'boom-guide-step'},el('img',{src:step.art,alt:''}),el('div',{},el('h3',{},step.title),el('p',{},step.copy))));
   guide.appendChild(row);root.appendChild(guide);
-  root.appendChild(el('div',{class:'gb-panel'},buildStreakLadderEl(),buildBabyGalleryEl()));
+  const collection=el('section',{class:'gb-panel gb-collection'},buildStreakLadderEl(),buildBabyGalleryEl());root.appendChild(collection);
   app.appendChild(root);
 }
 function renderClassicHome(app) {
