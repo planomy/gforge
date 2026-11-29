@@ -74,11 +74,14 @@
     const v2=syncV2FromState(),prev=v2.missions[m.id]||{};
     const xp=Math.round(literacyXp(m.level,session.paragon,!!prev.complete)*(typeof hasStreakUnlock==='function'&&hasStreakUnlock('golden_forge')?1.1:1));
     session.literacyXpAwarded=xp;
+    session.coinsAwarded=Math.round(global.ForgeDialogue.calcBudget(session)*(prev.complete?.25:1));
+    state.coins+=session.coinsAwarded;
     state.totalXpEarned=Math.max(state.totalXpEarned||0,state.points||0)+xp;
     state.points+=xp;
     v2.xp=state.points;
     v2.missions[m.id]={...prev,complete:true,paragon:!!(prev.paragon||session.paragon),literacyAttempts:(prev.literacyAttempts|0)+1,lastLiteracyXp:xp};
     saveState();saveV2(v2);
+    if(typeof queueCritterForTheme==='function')queueCritterForTheme(m.strand);
     if(typeof syncShipUnlocks==='function')syncShipUnlocks(false);
     if(typeof bumpDailyStreak==='function')bumpDailyStreak();
     if(typeof checkStreakUnlocks==='function')checkStreakUnlocks();
@@ -146,7 +149,7 @@
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
     wrap.appendChild(el('p', { class: 'slice-opener' },
       (isFixit() ? 'Repair six sets of sentences. Paragon means 100 coins. Reward: ' : isSense() ? 'Complete six sensory scenes. Paragon means 100 coins. Reward: ' : isPower() ? 'Upgrade six screens of vocabulary. Paragon means 100 coins. Reward: ' : isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
-      + reward.name + '.'));
+      + reward.name + ' unlocks after your first mission. Complete all six for an egg.'));
 
     if(engine() && engine().missions){
       const grid=el('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(235px,1fr))',gap:'12px'}});
@@ -246,7 +249,7 @@
         slice.session.budget = 100;
       }
     }
-    const budget = slice.session.budget | 0;
+    const budget = state.coins;
     const reward = (global.forgeRewardFor && global.forgeRewardFor(slice.session.rewardId || 'dialogue'))
       || null;
     slice.loadout = (global.LoadoutShop && global.LoadoutShop.emptyLoadout)
@@ -264,6 +267,7 @@
       reward,
       paragon: !!slice.session.paragon,
       literacyXp: slice.session.literacyXpAwarded || 0,
+      coinsEarned: slice.session.coinsAwarded || 0,
       onBack: () => goHub(),
       onHome: () => render(),
       onLaunch: (lo) => launchFight(lo)
@@ -271,6 +275,10 @@
   }
 
   function launchFight(loadout) {
+    if(slice.screen!=='shop')return;
+    const cost=global.LoadoutShop.ITEMS.filter(i=>loadout.items.includes(i.id)).reduce((sum,i)=>sum+i.cost,0);
+    if(cost>state.coins){toast('Not enough coins','🪙');return;}
+    state.coins-=cost;saveState();
     slice.loadout = loadout;
     const flags = global.LoadoutShop
       ? global.LoadoutShop.toArcadeFlags(loadout)

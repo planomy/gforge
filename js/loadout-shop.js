@@ -26,17 +26,17 @@
     if(opts.onHome)wrap.appendChild(forgeHomeRow(opts.onHome));
     wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Armoury'));
     wrap.appendChild(el('h2', { class: 'slice-title' }, 'Load the guns'));
-    let opener = 'Spend your coins on a short fight kit. Cadet kit is always free — you can launch with just that.';
-    if (reward) opener = `${reward.shopHint || reward.blurb} ${opener}`;
-    if (paragon) opener = `Paragon forge — 100 coins! ${opener}`;
+    let opener = 'Spend saved coins on a one-battle kit, or keep them for permanent skills. Launching without extras is free.';
+    if (paragon) opener = `Paragon forge! ${opener}`;
     wrap.appendChild(el('p', { class: 'slice-opener' }, opener));
     if (reward) {
       wrap.appendChild(el('div', { class: 'slice-mission-meta' },
-        `Forge reward · ${reward.name}`));
+        `Permanent skill available in Skill Tree · ${reward.name}`));
     }
 
     const bank = el('div', { class: 'shop-bank' });
     wrap.appendChild(bank);
+    if(opts.coinsEarned)wrap.appendChild(el('p',{class:'slice-status'},'Coins earned: +'+opts.coinsEarned));
     if(opts.literacyXp)wrap.appendChild(el('p',{class:'slice-status'},'Literacy reward: +'+opts.literacyXp+' XP'));
 
     const grid = el('div', { class: 'shop-grid' });

@@ -4252,7 +4252,7 @@ const HOW_TO_PLAY_SLIDES = [
     id: 'egg-baby',
     title: 'Hatch your squad',
     img: 'assets/promo/egg-baby.png',
-    copy: 'Finish all six stories in a theme to earn an <strong>egg</strong>. Play arcade to hatch a sidekick, collect all six babies, and keep them happy in the <strong>Pet Pantry</strong> (food daily, joy weekly).'
+    copy: 'Finish all six stories in a theme to earn an <strong>egg</strong>. Play arcade to hatch a sidekick, collect all eleven category hatchlings, and keep them happy in the <strong>Pet Pantry</strong> (food daily, joy weekly).'
   },
   {
     id: 'firepower',
@@ -4367,6 +4367,7 @@ function defaultState() {
   return {
     name: '',
     points: 0,
+    coins: 0,
     selectedTopic: 'sport',
     completed: {},          // key: storyId -> { perfect, attempts, score }
     paragraphs: [],         // [{ storyId, title, topic, text, ts, perfect, xp }]
@@ -4464,6 +4465,9 @@ function loadState() {
     }
     if (!Array.isArray(merged.upgrades.owned)) merged.upgrades.owned = [];
     merged.totalXpEarned = Math.max(0, Number(merged.totalXpEarned)||0, Number(merged.points)||0);
+    if(!Object.prototype.hasOwnProperty.call(JSON.parse(raw),'coins'))merged.coins=Math.floor(Math.max(0,Number(merged.points)||0)/10);
+    merged.coins=Math.max(0,Math.floor(Number(merged.coins)||0));
+    merged.points=merged.totalXpEarned;
     if (typeof merged.dailyQuestClaims !== 'number') merged.dailyQuestClaims = 0;
     if (typeof merged.motherDefeated !== 'boolean') merged.motherDefeated = false;
     if (typeof merged.bossSeen !== 'boolean') merged.bossSeen = false;
@@ -4518,7 +4522,7 @@ const BADGES = {
 // vx adds a horizontal velocity component for angled wingtip shots.
 // `cost` on each ship is a lifetime-XP unlock threshold (totalXpEarned), not
 // a price — ships auto-unlock when earned XP crosses the line; XP is never
-// deducted. Skill-tree purchases only spend current `state.points`.
+// deducted. Skill-tree purchases spend coins, never XP.
 const SHIPS = [
   {
     id: 'mk1', name: 'Cadet Mk I', cost: 0,
@@ -5093,7 +5097,9 @@ const CRITTER_DEFS = {
   horror:    { label: 'Horror',    phEgg: '🥚', phCritter: '🦇', phShip: '🛸' }
 };
 // Same order as theme tabs (Sport → Horror) for nest slots + gallery carousel.
-const CRITTER_TOPICS = TOPICS.map(t => t.id).filter(id => CRITTER_DEFS[id]);
+const EXTRA_EGG_TOPICS={dialogue:'sport',hook:'adventure',power:'fantasy',sense:'scifi',fixit:'mystery'};
+for(const [id,base] of Object.entries(EXTRA_EGG_TOPICS))CRITTER_DEFS[id]={...CRITTER_DEFS[base],label:({dialogue:'Dialogue',hook:'Hook',power:'Power Words',sense:'Sense',fixit:'Fix-It'})[id]};
+const CRITTER_TOPICS = [...TOPICS.map(t => t.id),...Object.keys(EXTRA_EGG_TOPICS)];
 const CRITTER_IMGS = {};
 const BABY_CARD_DEFS = {
   sport: {
@@ -5144,6 +5150,7 @@ const CRITTER_ART = {
   fantasy:   { slug: 'chomplet',  sprite: 'baby4' },
   horror:    { slug: 'blorbo',    sprite: 'baby3' }
 };
+for(const [id,base] of Object.entries(EXTRA_EGG_TOPICS)){CRITTER_ART[id]=CRITTER_ART[base];BABY_CARD_DEFS[id]={...BABY_CARD_DEFS[base]};}
 function critterCardSlug(topic) {
   const row = CRITTER_ART[topic];
   if (row && row.slug) return row.slug;
@@ -5196,6 +5203,7 @@ function campaignAceGate() {
   return Math.ceil(totalForgeMissions() * 0.75);
 }
 function isThemeComplete(topic) {
+  if(EXTRA_EGG_TOPICS[topic]){const all=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===topic);const rec=window.SliceApp?.loadV2().missions||{};return all.length===6&&all.every(m=>rec[m.id]?.complete);}
   const need = storiesPerTopic(topic);
   return need > 0 && countTopicForged(topic) >= need;
 }
@@ -5514,8 +5522,8 @@ function buyPetShopItem(item) {
     toast('Hatch a sidekick first.', '🥚');
     return;
   }
-  if (state.points < item.cost) {
-    toast('Not enough XP yet.', '💸');
+  if (state.coins < item.cost) {
+    toast('Not enough coins yet.', '💸');
     return;
   }
   const care = ensurePetCare(topic);
@@ -5532,7 +5540,7 @@ function buyPetShopItem(item) {
     }
     care.lastJoyDate = todayStr();
   }
-  state.points -= item.cost;
+  state.coins -= item.cost;
   saveState();
   triggerPetCarePulse(topic, item.type);
   const c = getCritterRecord(topic);
@@ -5590,7 +5598,7 @@ function openPetShop(forTopic) {
   wrap.appendChild(el('p', { class: 'pet-shop-sub' },
     'Pick a hatchling, then buy food (daily) or joy (weekly).'));
   wrap.appendChild(el('p', { class: 'pet-shop-sub', style: { marginTop: '-6px' } },
-    `Your XP: ${state.points.toLocaleString()}`));
+    `Your coins: ${state.coins.toLocaleString()}`));
 
   const picker = buildPetShopTargetPicker(topic);
   if (picker) wrap.appendChild(picker);
@@ -5620,19 +5628,19 @@ function openPetShop(forTopic) {
       (item.type === 'food' && petNeedsFood(careTopic)) ||
       (item.type === 'joy' && petNeedsJoy(careTopic))
     );
-    const afford = state.points >= item.cost;
+    const afford = state.coins >= item.cost;
     if (!careTopic) {
       card.appendChild(el('div', { class: 'hangar-cta cta-locked' }, 'Need a hatchling'));
     } else if (!canUse) {
       card.appendChild(el('div', { class: 'hangar-cta cta-equipped' }, item.type === 'food' ? 'Fed today' : 'Joy topped up'));
     } else if (!afford) {
       card.appendChild(el('button', { class: 'btn ghost hangar-btn-cta', disabled: true },
-        `Buy — ${item.cost} XP`));
+        `Buy — ${item.cost} coins`));
     } else {
       card.appendChild(el('button', {
         class: 'btn primary hangar-btn-cta',
         onclick: () => buyPetShopItem(item)
-      }, `Buy — ${item.cost} XP`));
+      }, `Buy — ${item.cost} coins`));
     }
     grid.appendChild(card);
   }
@@ -5667,7 +5675,7 @@ function openPetShop(forTopic) {
 }
 
 function buildCritterNest() {
-  const slotCount = 6;
+  const slotCount = CRITTER_TOPICS.length;
   const nest = el('div', { class: 'critter-nest', title: 'Critter nest' });
   for (let i = 0; i < slotCount; i++) {
     const topic = CRITTER_TOPICS[i] || null;
@@ -6167,7 +6175,10 @@ function countParagons() {
 function countLevelStories(level) {
   return STORIES.filter(s => s.level === level && state.completed[s.id]).length;
 }
+const FORGE_PERKS=[['sentence','Precision Slugs','35% tighter aimed spread'],['dialogue','Radio Channel','25% longer enemy volley intervals'],['hook','Cold Open','Faster fire for the first 10 seconds'],['power','Vocab Charge','Extra projectile damage'],['sense','Scanner Ping','Pulsing enemy outlines'],['fixit','Patch Kit','Absorbs one damaging hit']];
+function forgePerkUnlocked(id){return id==='sentence'?countStoriesCompleted()>=1:allForgeMissionRecords().some(m=>m.strand===id);}
 const UPGRADES = [
+  ...FORGE_PERKS.map(([id,name,desc])=>({id:'perk_'+id,tier:1,name,icon:'⚡',cost:200,desc,gate:'Complete a '+id+' mission',check:()=>forgePerkUnlocked(id)})),
   { id: 'rapid_fire', tier: 1, name: 'Rapid Fire', icon: '⚡', cost: 300,
     desc: 'Fire 15% faster.', gate: 'Complete 3 missions',
     check: () => countAllForges() >= 3 },
@@ -6235,9 +6246,9 @@ function openSkillTree() {
   const wrap = el('div', { class: 'skill-tree' });
   wrap.appendChild(el('h2', {}, 'Skill Tree'));
   wrap.appendChild(el('p', { class: 'skill-tree-sub' },
-    'Master writing to unlock skills. Spend XP to buy - use one power at a time.'));
+    'Master writing to unlock skills. Spend coins to buy permanent skills - use one power at a time.'));
   wrap.appendChild(el('p', { class: 'skill-tree-sub', style: { marginTop: '-8px' } },
-    `Your XP: ${state.points.toLocaleString()}`));
+    `Your coins: ${state.coins.toLocaleString()}`));
   for (let t = 1; t <= 4; t++) {
     const tierUps = UPGRADES.filter(u => u.tier === t);
     if (!tierUps.length) continue;
@@ -6255,7 +6266,7 @@ function openSkillTree() {
     card.appendChild(el('h4', {}, u.name));
     card.appendChild(el('p', { class: 'sk-desc' }, u.desc));
     card.appendChild(el('p', { class: 'sk-gate' }, gateOk ? '✓ ' + u.gate : '🔒 ' + u.gate));
-    if (!gateOk) {
+    if (!gateOk && !owned) {
       card.appendChild(el('div', { class: 'hangar-cta cta-locked' }, el('div', {}, 'Locked')));
     } else if (owned) {
       if (equipped) {
@@ -6273,20 +6284,20 @@ function openSkillTree() {
         const ok = await confirmDialog({
           emoji: u.icon,
           title: `Unlock ${u.name}?`,
-          message: `Spend ${u.cost.toLocaleString()} XP.`,
-          confirmText: `Buy — ${u.cost.toLocaleString()} XP`,
+          message: `Spend ${u.cost.toLocaleString()} coins.`,
+          confirmText: `Buy — ${u.cost.toLocaleString()} coins`,
           cancelText: 'Not yet'
         });
-        if (!ok || state.points < u.cost) {
-          if (ok) toast('Not enough XP yet.', '💸');
+        if (!ok || ownsUpgrade(u.id) || !upgradeUnlocked(u) || state.coins < u.cost) {
+          if (ok) toast('Not enough coins yet.', '💸');
           return;
         }
-        state.points -= u.cost;
+        state.coins -= u.cost;
         state.upgrades.owned.push(u.id);
         state.upgrades.equipped = u.id;
         saveState(); closeModal(); openSkillTree();
         toast(`${u.name} unlocked & selected!`, u.icon);
-      } }, `Unlock — ${u.cost.toLocaleString()} XP`));
+      } }, `Unlock — ${u.cost.toLocaleString()} coins`));
     }
       grid.appendChild(card);
     }
@@ -7061,7 +7072,8 @@ function renderHome(app) {
   const right = el('div', { class: 'panel' });
   const stats = el('div', { class: 'stat-row' });
   stats.style.marginTop = '0';
-  stats.appendChild(stat('XP', state.points));
+  stats.appendChild(stat('XP', state.totalXpEarned));
+  stats.appendChild(stat('Coins', state.coins));
   stats.appendChild(stat('Stories', `${countStoriesCompleted()} / ${totalStoryCount()}`));
   stats.appendChild(stat('Badges', `${(state.badges || []).length} / ${Object.keys(BADGES).length}`));
   stats.appendChild(stat('Streak', state.streak + ' 🔥'));
@@ -7600,6 +7612,8 @@ function finishStory() {
   const earned = Math.round(earnedBase * replayMul);
   const prevAttempts = (state.completed[story.id] && state.completed[story.id].attempts) || 0;
   state.points += earned;
+  const coinsEarned=Math.round((allPerfect?100:Math.max(40,92-totalWrongChecks*6))*(firstTime?1:.25));
+  state.coins+=coinsEarned;
   // Daily Quest bonus: grant +earned again (i.e. 2× XP total). One-shot
   // per day so replays of the same story later don't keep doubling.
   let dailyBonus = 0;
@@ -7667,6 +7681,7 @@ function finishStory() {
   }
   const row = el('div', { class: 'stat-row' });
   row.appendChild(stat('XP earned', '+' + (earned + dailyBonus) + (dailyBonus > 0 ? ' ✨' : '')));
+  row.appendChild(stat('Coins earned','+'+coinsEarned));
   row.appendChild(stat('Perfect builds', `${sentencesPerfect}/${sentencesTotal}`));
   row.appendChild(stat('Streak', state.streak + ' 🔥'));
   m.appendChild(row);
@@ -9197,7 +9212,7 @@ function startArcade(opts = {}) {
     wingClip: false,
     cupcakeCharges: 0,
     forgeParagon: !!opts.forgeParagon,
-    forgeTraits: forgeBattleTraits(reward ? (opts.forgeStrand || 'sentence') : '',fromLevel),
+    forgeTraits: forgeBattleTraits((state.upgrades?.owned||[]).includes(state.upgrades?.equipped)&&state.upgrades.equipped.startsWith('perk_')?state.upgrades.equipped.slice(5):'',fromLevel),
     forgePatchUsed:false
   };
   arcade.enemies = createWave();
@@ -13504,6 +13519,9 @@ function showArcadeResult() {
   arcAudio.musicDuck = 1;
   arcApplyMusicVolume();
   const a = arcade;
+  if(!a||a.rewardsGranted)return;
+  a.rewardsGranted=true;
+  if(a.reward)state.coins+=Math.max(0,Math.floor(a.coins||0));
   let score = a.score;
   if (a.upgradeId === 'campaign_ace') score = Math.round(score * 1.25);
   const livesLost = a.livesLostThisGame, waves = a.wavesCleared;
