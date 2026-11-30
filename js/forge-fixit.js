@@ -43,6 +43,26 @@
 ];
   const cfg=global.DIALOGUE_BUDGET||{perClear:14,cleanBonus:4,wrongPenalty:6,floor:40,cap:92,paragon:100};
   const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  const paragraphBriefs={
+  "The icy greenhouse": "Keep the original actions and remove repeated words.",
+  "The school race": "Keep the actions, the speed of the runner and the reason for her smile.",
+  "The desert expedition": "The team is unsure whether it will arrive by dusk. Keep that uncertainty.",
+  "The coral kingdom": "The dive lasted exactly twenty minutes. Preserve that detail.",
+  "The palace guard": "The guard is tired but remains alert. Keep that contrast.",
+  "The midnight market": "The apples were reduced to $5. Keep the price and remove repetition.",
+  "The crystal city": "Mia is travelling alone and owns the map.",
+  "The frozen base": "The three scientists own the coats between them.",
+  "The old library": "Ava collected the books and returned the basket to the librarian.",
+  "The alien palace": "There is only one commander in this scene. The guard sounds the alarm.",
+  "The secret orchard": "The pickers own the baskets together.",
+  "The time machine": "The two men own the tools together.",
+  "The final portal — narrative": "Granny goes through the portal despite her fear and sees a green glow. Keep the story in the past.",
+  "The floating garden — informative": "Explain how the garden works without making absolute claims about all crops.",
+  "The glass bridge — persuasive": "Argue for repairs because the damaged railing poses a safety risk.",
+  "The silent town — narrative": "The messenger leaves the note for the shopkeeper, not the other way around.",
+  "The lost signal — informative": "Explain how transmitters and receivers work. Obstacles can weaken some signals, but do not always block them.",
+  "Doompickle's return — persuasive": "Argue for emergency planning without promising that everyone will be safe."
+};
   function build(block,level){
     const [title,...lines]=block.trim().split('\n');
     const items=lines.map((line,i)=>{
@@ -54,7 +74,7 @@
     const edits=items.slice(5);
     return {title,level,groups:items.slice(0,5).map(x=>[x]).concat([edits]),
       titles:items.slice(0,5).map((x,i)=>(i+1)+'. '+x.label.split(':')[0]).concat(['6. Paragraph repair']),
-      edits,original:edits.map(x=>x.options[1]),paragraph:a=>a.join(' ')};
+      edits,original:edits.map(x=>x.options[1]),brief:paragraphBriefs[title]||'Repair the three sentences without changing the story. Keep the paragraph in the same time frame.',paragraph:a=>a.join(' ')};
   }
   const missions=packs.map((p,i)=>({id:'fixit-mission-'+(i+1),strand:'fixit',strandName:'Fix-It Forge',title:p.title,level:p.level,opener:p.opener,reward:'fixit',sets:p.data.trim().split(/^# /m).filter(Boolean).map(b=>build(b,p.level))}));
   missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
@@ -85,7 +105,7 @@
     function paint(i){const p=panels[i],a=s.answers[i],locked=s.results[i]===true,wrong=s.results[i]===false;p.innerHTML='';p.style.borderColor=locked?'#4ade80':wrong?'#ff5a7a':'';p.appendChild(el('div',{class:'forge-turn-speaker'},titles[i]+(locked?' ✓':'')));
       const changed=fn=>{fn();s.results[i]=null;paint(i);};
       const button=(label,selected,correct,fn)=>el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+((locked||wrong)&&selected?(correct?' correct':' wrong'):''),disabled:locked,'aria-pressed':String(selected),onclick:()=>changed(fn)},label);
-      if(i===5){p.appendChild(el('p',{style:{color:'#ffb2a8'}},'Original paragraph: '+q.original.join(' ')));}
+      if(i===5){p.appendChild(el('p',{class:'slice-opener'},'Editing brief: '+q.brief));p.appendChild(el('p',{style:{color:'#ffb2a8'}},'Original paragraph: '+q.original.join(' ')));}
       blocks(q)[i].forEach((c,j)=>{p.appendChild(el('p',{style:{margin:'6px 0 4px'}},i===5?c.label:c.label.slice(c.label.indexOf(':')+1).trim()));const row=el('div',{class:'forge-opts',style:{marginBottom:'6px'}});s.orders[i][j].forEach(k=>row.appendChild(button(c.options[k],a[j]===k,k===c.correct,()=>a[j]=k)));p.appendChild(row);if(s.hints[i][j])p.appendChild(el('p',{class:'slice-opener',style:{color:'#ffe2a0',margin:'4px 0 10px'},role:'status'},'Granny’s tip: '+c.hint));});
       if(i===5){p.appendChild(el('div',{class:'forge-turn-speaker'},'Your repaired paragraph'));p.appendChild(el('div',{class:'forge-live',style:{minHeight:'45px',lineHeight:'1.5',color:'#fff4e8'},role:'status','aria-live':'polite'},paragraph(s)||'Your paragraph appears here…'));}
       if(wrong)p.appendChild(el('p',{style:{color:'#ff8fa3',margin:'4px 0'}},'Review the red choices and use Granny’s tips.'));}
