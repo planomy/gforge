@@ -4550,7 +4550,7 @@
 <div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
-<script src="js/armoury-v2.js?v=20261130defence"></script>
+<script src="js/armoury-v2.js?v=20261130special"></script>
 <script src="js/stories-data.js"></script>
 <script src="js/stories-extra.js"></script>
 <script src="js/missions-data.js"></script>
@@ -6572,7 +6572,7 @@ function initArcadeUpgrades(a, trialLoadout) {
   a.focusBurstUntil = 0;
   a.slowMoUntil = 0;
   a.armoury = a.training ? {...trialLoadout} : ArmouryV2.normalize(state.armouryV2).equipped;
-  a.armouryRuntime={nextOff:3000,nextSpecial:a.armoury.special==='wingman'?2200:15000,nextEmp:5000,repairUsed:false,coreUsed:false,coreUntil:0,freezeUsed:false,freezeUntil:0,nextFreeze:0,bubbleCharges:a.armoury.defensive==='bubble'?1:0,blackholeUsed:false,blackhole:null,fx:[]};
+  a.armouryRuntime={nextOff:3000,nextSpecial:a.armoury.special==='wingman'?800:8000,nextEmp:5000,repairUsed:false,coreUsed:false,coreUntil:0,freezeUsed:false,freezeUntil:0,nextFreeze:0,bubbleCharges:a.armoury.defensive==='bubble'?1:0,blackholeUsed:false,blackhole:null,fx:[]};
   a.upgradeId = null;
   if(a.armoury.defensive==='titanium') a.lives += 1;
   // Bubble armour has its own charge, independent of writing and streak shields.
@@ -9678,7 +9678,7 @@ function forgeShotInterval(a,base){
   const traits=a.forgeTraits||{};
   let cd=base;
   if(a.armoury?.offensive==='afterburn')cd/=1.25;
-  if(a.armoury?.special==='turbo'&&a.duration-a.timeRemaining<5000)cd*=.5;
+  if(a.armoury?.special==='turbo'&&(a.duration-a.timeRemaining)%20000<5000)cd*=.5;
   if(a.sliceLoadout?.ammoPack)cd*=.85;
   if(a.forgeParagon)cd*=.92;
   if(a.paragonOverdrive)cd*=.8;
@@ -10622,8 +10622,8 @@ function fireCockpitHeroAmmo(ports, aim, weapon) {
     }else if(doom){b.armouryFx='doom';b.visualScale=2.5;b.w*=1.6;b.h*=1.6;b.dmg*=3;b.pierce=false;b.explodeR=Math.max(66,(b.explodeR||0)*1.35);if(!b.life)b.life=850;}
     else if(off==='afterburn'){b.armouryFx='afterburn';b.visualScale=1.16;}
     else if(off==='triple'){b.armouryFx='triple';b.dmg*=tripleScale;}
-    else if(special==='turbo'&&elapsed<5000)b.armouryFx='turbo';
-    else if(special==='reactor'&&a.paragonOverdrive)b.armouryFx='reactor';
+    else if(special==='turbo'&&elapsed%20000<5000){b.armouryFx='turbo';b.visualScale=1.2;}
+    else if(special==='reactor'&&a.paragonOverdrive){b.armouryFx='reactor';b.visualScale=1.25;}
   }
 }
 function fireCockpitBaseAmmo(ports, aim, weapon) {
@@ -11113,6 +11113,9 @@ function renderArcade() {
   audioPanel.appendChild(sfxRow);
   hud.appendChild(audioPanel);
   hud.appendChild(buildCockpitHudSvg());
+  const status=el('div',{id:'arcUpgradeStatus','aria-live':'off',style:{position:'absolute',left:'50%',top:'16%',transform:'translateX(-50%)',pointerEvents:'none',display:'flex',gap:'6px',justifyContent:'center',flexWrap:'wrap',maxWidth:'72%',zIndex:'4'}});
+  for(const id of ['arcDefStatus','arcSpecialStatus'])status.appendChild(el('span',{id,style:{display:'none',background:'rgba(7,17,34,.84)',color:id==='arcDefStatus'?'#8beaff':'#ffe29a',border:'1px solid currentColor',borderRadius:'4px',padding:'2px 7px',fontWeight:'800',fontSize:'clamp(9px,1.15vw,14px)',whiteSpace:'nowrap'}}));
+  hud.appendChild(status);
   fit.appendChild(hud);
   composition.appendChild(fit);
   stage.appendChild(composition);
@@ -11433,14 +11436,20 @@ function armouryTick(a,dt){
  if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>{if(Math.hypot(b.x-a.player.x,b.y-a.player.y)>240)return true;spawnParticles(b.x,b.y,'#9beaff');return false;});if(a.enemyBullets.length<before){r.nextEmp=t+6500;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
  if(def==='core'&&!r.coreUsed&&a.lives===1){r.coreUsed=true;r.coreUntil=t+8000;a.player.invuln=Math.max(a.player.invuln||0,8000);ring(a.player.x,a.player.y,'#ffe66d',100);announce('INVINCIBILITY CORE','8 SECONDS');}
  if(def==='freeze'&&t>=r.nextFreeze&&(a.enemyBullets.some(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)<115)||a.enemies.some(e=>e.alive&&e.mode==='dive'&&Math.hypot(e.x-a.player.x,e.y-a.player.y)<140))){r.freezeUsed=true;r.freezeUntil=t+3500;r.nextFreeze=t+14000;ring(a.player.x,a.player.y,'#a9edff',300);announce('TIME FREEZE','3.5 SECONDS');}
- if(sp==='wingman'&&t>=r.nextSpecial&&fire('wingman')){r.nextSpecial=t+2200;ring(a.player.x+45,a.player.y,'#63e9ff',30);}
- if(sp==='recipe'&&t>=r.nextSpecial&&fire('cupcake')){r.nextSpecial=t+15000;announce('SECRET RECIPE','CUPCAKE AWAY');}
- if(sp==='blackhole'&&!r.blackholeUsed&&t>=(a.training&&!a.devRealTiming?350:18000)&&targets().length>=4){const pool=targets().slice(0,8);r.blackholeUsed=true;r.blackhole={x:pool.reduce((n,e)=>n+e.x,0)/pool.length,y:pool.reduce((n,e)=>n+e.y,0)/pool.length,end:t+1400};announce('BLACK HOLE','GRAVITY WELL');}
- if(r.blackhole){const h=r.blackhole;for(const e of targets()){if(Math.hypot(e.x-h.x,e.y-h.y)<220){const k=Math.min(.12,dt*.003);e.x+=(h.x-e.x)*k;e.y+=(h.y-e.y)*k;e.homeX=e.x;e.homeY=e.y;if(e.mode==='dive'||e.mode==='swoop'){e.mode='form';e.diveStyle=null;}}}if(t>=h.end){for(const e of targets())if(Math.hypot(e.x-h.x,e.y-h.y)<125)hurtArcadeAlien(e,8,null);spawnBigExplosion(h.x,h.y,1.5);ring(h.x,h.y,'#cf8dff',140);r.blackhole=null;}}
+ if(sp==='wingman'&&t>=r.nextSpecial){
+  const e=target(),p=armouryDronePosition(a,t);
+  if(e){spawnArcHudBullet(p.x,p.y,e.x,e.y,{type:'rail',w:5,h:15,speed:1.1,color:'#63e9ff',dmg:fleetDps*.12,armouryFx:'wingman'});r.nextSpecial=t+800;r.droneFlash=t+180;}
+ }
+ if(sp==='recipe'&&t>=r.nextSpecial&&fire('cupcake')){const b=a.bullets[a.bullets.length-1];b.visualScale=1.35;r.nextSpecial=t+10000;announce('SECRET RECIPE','CUPCAKE AWAY');}
+ if(sp==='turbo'){const cycle=Math.floor(t/20000);if(t%20000<5000&&r.turboCycle!==cycle){r.turboCycle=cycle;announce('TURBO BLAST','DOUBLE FIRE RATE');ring(a.player.x,a.player.y,'#ffde67',90);}}
+ if(sp==='reactor'&&a.paragonOverdrive&&!r.reactorAnnounced){r.reactorAnnounced=true;announce('PARAGON REACTOR','PERFECT WRITING POWER');ring(a.player.x,a.player.y,'#c987ff',110);}
+ if(sp==='magnet'&&!r.magnetAnnounced){r.magnetAnnounced=true;announce('COIN MAGNET','+20% BATTLE COINS');}
+ if(sp==='blackhole'&&!r.blackholeUsed&&t>=(a.training&&!a.devRealTiming?350:12000)&&targets().length>=4){const pool=targets().slice(0,8);r.blackholeUsed=true;r.blackhole={x:pool.reduce((n,e)=>n+e.x,0)/pool.length,y:pool.reduce((n,e)=>n+e.y,0)/pool.length,end:t+2200};announce('BLACK HOLE','GRAVITY WELL');}
+ if(r.blackhole){const h=r.blackhole;for(const e of targets()){if(Math.hypot(e.x-h.x,e.y-h.y)<280){const k=Math.min(.12,dt*.003);e.x+=(h.x-e.x)*k;e.y+=(h.y-e.y)*k;e.homeX=e.x;e.homeY=e.y;if(e.mode==='dive'||e.mode==='swoop'){e.mode='form';e.diveStyle=null;}}}if(t>=h.end){for(const e of targets())if(Math.hypot(e.x-h.x,e.y-h.y)<160)hurtArcadeAlien(e,Math.max(8,fleetDps*.3),null);spawnBigExplosion(h.x,h.y,1.5);ring(h.x,h.y,'#cf8dff',140);r.blackhole=null;}}
  r.fx=r.fx.filter(f=>f.until>t);
 }
 function drawArmouryProjectileAccent(ctx,b){
- const colors={afterburn:'#ff9e42',skewer:'#dcff7b',doom:'#ff4b37',triple:'#ffd88b',turbo:'#ffe969',reactor:'#cc7aff',seeker:'#ffb44f'};
+ const colors={afterburn:'#ff9e42',skewer:'#dcff7b',doom:'#ff4b37',triple:'#ffd88b',turbo:'#ffe969',reactor:'#cc7aff',seeker:'#ffb44f',wingman:'#63e9ff'};
  const col=colors[b.armouryFx];if(!col)return;
  const len=b.armouryFx==='doom'?105:b.armouryFx==='skewer'?88:b.armouryFx==='seeker'?65:30;
  const v=Math.hypot(b.vx||0,b.vy||-1)||1;
@@ -11448,6 +11457,33 @@ function drawArmouryProjectileAccent(ctx,b){
  ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=col;ctx.lineWidth=b.armouryFx==='doom'?16:b.armouryFx==='skewer'?8:4;ctx.lineCap='round';
  const g=ctx.createLinearGradient(b.x,b.y,b.x-dx*len,b.y-dy*len);g.addColorStop(0,col);g.addColorStop(1,'transparent');ctx.strokeStyle=g;
  ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-dx*len,b.y-dy*len);ctx.stroke();if(b.armouryFx==='doom'||b.armouryFx==='skewer'){ctx.globalAlpha=.8;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(b.x,b.y,Math.max(13,b.w),Math.max(19,b.h),Math.atan2(dy,dx)+Math.PI/2,0,Math.PI*2);ctx.stroke();}ctx.restore();
+}
+function armouryDronePosition(a,t){return {x:a.player.x+65+Math.sin(t*.003)*12,y:a.player.y-65+Math.cos(t*.004)*8};}
+function drawArmouryDrone(ctx,a,t){
+ const p=armouryDronePosition(a,t);ctx.save();ctx.translate(p.x,p.y);
+ ctx.strokeStyle='#6eeaff';ctx.fillStyle='#263e55';ctx.lineWidth=2;ctx.shadowColor='#63e9ff';ctx.shadowBlur=8;
+ ctx.beginPath();ctx.moveTo(-25,7);ctx.lineTo(-16,-8);ctx.lineTo(-7,-5);ctx.lineTo(0,-15);ctx.lineTo(7,-5);ctx.lineTo(16,-8);ctx.lineTo(25,7);ctx.lineTo(0,13);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='#b9faff';ctx.fillRect(-5,-4,10,7);ctx.fillStyle='#ffb55a';ctx.fillRect(-17,8,5,5);ctx.fillRect(12,8,5,5);
+ if(a.armouryRuntime.droneFlash>t){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-15,7,0,Math.PI*2);ctx.fill();}
+ ctx.restore();
+}
+function armouryStatus(a){
+ const r=a.armouryRuntime,t=a.duration-a.timeRemaining,def=a.armoury.defensive,sp=a.armoury.special;
+ const secs=x=>Math.max(0,Math.ceil((x-t)/1000))+'s';
+ let d='',q='';
+ if(def==='bubble')d=r.bubbleCharges?'SHIELD READY':'SHIELD SPENT';
+ if(def==='titanium')d='REINFORCED HULL +1 LIFE';
+ if(def==='repair')d=r.repairFxUntil>t?'REPAIRING +1 LIFE':r.repairUsed?'REPAIR USED':t<12000&&!a.training?'REPAIR '+secs(12000):'REPAIR READY';
+ if(def==='emp')d=t<r.nextEmp?'EMP RECHARGE '+secs(r.nextEmp):'EMP READY';
+ if(def==='freeze')d=r.freezeUntil>t?'TIME FROZEN '+secs(r.freezeUntil):t<r.nextFreeze?'FREEZE RECHARGE '+secs(r.nextFreeze):'FREEZE READY';
+ if(def==='core')d=r.coreUntil>t?'INVINCIBLE '+secs(r.coreUntil):r.coreUsed?'CORE SPENT':'CORE STANDBY';
+ if(sp==='magnet')q='MAGNET +20% COINS';
+ if(sp==='turbo')q=t%20000<5000?'TURBO ACTIVE '+secs(Math.floor(t/20000)*20000+5000):'TURBO RECHARGE '+secs((Math.floor(t/20000)+1)*20000);
+ if(sp==='wingman')q='WINGMAN ONLINE';
+ if(sp==='recipe')q=t<r.nextSpecial?'CUPCAKE '+secs(r.nextSpecial):'CUPCAKE READY';
+ if(sp==='reactor')q=a.paragonOverdrive?'REACTOR ACTIVE':'REACTOR · PERFECT FORGE REQUIRED';
+ if(sp==='blackhole')q=r.blackhole?'BLACK HOLE ACTIVE':r.blackholeUsed?'BLACK HOLE SPENT':t<12000&&!a.training?'BLACK HOLE '+secs(12000):'BLACK HOLE READY';
+ return [d,q];
 }
 function drawArmouryFx(ctx,a){
  const r=a.armouryRuntime;if(!r)return;const t=a.duration-a.timeRemaining;
@@ -11457,7 +11493,9 @@ function drawArmouryFx(ctx,a){
  else if(f.kind==='chain'){ctx.strokeStyle='#8beaff';ctx.lineWidth=12;for(let i=0;i<f.points.length-1;i++){const p=f.points[i],q=f.points[i+1],dx=q.x-p.x,dy=q.y-p.y,n=Math.hypot(dx,dy)||1;ctx.moveTo(p.x,p.y);for(let k=1;k<7;k++){const j=Math.sin(k*7+i*3+t*.05)*9;ctx.lineTo(p.x+dx*k/7-dy/n*j,p.y+dy*k/7+dx/n*j);}ctx.lineTo(q.x,q.y);}ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3;}
  ctx.stroke();}
  ctx.globalAlpha=1;
- if(r.bubbleCharges>0){ctx.strokeStyle='#75faff';ctx.globalAlpha=.45;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.player.x,a.player.y,51,32,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+ if(a.armoury.special==='wingman')drawArmouryDrone(ctx,a,t);
+ if(a.armoury.defensive==='titanium'){ctx.strokeStyle='#c6d2df';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(a.player.x-38,a.player.y-15);ctx.lineTo(a.player.x-38,a.player.y+20);ctx.lineTo(a.player.x-23,a.player.y+27);ctx.moveTo(a.player.x+38,a.player.y-15);ctx.lineTo(a.player.x+38,a.player.y+20);ctx.lineTo(a.player.x+23,a.player.y+27);ctx.stroke();}
+ if(r.bubbleCharges>0){ctx.strokeStyle='#75faff';ctx.fillStyle='rgba(60,200,255,.10)';ctx.globalAlpha=.75;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(a.player.x,a.player.y,51,32,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.globalAlpha=1;}
  if(r.repairFxUntil>t){const x=a.player.x+48,y=a.player.y-38;ctx.fillStyle='#143e35';ctx.strokeStyle='#6aff93';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-13,y-9,26,18,5);ctx.fill();ctx.stroke();ctx.fillStyle='#6aff93';ctx.fillRect(x-2,y-6,4,12);ctx.fillRect(x-6,y-2,12,4);ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a.player.x,a.player.y);ctx.stroke();ctx.setLineDash([]);}
  if(r.freezeUntil>t){ctx.globalAlpha=.18;ctx.strokeStyle='#8eeaff';ctx.lineWidth=3;for(const e of a.enemies){if(!e.alive||e.y<0)continue;ctx.beginPath();ctx.arc(e.x,e.y,Math.max(e.w,e.h)*.7,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;}
  if(a.armoury.defensive==='core'&&r.coreUntil>t){ctx.strokeStyle='#ffe66d';ctx.shadowColor='#ffe66d';ctx.shadowBlur=12;ctx.globalAlpha=.5+.25*Math.sin(t*.012);ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(a.player.x,a.player.y,54,34,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
@@ -12913,6 +12951,8 @@ function updateArcHud() {
   if (!a) return;
   const els = arcHudEls();
   const snap = a._hudSnap || (a._hudSnap = {});
+  const status=armouryStatus(a);
+  if(snap.armouryStatus!==status.join('|')){snap.armouryStatus=status.join('|');['arcDefStatus','arcSpecialStatus'].forEach((id,i)=>{const node=document.getElementById(id);if(node){node.textContent=status[i];node.style.display=status[i]?'':'none';}});}
   // Rolling display during combo fanfares — digits scroll up to the real score
   if (a.scoreDisplay == null) a.scoreDisplay = a.score;
   if (a.scoreRollUntil && performance.now() < a.scoreRollUntil) {
@@ -14210,7 +14250,7 @@ function showArcadeResult() {
   if(!a||a.rewardsGranted)return;
   a.rewardsGranted=true;
   if(a.training){const lab=a.devLab,summary='Test complete · '+a.score+' score · '+a.lives+' lives · no rewards';if(ArmouryV2.byId(a.trainingFocus))armourySelection=a.trainingFocus;endArcade();render();if(lab){openDevWeaponLab();toast(summary,'🎯');}else{openSkillTree();toast('Five-second trial complete. No rewards recorded.','🎯');}return;}
-  if(a.reward)state.coins+=Math.max(0,Math.floor((a.coins||0)*(a.armoury?.special==='magnet'?1.2:1)));
+  if(a.reward){const base=Math.max(0,a.coins||0),bonus=a.armoury?.special==='magnet'?Math.floor(base*.2):0;state.coins+=base+bonus;if(bonus)toast('Coin Magnet +'+bonus+' bonus coins','🧲');}
   let score = a.score;
   if (a.upgradeId === 'campaign_ace') score = Math.round(score * 1.25);
   const livesLost = a.livesLostThisGame, waves = a.wavesCleared;
