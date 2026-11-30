@@ -1,812 +1,71 @@
-/* Hook Forge: five checked activities and a live, read-only review. */
-(function (global) {
-  const mission = {
-    id: 'hook-crash-test', strand: 'hook', strandName: 'Hook Forge', level: 1,
-    title: 'An unexpected landing',
-    opener: "An alien spaceship has crashed in Granny’s backyard. Build an opening that makes readers want to know what happens next.",
-    reward: 'hook'
-  };
-  global.SLICE_MISSIONS[mission.id] = mission;
-  const firstItems = [
-    { title: '1. Hook Hunter', prompt: 'Which opening starts immediately with action?', choices: ['Granny lived in a house with a garden.', 'Granny dived behind the wheelbarrow as a spaceship tore through the fence.', 'The garden was usually quiet on Mondays.'], correct: 1 },
-    { title: '2. Word Assassin', prompt: 'Remove exactly the two filler words that weaken this sentence. Keep the sentence grammatical.', words: ['Granny','was','really','very','worried','about','the','spaceship.'], remove: [2,3] },
-    { title: '3. Verb Upgrade', prompt: 'Choose the verb that shows a fast, uncontrolled movement: The spaceship ___ across the lawn.', choices: ['travelled','hurtled','moved'], correct: 1 },
-    { title: '4. Hook Builder', prompt: 'Build a dramatic opening with a loud sound, a forceful verb and a specific setting.', groups: [
-      { choices: ['A faint hum','A deafening crash','A soft whisper'], correct: 1 },
-      { choices: ['disturbed','shattered','interrupted'], correct: 1 },
-      { choices: ['the silence.','the midnight silence in Granny’s garden.','the quiet.'], correct: 1 }
-    ] },
-    { title: '5. Extend your hook', prompt: 'Click all three sentences in the order you prefer. They will appear after your hook to build an opening paragraph.', parts: ['Blue sparks danced across the spaceship’s battered hull.','A strange green glow spilled across the flower beds.','Granny stood beside her prized roses, clutching a garden rake.'] },
-    { title: '6. Review your opening', prompt: 'Read your complete opening paragraph. Your hook comes first, followed by the three sentences in your chosen order. Review it before you Check.' }
-  ];
-  function makeSet(title, opener, choices, words, remove, verbPrompt, verbs, groups, parts) {
-    return {title,opener,items:[
-      {...firstItems[0],choices,correct:1},
-      {...firstItems[1],words:words.split(' '),remove},
-      {...firstItems[2],prompt:verbPrompt,choices:verbs,correct:1},
-      {...firstItems[3],groups:groups.map(choices=>({choices,correct:1}))},
-      {...firstItems[4],parts},
-      {...firstItems[5]}
-    ]};
-  }
-  const sets=[
-    {title:mission.title,opener:mission.opener,items:firstItems},
-    makeSet('The garden shed','Something strange is hiding inside Granny’s shed.',
-      ['Granny owned a garden shed.','The shed door flew open as Granny leapt backwards.','It was a normal afternoon.'],
-      'Granny was really very nervous about the shed.',[2,3],
-      'Choose the verb that shows a sudden, violent movement: The creature ___ against the door.',
-      ['moved','slammed','went'],
-      [['A faint tap','A thunderous bang','A soft rustle'],['disturbed','shattered','interrupted'],['the quiet.','the evening silence behind Granny’s shed.','the silence.']],
-      ['A pair of enormous eyes glowed inside the shed.','Granny gripped the handle of her broom.','Loose tools rattled on the wooden shelves.']),
-    makeSet('The mysterious parcel','A mysterious parcel has appeared on Granny’s doorstep.',
-      ['Granny received parcels sometimes.','Granny snatched her hand away as the parcel exploded into sparks.','The doorstep was made of concrete.'],
-      'The parcel was really very unusual in appearance.',[3,4],
-      'Choose the verb that shows a sudden, forceful movement: The lid ___ off the parcel.',
-      ['moved','burst','went'],
-      [['A faint tick','A deafening crack','A gentle hum'],['disturbed','shattered','interrupted'],['the quiet.','the morning silence on Granny’s porch.','the silence.']],
-      ['Silver wires curled around the parcel’s edges.','Granny held a pair of kitchen tongs.','A purple light pulsed inside the cardboard box.']),
-    makeSet('Cupcake catastrophe','Aliens have invaded the annual cupcake competition.',
-      ['The competition happened every year.','Granny lunged across the table as an alien grabbed her cupcake.','There were several tables in the hall.'],
-      'The judges were really very shocked by the aliens.',[3,4],
-      'Choose the verb that shows a rapid, forceful movement: The alien ___ through the crowd.',
-      ['walked','charged','travelled'],
-      [['A quiet cough','A deafening shriek','A gentle whisper'],['disturbed','shattered','interrupted'],['the quiet.','the tense silence inside the competition hall.','the silence.']],
-      ['Pink frosting covered the alien’s claws.','Granny stood beside her decorated cupcake tower.','The judges stared at a hovering silver saucer.']),
-    makeSet('Abduction malfunction','Granny finds herself aboard a malfunctioning spaceship.',
-      ['The spaceship had many rooms.','Granny grabbed a railing as the floor tilted beneath her.','Granny had never been on this spaceship before.'],
-      'Granny was really very alarmed by the controls.',[2,3],
-      'Choose the verb that shows a fast, uncontrolled movement: The spaceship ___ towards the moon.',
-      ['travelled','hurtled','moved'],
-      [['A faint beep','A deafening alarm','A soft hum'],['disturbed','shattered','interrupted'],['the quiet.','the tense silence inside the cockpit.','the silence.']],
-      ['Red warning lights flashed across the control panel.','Granny clung to the steel railing.','Loose cables swung above the pilot’s seat.']),
-    makeSet('Doompickle’s showdown','Granny faces Commander Doompickle in his enormous alien palace.',
-      ['The palace was very large.','Granny rolled behind a pillar as Doompickle’s throne erupted in sparks.','Doompickle lived in a palace.'],
-      'The commander was really very angry about his defeat.',[3,4],
-      'Choose the verb that shows a sudden, powerful movement: Doompickle ___ his fist against the throne.',
-      ['placed','slammed','put'],
-      [['A faint murmur','A thunderous roar','A soft sigh'],['disturbed','shattered','interrupted'],['the quiet.','the uneasy silence inside Doompickle’s throne room.','the silence.']],
-      ['Green flames flickered beneath the commander’s throne.','Granny stood beside a towering stone pillar.','A fleet of tiny drones hovered near the ceiling.'])
-  ];
+/* Hook Forge: six progressive narrative-opening missions, five assessed activities and a live review.
+   Data rows: title|scene; technique question; editing question or word-tap; craft question;
+   opening construction brief; three ordered continuations + explanation.
+   Each choice row has prompt|correct|wrong|wrong|hint. Word taps use prompt|sentence|index|hint. */
+(function(global){
   const packs=[
+  [
+    "Alien Invasion",
+    1,
+    "Action openings, precise verbs and clear sequences",
+    "# An unexpected landing|A spaceship crashes in Granny’s backyard.\nWhich opening starts in the middle of an action?|Granny dived behind the wheelbarrow as the spaceship tore through her fence.|Granny had a large backyard.|Granny often watered her roses.|Beginning with an event puts the reader straight into the scene.\nRemove the unnecessary word that repeats the meaning.|The spaceship descended down towards the lawn.|3|Descended already means moved down.\nChoose the verb meaning moved rapidly and uncontrollably: The ship ___ across the lawn.|hurtled|strolled|hovered|Hurtled suggests rapid, uncontrolled movement.\nBuild an action hook: start with Granny escaping flying debris.|Granny ducked as a fence paling flew past her ear.|Granny wondered what to cook for dinner.|Granny admired the colour of the fence.|The action immediately establishes danger.\nThe spaceship then struck the lawn and slid to a halt.|Once the dust settled, a hatch creaked open.|Granny peered out from behind her wheelbarrow.|The impact precedes the dust settling and Granny’s cautious reaction.\n# The garden shed|Something breaks out of the shed.\nWhich opening immediately puts a character in motion?|Granny stumbled backwards as the shed door burst open.|The shed had a wooden door.|The garden was usually quiet.|The opening begins with movement and a surprising event.\nRemove the word that repeats the meaning.|Granny retreated backwards from the doorway.|2|Retreated already means moved backwards.\nChoose the verb meaning struck with sudden force: The creature ___ against the door.|slammed|rested|leaned|Slammed conveys a forceful collision.\nBuild a hook that puts Granny in immediate danger.|Granny sprang aside as the shed door flew off its hinges.|The shed was painted green last year.|Granny had bought a broom.|An urgent action introduces the danger rather than providing background.\nThe door landed beside her with a thud.|A creature crawled through the empty doorway.|Granny seized her broom as it approached.|The door lands, the creature emerges, then Granny reacts to it.\n# The mysterious parcel|A parcel on the porch begins to spark.\nWhich opening begins with a surprising event?|The parcel burst into sparks just as Granny touched its lid.|The post usually arrived before lunch.|Granny liked receiving parcels.|An unexpected event makes the reader want to continue.\nRemove the word that repeats the meaning.|Granny lifted the lid up.|4|Lifted already expresses upward movement here.\nChoose the verb meaning pulled away suddenly: Granny ___ her hand away.|snatched|rested|held|Snatched conveys quick, abrupt movement.\nBuild an action hook that leaves the contents unknown.|Granny jerked back as sparks erupted from the sealed parcel.|Granny opened the parcel and explained every part of the harmless toy inside.|Granny had received many parcels over the years.|The surprising event creates a question without answering it immediately.\nShe waited until the sparks died away.|Then she lifted the lid with her kitchen tongs.|A tiny metal hand reached out of the open box.|The sparks stop before she opens the lid, which allows the hand to emerge.\n# Cupcake catastrophe|An alien threatens Granny’s entry in a baking competition.\nWhich sentence begins with a physical struggle?|Granny lunged across the table as a claw reached for her cupcake.|The competition was held every year.|The hall had twelve tables.|Starting with a struggle introduces an immediate problem.\nRemove the word that repeats the meaning.|The alien returned back with the cupcake.|3|Returned already means went back.\nChoose the verb meaning moved forward suddenly: Granny ___ towards the table.|lunged|wandered|sat|Lunged describes a sudden forward movement.\nBuild an action hook in which the cupcake is still at risk.|Granny stretched across the table as the alien’s claw closed around her cupcake.|Granny won the competition after the alien left.|Granny listed the ingredients for icing.|The opening establishes the immediate conflict without resolving it.\nThe alien lifted the cupcake from its stand.|Granny caught its wrist before it could take a bite.|The judges gasped as the cupcake slipped from its claw.|The alien takes it, Granny intervenes, and the cupcake slips.\n# Abduction malfunction|Granny is on a spaceship when its gravity fails.\nWhich sentence begins with the malfunction in progress?|Granny grabbed the rail as her boots lifted off the floor.|The spaceship had several rooms.|Granny had never travelled to space.|Starting with a character’s immediate reaction creates momentum.\nRemove the word that repeats the meaning.|Granny returned back to the cockpit.|2|Returned already means went back.\nChoose the verb meaning floated slowly without control: The toolbox ___ across the cabin.|drifted|sprinted|marched|Drifted suits an object floating in low gravity.\nBuild an action hook that shows the gravity failure.|Granny clung to the rail as her feet rose towards the ceiling.|Granny read a booklet about gravity.|Granny admired the spaceship’s paint.|The action lets the reader experience the problem.\nA loose toolbox floated towards her.|She pushed the toolbox away with her free hand.|Only then did she reach for the gravity switch.|The toolbox approaches before she pushes it away, then reaches the switch.\n# Doompickle’s showdown|Granny faces a malfunctioning throne in the alien palace.\nWhich opening puts the reader in the middle of danger?|Granny rolled behind a pillar as the throne erupted in sparks.|Doompickle had a large palace.|Granny had been invited to the palace.|The reader encounters the immediate danger rather than its background.\nRemove the word that repeats the meaning.|Doompickle advanced forward towards the pillar.|2|Advanced already expresses moving forward.\nChoose the verb meaning broke into many pieces: The glass shield ___.|shattered|bent|wobbled|Shattered describes breaking into fragments.\nBuild an action hook in which Granny reacts to the throne.|Granny threw herself behind a pillar as the throne spat sparks.|The palace was built centuries ago.|Granny enjoyed visiting castles.|The physical reaction and sparks create an immediate conflict.\nA spark struck the floor beside the pillar.|Granny scrambled further behind it to escape the sparks.|When the throne went dark, she cautiously stood up.|The spark triggers her movement; she stands only when the danger passes."
+  ],
   [
     "Strange Encounters",
     1,
-    "Sound and sensory details",
-    [
-      [
-        "The midnight visitor",
-        "Granny hears a visitor at midnight.",
-        "Granny sprang from her chair as the doorbell screamed.",
-        "startled",
-        "The visitor ___ against the front door.",
-        [
-          "knocked",
-          "hammered",
-          "tapped"
-        ],
-        [
-          "A distant hum",
-          "A thunderous pounding",
-          "A faint rustle"
-        ],
-        "the midnight silence in the hallway.",
-        [
-          "A silver helmet gleamed through the glass.",
-          "The porch light flickered above the steps.",
-          "Granny clutched a wooden spoon."
-        ]
-      ],
-      [
-        "The singing toaster",
-        "Granny’s toaster starts making strange noises.",
-        "Granny ducked as a slice of toast shot towards the ceiling.",
-        "alarmed",
-        "The toast ___ out of the toaster.",
-        [
-          "rose",
-          "rocketed",
-          "moved"
-        ],
-        [
-          "A quiet click",
-          "A piercing screech",
-          "A gentle buzz"
-        ],
-        "the breakfast-time silence in the kitchen.",
-        [
-          "Golden crumbs littered the bench.",
-          "The toaster’s buttons glowed purple.",
-          "Granny stood beside the fridge."
-        ]
-      ],
-      [
-        "The icy greenhouse",
-        "A strange frost covers the greenhouse.",
-        "Granny jerked her hand away as ice raced across the glass.",
-        "cold",
-        "The frost ___ across the glass.",
-        [
-          "spread",
-          "crept",
-          "appeared"
-        ],
-        [
-          "A faint tap",
-          "A deafening crack",
-          "A soft sigh"
-        ],
-        "the stillness inside the greenhouse.",
-        [
-          "White crystals coated the tomato plants.",
-          "A blue light glimmered beneath the soil.",
-          "Granny’s breath hung in the air."
-        ]
-      ],
-      [
-        "The buzzing letterbox",
-        "A letterbox begins to vibrate.",
-        "Granny jumped aside as the letterbox rattled on its post.",
-        "curious",
-        "The metal lid ___ against its frame.",
-        [
-          "moved",
-          "clattered",
-          "shifted"
-        ],
-        [
-          "A soft whistle",
-          "A furious buzzing",
-          "A faint hum"
-        ],
-        "the afternoon quiet beside the footpath.",
-        [
-          "Tiny antennae poked through the slot.",
-          "A red glow lit the metal interior.",
-          "Granny held a bundle of unopened letters."
-        ]
-      ],
-      [
-        "The pond monster",
-        "Something enormous lurks in the duck pond.",
-        "Granny stumbled backwards as water erupted above the pond.",
-        "frightened",
-        "Water ___ over the stones.",
-        [
-          "went",
-          "surged",
-          "moved"
-        ],
-        [
-          "A faint ripple",
-          "A thunderous splash",
-          "A gentle trickle"
-        ],
-        "the morning calm around the pond.",
-        [
-          "Ripples covered the muddy water.",
-          "Two enormous eyes gleamed beneath the reeds.",
-          "Granny stood on the slippery bank."
-        ]
-      ],
-      [
-        "The invisible drummer",
-        "A mysterious rhythm shakes the lounge room.",
-        "Granny grabbed the mantelpiece as the furniture began to jump.",
-        "confused",
-        "The windows ___ in their frames.",
-        [
-          "moved",
-          "rattled",
-          "shifted"
-        ],
-        [
-          "A faint click",
-          "A deafening drumbeat",
-          "A soft tap"
-        ],
-        "the evening quiet inside the lounge room.",
-        [
-          "Picture frames trembled on the wall.",
-          "The carpet bulged beneath the coffee table.",
-          "Granny stared at the empty armchair."
-        ]
-      ]
-    ]
+    "Sensory openings: sound, sight, touch, smell and atmosphere",
+    "# The midnight visitor|Granny hears someone at the door after midnight.\nWhich opening uses sound to establish the visitor?|Three sharp knocks echoed through the hallway.|The hallway was painted yellow.|Granny thought someone might be outside.|The knocks let the reader hear the event.\nWhich phrase describes sound most precisely?|a metallic tapping|a nice noise|a thing that happened|Metallic tapping identifies the quality of the sound.\nWhich detail suggests the house is quiet before the knock?|The clock’s ticking was the only sound.|The television blared at full volume.|The radio and blender were both running.|A solitary quiet sound establishes the silence.\nBuild a sound hook that begins quietly and feels unsettling.|A slow, deliberate tapping came from the other side of the front door.|A crowd cheered loudly at the stadium.|Granny had three clocks in her house.|A quiet repeated sound can create unease.\nGranny switched off the hallway light to see outside more clearly.|Through the window, she spotted a silver helmet.|The visitor lifted a hand and knocked again.|She turns off the light, sees the visitor, then observes the next knock.\n# The singing toaster|An ordinary kitchen appliance suddenly behaves strangely.\nWhich opening lets the reader hear and see the disturbance?|A shrill whistle rang out as toast shot towards the ceiling.|Granny had bought a toaster on Monday.|The kitchen had four chairs.|Whistle supplies sound and the flying toast supplies a visual image.\nWhich phrase describes the smell of burnt toast?|the bitter scent of charred bread|the bright colour of a ribbon|the smooth surface of a plate|The scent is specific to the kitchen event.\nWhich word describes an intermittent high sound?|beeping|glowing|sliding|Beeping describes short electronic sounds.\nBuild a sensory hook combining a burnt smell and an unusual sound.|The smell of burnt bread filled the kitchen as the toaster began to sing.|Granny owned a toaster and enjoyed breakfast.|The toaster was bought on sale.|Two sensory details make the strange event vivid.\nGranny unplugged the toaster.|The singing stopped, but purple light glowed beneath its lever.|When she lifted the lever, a tiny antenna popped out.|Unplugging changes the sound, then the light prompts her to investigate.\n# The icy greenhouse|An unexpected frost spreads across the glass.\nWhich opening uses touch rather than merely naming the temperature?|A sting of cold shot through Granny’s fingers as she touched the glass.|It was cold in the greenhouse.|The greenhouse was built from glass.|The physical sensation helps the reader experience the cold.\nWhich image shows frost in a specific way?|White crystals feathered across the window.|The window looked interesting.|Something was on the window.|Crystals and their pattern create a precise visual detail.\nWhich sensation best fits touching a freezing metal handle?|a sharp sting in her fingertips|the scent of warm bread|a distant musical note|A sting describes the physical contact with cold metal.\nBuild a quiet opening using touch and sight.|Granny’s fingers stung as white crystals spread across the glass.|A deafening explosion destroyed the greenhouse without warning.|Granny’s greenhouse was a place for vegetables.|The cold sensation and spreading crystals create a restrained sensory opening.\nShe wrapped her hand in a cloth and opened the door.|Inside, she noticed a blue light beneath the soil.|She brushed away the frozen dirt and uncovered a glowing stone.|She opens the door before seeing and uncovering the source.\n# The buzzing letterbox|Granny’s letterbox vibrates on its post.\nWhich opening describes a sound and its source?|The letterbox hummed like a swarm of bees.|The letterbox was made of metal.|Granny collected the mail every afternoon.|The simile gives the sound a recognisable quality.\nWhich verb describes metal repeatedly striking metal?|clattered|glimmered|floated|Clattered describes a series of hard rattling sounds.\nWhich detail shows an unusual sight inside the letterbox?|A red glow leaked through the narrow slot.|The post was painted brown.|The footpath was made of concrete.|The glow hints that something unexpected is inside.\nBuild a sensory hook using vibration and sound.|A low hum rose from the letterbox, making its metal lid tremble.|Granny walked to the footpath as she did every day.|The letterbox had been installed in summer.|The linked sound and movement establish the anomaly.\nGranny held the trembling lid until the humming stopped.|Then she raised the lid and saw a red glow.|A pair of antennae poked out of the opening.|She steadies the lid, opens it, then sees the creature emerge.\n# The pond monster|Something enormous lurks beneath the duck pond.\nWhich opening creates atmosphere with a visual detail?|Two enormous eyes broke the surface between the reeds.|Granny had kept ducks for years.|There was a pond in the garden.|A specific unexpected image creates immediate curiosity.\nWhich detail appeals to smell?|The sour smell of muddy water hung in the air.|The water rippled gently.|The reeds scratched her boots.|The sour smell is an olfactory detail.\nWhich sound suggests something moving beneath the surface?|A low gurgle rose through the bubbles.|A doorbell rang in the kitchen.|A car horn sounded on the road.|The gurgle and bubbles point to the pond.\nBuild a restrained sensory hook that does not reveal the creature fully.|A ring of bubbles widened beside Granny’s boots, releasing a sour muddy smell.|A dragon leapt out and Granny immediately named it.|The pond was about three metres across.|The clues establish the setting while withholding the creature’s identity.\nThe bubbles stopped and the water became still.|A pair of eyes then rose above the surface.|Granny stepped back as the eyes turned towards her.|The stillness precedes the appearance and her reaction.\n# The invisible drummer|A mysterious rhythm shakes the lounge room.\nWhich opening uses sound to create a mystery?|A steady thump came from the apparently empty armchair.|The armchair was Granny’s favourite.|Granny had bought new curtains.|The sound appears to come from an unexpected source.\nWhich phrase conveys vibration through touch?|The floorboards trembled beneath her feet.|The room smelled of coffee.|The walls were cream.|The trembling can be felt through her feet.\nWhich detail makes the rhythm more unsettling?|It stopped whenever Granny held her breath.|It came from a visible radio playing music.|It was the normal ticking of a clock.|The rhythm appears to respond to Granny, creating a mystery.\nBuild a hook using a soft sound and an unexplained reaction.|A quiet tapping followed the rhythm of Granny’s footsteps, then stopped when she stopped.|A loud band performed on the television.|Granny liked listening to music.|The matching rhythm suggests an unseen presence.\nGranny took another step to test the sound.|A single tap answered from beneath the chair.|She lifted the cushion and discovered a tiny drum.|Her test prompts the reply, and she investigates its source."
   ],
   [
     "Unexplained Mysteries",
     2,
-    "Curiosity and suspense",
-    [
-      [
-        "The missing shadow",
-        "Granny’s shadow has vanished.",
-        "Granny spun around as her shadow detached itself from the pavement.",
-        "puzzled",
-        "The shadow ___ beneath the gate.",
-        [
-          "went",
-          "slithered",
-          "moved"
-        ],
-        [
-          "A faint whisper",
-          "A chilling hiss",
-          "A gentle sigh"
-        ],
-        "the uneasy quiet beside the gate.",
-        [
-          "The pavement lay bare beneath Granny’s feet.",
-          "A dark shape curled around the fence post.",
-          "Sunlight flooded the empty driveway."
-        ]
-      ],
-      [
-        "The locked attic",
-        "A locked attic contains a mysterious light.",
-        "Granny recoiled as a beam of light burst through the keyhole.",
-        "uneasy",
-        "The light ___ the darkness.",
-        [
-          "entered",
-          "pierced",
-          "reached"
-        ],
-        [
-          "A soft tick",
-          "A thunderous knock",
-          "A faint hum"
-        ],
-        "the silence above Granny’s staircase.",
-        [
-          "Dust floated beneath the attic hatch.",
-          "A brass key rested on the windowsill.",
-          "Granny held a flickering torch."
-        ]
-      ],
-      [
-        "The impossible footprints",
-        "Footprints appear inside a locked room.",
-        "Granny lurched backwards as wet footprints appeared across the carpet.",
-        "confused",
-        "The footprints ___ across the rug.",
-        [
-          "went",
-          "snaked",
-          "spread"
-        ],
-        [
-          "A faint hum",
-          "A sharp crack",
-          "A soft whisper"
-        ],
-        "the midnight silence in the spare room.",
-        [
-          "Mud stained the pale carpet.",
-          "The window latch remained firmly closed.",
-          "A cold draught touched Granny’s ankles."
-        ]
-      ],
-      [
-        "The backwards clock",
-        "A clock runs in reverse.",
-        "Granny grabbed the clock as its hands spun wildly backwards.",
-        "startled",
-        "The clock hands ___ around the dial.",
-        [
-          "moved",
-          "whirled",
-          "went"
-        ],
-        [
-          "A soft tick",
-          "A deafening chime",
-          "A quiet click"
-        ],
-        "the stillness of Granny’s study.",
-        [
-          "The clock face glowed pale green.",
-          "Books stood neatly on the shelves.",
-          "Granny’s watch showed twelve o’clock."
-        ]
-      ],
-      [
-        "The empty envelope",
-        "An apparently empty envelope contains a secret.",
-        "Granny dropped the envelope as glowing letters burst from its flap.",
-        "surprised",
-        "The glowing letters ___ above the desk.",
-        [
-          "floated",
-          "swirled",
-          "moved"
-        ],
-        [
-          "A faint rustle",
-          "A piercing whistle",
-          "A soft tap"
-        ],
-        "the quiet of Granny’s study.",
-        [
-          "Tiny symbols floated above the paper.",
-          "The desk lamp cast a narrow circle of light.",
-          "Granny’s fingers rested on the empty envelope."
-        ]
-      ],
-      [
-        "The mirror message",
-        "Granny sees a message in a mirror.",
-        "Granny stumbled away as crimson words crawled across the mirror.",
-        "uneasy",
-        "The letters ___ across the glass.",
-        [
-          "moved",
-          "crept",
-          "went"
-        ],
-        [
-          "A soft sigh",
-          "A chilling shriek",
-          "A faint hum"
-        ],
-        "the silence inside the bathroom.",
-        [
-          "Crimson letters glowed on the glass.",
-          "The bathroom tiles gleamed in the torchlight.",
-          "Granny stood beside the closed door."
-        ]
-      ]
-    ]
+    "Curiosity, clues, unanswered questions and controlled revelation",
+    "# The missing shadow|Granny’s shadow behaves impossibly.\nWhich opening raises a question without answering it?|Granny stopped walking, but her shadow kept moving.|Granny’s shadow was a projection made by a hidden robot, and she knew it.|Granny walked along the pavement on a sunny day.|The impossible behaviour creates a question for the reader.\nWhich revision keeps the mystery unresolved?|The shadow slipped beneath the gate before Granny could catch it.|A robot explained that it had stolen the shadow using a projector.|Granny found out exactly how the shadow trick worked.|Withhold the explanation while introducing an observable clue.\nWhich detail is a clue rather than an explanation?|A dark shape curled around the fence post.|A scientist explained the entire experiment.|The narrator identified the culprit and motive.|A clue offers evidence without solving the mystery.\nBuild a hook that contrasts an ordinary action with an impossible result.|Granny waved at the wall. Her shadow folded its arms.|Granny waved and her shadow copied her normally.|Granny read a science book about shadows.|The mismatch immediately creates curiosity.\nShe lowered her arm to test it.|The shadow then slipped towards the gate on its own.|Granny followed it, wondering where it was going.|She tests the anomaly, it moves, then she pursues it.\n# The locked attic|Light shines from a room that has been locked for years.\nWhich opening raises a mystery about the attic?|Light spilled from beneath the attic door, although Granny had removed its only bulb years ago.|The attic was where Granny kept old boxes.|A hidden torch caused the light and Granny already knew who put it there.|The contradiction raises a question without supplying the answer.\nWhich revision withholds the identity of a visitor?|Footsteps crossed the attic above her head.|Her cousin was upstairs looking through boxes.|The narrator explained that a robot was making the sound.|Unidentified footsteps invite the reader to infer a cause.\nWhich clue most directly challenges the idea that somebody entered normally?|The lock had not been opened in years.|The stairs were painted white.|The cupboard held spare sheets.|The untouched lock makes the ordinary explanation less likely.\nBuild a quiet mystery hook using a specific contradiction.|The attic key lay untouched on the shelf, but someone was turning the handle from inside.|Granny unlocked the attic and found the electrician she had invited.|Granny had a shelf in the hallway.|An apparent impossibility creates the central question.\nGranny took the key from the shelf.|She turned it in the lock and opened the door.|A light blinked from inside an unopened trunk.|Taking the key precedes opening the door and discovering the light.\n# The impossible footprints|Wet footprints appear inside a sealed room.\nWhich hook introduces an unanswered question?|Wet footprints crossed the locked room and ended at a bare wall.|A leaking pipe caused wet patches in the locked room.|Granny knew the footprints belonged to her nephew.|The locked room and abruptly ending trail invite explanation.\nWhich detail is most relevant to the mystery?|The window latch was still secured from the inside.|The carpet was Granny’s favourite shade.|The room contained a wooden chair.|The secured latch is evidence about possible entry.\nWhich revision avoids revealing the culprit too soon?|The final footprint was much larger than Granny’s hand.|A giant alien had made the footprints and hidden in the wall.|Granny watched the culprit explain the trick.|A distinctive footprint is a clue rather than a complete explanation.\nBuild a hook that establishes an anomaly without naming its cause.|A fresh wet footprint appeared on the carpet while Granny watched.|Granny had walked into the room in wet boots.|Granny explained that a broken pipe caused the marks.|An unexplained event occurring in front of the character draws the reader in.\nA second footprint appeared beside the first.|Granny followed the growing trail across the room.|The final print formed against the blank wall.|The trail grows, she follows it, and then it reaches an unusual endpoint.\n# The backwards clock|A clock runs backwards while everything else seems normal.\nWhich opening presents a clear contradiction?|The clock struck twelve, then eleven, then ten.|Granny bought the clock at an antique shop.|The clock needed a new battery and Granny knew why.|The reversed sequence is immediately apparent without explanation.\nWhich detail makes the anomaly more convincing?|Her watch continued to run forwards.|The clock had a gold frame.|The clock sat on a dusty shelf.|A normal timepiece provides a contrast.\nWhich revision increases curiosity without explaining the event?|Every time the hand moved backwards, the room grew colder.|The clock was powered by a time machine that Granny understood completely.|Granny replaced the battery and the clock worked normally.|A linked unexplained change deepens the mystery.\nBuild a hook contrasting normal time with reversed time.|Granny’s watch ticked forwards as the clock on the wall counted backwards.|Granny owned two clocks that told the same time.|Granny finished reading a book about time travel.|The contrast makes the anomaly precise.\nShe placed her watch beside the clock to compare them.|Then the wall clock stopped at midnight.|At that instant, the locked desk drawer clicked open.|The comparison comes before the clock stops and triggers the new clue.\n# The empty envelope|An apparently empty envelope contains a secret.\nWhich opening is intriguing without explaining the secret?|The envelope was empty until Granny held it against the light.|The envelope held an ordinary invitation that Granny had expected.|Granny explained the secret message in the first sentence.|The conditional change prompts a question.\nWhich clue encourages the reader to form a theory?|A faint symbol appeared wherever her fingers warmed the paper.|The envelope was made from ordinary white paper.|Granny read the full instructions aloud and solved the mystery.|A partial clue invites inference.\nWhich revision creates the clearest information gap?|The final line of the message ended with Granny’s name.|The message explained who had sent it, why and how.|Granny already knew everything about the letter.|A personal detail raises the stakes without revealing the sender.\nBuild a hook involving a changing object rather than a loud crash.|The blank envelope began to write itself as Granny held it.|A deafening alarm sounded at an unrelated factory.|Granny had posted many letters before.|The impossible transformation is central to the mystery.\nShe laid the envelope beneath the desk lamp.|More letters emerged until a single sentence was visible.|Granny read the sentence and realised it contained her name.|She positions the envelope before the message forms and is read.\n# The mirror message|A message appears in Granny’s mirror.\nWhich opening creates mystery through something familiar behaving strangely?|Granny stepped away, but her reflection remained beside the sink.|The bathroom mirror reflected Granny as usual.|Granny knew the mirror contained a hologram because she had installed it.|The reflection breaks an ordinary expectation.\nWhich detail makes the scene unsettling without needing a loud sound?|Her reflection slowly raised one finger to its lips.|A brass tap dripped into the sink as it usually did.|Granny turned on a loud television downstairs.|The familiar image behaves independently.\nWhich revision delays the explanation while increasing the stakes?|The reflection traced the word RUN on the glass.|Granny explained that the mirror was a normal screen displaying a warning she had programmed.|The reflection vanished and Granny forgot about it.|The warning introduces urgency while preserving mystery.\nBuild a hook that makes the reader question the reflection.|Granny turned towards the door. In the mirror, she was still facing the sink.|Granny cleaned the mirror before breakfast.|Granny understood exactly why her reflection was delayed.|A contradiction between action and reflection creates an unanswered question.\nShe waved one hand to test the reflection.|Instead of waving, the reflection wrote a word on the glass.|Granny read the warning and reached for the door.|Her test is followed by the unexpected message and reaction."
   ],
   [
     "Imminent Danger",
     2,
-    "Tension and atmosphere",
-    [
-      [
-        "The collapsing bridge",
-        "Granny crosses a damaged bridge.",
-        "Granny lunged for the rail as the bridge buckled beneath her.",
-        "terrified",
-        "The wooden planks ___ beneath Granny’s boots.",
-        [
-          "moved",
-          "splintered",
-          "shifted"
-        ],
-        [
-          "A faint creak",
-          "A thunderous crack",
-          "A quiet tap"
-        ],
-        "the uneasy silence above the ravine.",
-        [
-          "Loose ropes swung above the rushing river.",
-          "Granny gripped the wooden rail.",
-          "Grey clouds gathered over the mountains."
-        ]
-      ],
-      [
-        "The runaway scooter",
-        "Granny’s scooter is racing downhill.",
-        "Granny seized the handlebars as the scooter shot down the hill.",
-        "alarmed",
-        "The scooter ___ down the steep road.",
-        [
-          "went",
-          "hurtled",
-          "moved"
-        ],
-        [
-          "A faint beep",
-          "A piercing screech",
-          "A soft hum"
-        ],
-        "the quiet of the hillside.",
-        [
-          "The speedometer needle trembled near its limit.",
-          "Trees lined the narrow road.",
-          "Granny’s fingers tightened around the handlebars."
-        ]
-      ],
-      [
-        "The flooding tunnel",
-        "Water enters an underground tunnel.",
-        "Granny scrambled onto a ledge as water burst through the tunnel.",
-        "worried",
-        "Water ___ through the tunnel.",
-        [
-          "went",
-          "surged",
-          "moved"
-        ],
-        [
-          "A soft drip",
-          "A thunderous roar",
-          "A faint trickle"
-        ],
-        "the silence of the underground tunnel.",
-        [
-          "Brown water churned beneath the ledge.",
-          "Emergency lamps glowed along the ceiling.",
-          "Granny held her torch above her head."
-        ]
-      ],
-      [
-        "The falling satellite",
-        "A satellite falls towards the neighbourhood.",
-        "Granny dived beneath a bench as a satellite streaked across the sky.",
-        "frightened",
-        "The satellite ___ towards the rooftops.",
-        [
-          "went",
-          "plummeted",
-          "moved"
-        ],
-        [
-          "A faint whistle",
-          "A deafening boom",
-          "A quiet hum"
-        ],
-        "the evening calm above the suburb.",
-        [
-          "Orange trails streaked across the clouds.",
-          "The streetlights flickered along the road.",
-          "Granny crouched beneath the park bench."
-        ]
-      ],
-      [
-        "The storm on the roof",
-        "Granny is caught in a fierce storm.",
-        "Granny grabbed the chimney as a gust ripped tiles from the roof.",
-        "anxious",
-        "The wind ___ against the chimney.",
-        [
-          "blew",
-          "slammed",
-          "gusted"
-        ],
-        [
-          "A soft patter",
-          "A thunderous rumble",
-          "A faint hiss"
-        ],
-        "the tense silence above Granny’s house.",
-        [
-          "Rain lashed the slippery tiles.",
-          "Black clouds crowded the horizon.",
-          "Granny clung to the chimney’s brickwork."
-        ]
-      ],
-      [
-        "The closing airlock",
-        "An airlock threatens to trap Granny.",
-        "Granny flung herself sideways as the steel doors slid together.",
-        "desperate",
-        "The steel doors ___ shut.",
-        [
-          "moved",
-          "slammed",
-          "went"
-        ],
-        [
-          "A faint click",
-          "A deafening alarm",
-          "A soft beep"
-        ],
-        "the tense silence inside the spacecraft.",
-        [
-          "Red warning lights flashed above the doorway.",
-          "Steel panels lined the cramped corridor.",
-          "Granny stood beside the emergency lever."
-        ]
-      ]
-    ]
+    "Tension, pacing, stakes and restrained atmosphere",
+    "# The collapsing bridge|Granny crosses a damaged bridge.\nWhich opening establishes a clear threat?|A plank snapped beneath Granny’s boot, exposing the river far below.|The bridge connected two mountains.|Granny had been walking all morning.|A specific danger creates immediate stakes.\nWhich detail best increases tension before a collapse?|One of the remaining support ropes began to fray.|The bridge was painted brown.|Granny listed the types of wood used.|The failing support suggests the danger is increasing.\nChoose the sentence with the shortest, urgent pacing.|The rope snapped.|The rope, which had been there for a long time, finally snapped beneath the strain.|It was a rope that Granny had noticed earlier in the day.|A brief sentence can emphasise a sudden change.\nBuild a tense hook that gives Granny an immediate problem to solve.|The bridge tilted, and the only rail began to pull away from Granny’s hands.|Granny completed the crossing safely before the story began.|Granny admired the river from a distant hotel.|The bridge and rail threaten her escape.\nShe lunged for the last intact rope.|The loose boards dropped into the river beneath her.|Holding the rope, she hauled herself towards the bank.|She grabs a support before the boards fall, then uses it to move.\n# The runaway scooter|Granny’s scooter is racing down a hill.\nWhich opening clearly establishes a danger and a time pressure?|The brakes failed just as the scooter approached the bend.|Granny’s scooter was red.|Granny had travelled downhill many times.|Failed brakes and the approaching bend create urgency.\nWhich detail increases the stakes most directly?|A delivery truck blocked the road beyond the bend.|The scooter had a new basket.|The road was named after a flower.|The obstacle makes the loss of control more dangerous.\nWhich verb precisely describes a rapid slide with loss of traction?|skidded|strolled|paused|Skidded suggests a loss of grip.\nBuild a fast-paced hook using two short sentences.|The brake lever went slack. The bend rushed towards Granny.|Granny spent the morning comparing scooter models and prices.|The scooter was manufactured several years ago.|Short sentences highlight the failing brake and approaching threat.\nShe spotted a patch of grass beside the road.|Granny steered onto the grass to slow down.|The scooter finally stopped just short of the fence.|She identifies an escape route, uses it, and stops.\n# The flooding tunnel|Water rises in an underground passage.\nWhich opening introduces a threat that grows over time?|Water rose past Granny’s ankles as the tunnel lights began to flicker.|The tunnel was built a long time ago.|Granny enjoyed visiting museums.|Rising water creates a measurable and escalating danger.\nWhich detail creates a clear deadline?|The only exit was already half submerged.|The walls were made of concrete.|The torch had a blue handle.|The narrowing escape route makes delay costly.\nWhich sentence builds suspense by slowing the moment before a discovery?|Granny held the torch still, listening for the sound beyond the bend.|Granny immediately escaped and the story ended.|Granny described what she had eaten yesterday.|Delaying the discovery directs attention to the unknown sound.\nBuild a hook with a specific escape problem.|Water covered the bottom step, and Granny could no longer see the staircase above it through the darkness.|Granny had already left the tunnel without difficulty.|The tunnel was one of many built in the city.|The rising water and limited visibility create immediate stakes.\nShe raised her torch and found a ledge beside the staircase.|Granny scrambled onto the ledge before the water reached it.|From there, she spotted a ladder leading to the surface.|The ledge provides safety and a position from which she sees the escape.\n# The falling satellite|A satellite falls towards the neighbourhood.\nWhich opening establishes a danger using a concrete visual detail?|A burning streak cut across the sky towards the rooftops.|The evening sky was blue earlier.|Granny had read about satellites.|The direction of the burning object creates a threat.\nWhich detail makes the danger feel closer?|The orange glow spread across Granny’s front window.|The satellite had been launched years before.|Granny owned a television.|The changing light shows the object approaching.\nWhich revision creates urgency without an unnecessary intensifier?|Granny sprinted towards the shelter.|Granny was really very extremely quick in going towards the shelter.|Granny considered walking towards the shelter eventually.|A precise action is more direct and immediate.\nBuild a hook that makes Granny act before impact.|A burning fragment streaked towards the garden, and Granny dived behind the wall.|The satellite landed harmlessly last year.|Granny planned to watch television later.|Immediate danger drives a physical reaction.\nA fragment struck the lawn, sending soil over the wall.|Granny stayed crouched until the debris stopped falling.|Then she peered over the wall at the smoking crater.|Impact comes first, then she waits and investigates.\n# The storm on the roof|Granny is caught on a roof in a fierce storm.\nWhich opening uses atmosphere to foreshadow danger?|The roof tiles began to rattle as a dark cloud rolled over the chimney.|Granny had chosen the roof colour herself.|The storm had already ended peacefully.|The growing movement and approaching cloud suggest danger before the worst arrives.\nWhich detail shows the danger is increasing?|A tile slid past Granny’s boot and dropped into the yard.|The chimney had three rows of bricks.|The roof was recently painted.|A slipping tile indicates a loss of footing.\nWhich revision keeps the tension without piling on dramatic adjectives?|Rain lashed the tiles as Granny gripped the chimney.|Terribly horrible terrifying rain was extremely dramatic.|Granny was on a roof that she liked.|Specific action and weather are stronger than vague exaggeration.\nBuild a tense opening that focuses on a threatened foothold.|Granny’s boot slid across the slick tile, towards the edge of the roof.|Granny admired the view after the storm passed.|Granny had always preferred sunny days.|The slipping foot makes the danger concrete.\nShe caught the chimney with both hands.|With her grip secure, she felt for a firmer tile.|When the gust eased, she edged towards the ladder.|The grip allows her to find footing and then move during a lull.\n# The closing airlock|An airlock threatens to trap Granny.\nWhich opening creates a deadline?|The airlock doors were closing, and Granny was still on the wrong side.|The airlock was made of steel.|Granny had entered the ship yesterday.|The closing door and her location create a race against time.\nWhich detail shows the escape window shrinking?|The gap narrowed to the width of her shoulders.|The doorway had been painted grey.|The corridor lights were blue.|A measurable narrowing gap intensifies the threat.\nWhich short sentence emphasises sudden loss of control?|The lever jammed.|The lever was a device that could sometimes be difficult to operate.|The lever had been installed on a Thursday.|A concise sentence makes the setback immediate.\nBuild a hook combining a narrowing gap with an urgent action.|Granny flung herself towards the shrinking gap as the warning light flashed.|Granny reviewed the airlock manual after escaping.|Granny admired the spacecraft’s interior.|Her action responds to the rapidly closing route.\nShe squeezed one shoulder through the opening.|Granny pulled the rest of her body clear just before the doors met.|On the safe side, she reached for the emergency release.|She enters the gap, clears it, then attempts to reopen the door."
   ],
   [
     "Against All Odds",
     3,
-    "Character and emotion",
-    [
-      [
-        "The last cupcake",
-        "Granny must protect her last cupcake.",
-        "Granny threw herself across the counter as a robotic claw descended.",
-        "determined",
-        "The robotic claw ___ towards the plate.",
-        [
-          "moved",
-          "lunged",
-          "went"
-        ],
-        [
-          "A soft buzz",
-          "A piercing screech",
-          "A faint hum"
-        ],
-        "the tense silence inside the bakery.",
-        [
-          "A single cupcake rested on a china plate.",
-          "Granny’s jaw was clenched.",
-          "The robot’s metal fingers glinted beneath the lights."
-        ]
-      ],
-      [
-        "The trapped duckling",
-        "Granny tries to rescue a frightened duckling.",
-        "Granny plunged into the pond as the duckling vanished beneath the reeds.",
-        "worried",
-        "Granny ___ into the cold water.",
-        [
-          "went",
-          "plunged",
-          "moved"
-        ],
-        [
-          "A soft chirp",
-          "A desperate cry",
-          "A faint peep"
-        ],
-        "the stillness around the duck pond.",
-        [
-          "Wet reeds crowded the muddy bank.",
-          "Granny’s hands trembled in the water.",
-          "A tiny yellow head bobbed among the leaves."
-        ]
-      ],
-      [
-        "The broken trophy",
-        "Granny faces disappointment at the competition.",
-        "Granny lunged for the trophy as it tumbled off the table.",
-        "upset",
-        "The trophy ___ towards the floor.",
-        [
-          "went",
-          "plummeted",
-          "moved"
-        ],
-        [
-          "A faint tap",
-          "A deafening crash",
-          "A soft rustle"
-        ],
-        "the uneasy quiet inside the hall.",
-        [
-          "A cracked plaque lay on the table.",
-          "Granny’s lips were pressed tightly together.",
-          "Gold ribbons hung from the judging stand."
-        ]
-      ],
-      [
-        "The frightened robot",
-        "Granny discovers a trembling robot.",
-        "Granny raced across the workshop as the tiny robot toppled from its stand.",
-        "concerned",
-        "The robot ___ beneath the workbench.",
-        [
-          "went",
-          "scuttled",
-          "moved"
-        ],
-        [
-          "A gentle buzz",
-          "A piercing squeal",
-          "A faint hum"
-        ],
-        "the stillness inside the workshop.",
-        [
-          "The robot’s green eyes blinked rapidly.",
-          "Granny knelt beside the scattered screws.",
-          "A small dent marked the robot’s metal shoulder."
-        ]
-      ],
-      [
-        "The lost cadet",
-        "Granny searches for a missing radio cadet.",
-        "Granny sprinted through the hangar as a distress signal crackled from the speakers.",
-        "anxious",
-        "Granny ___ through the hangar.",
-        [
-          "went",
-          "sprinted",
-          "moved"
-        ],
-        [
-          "A faint whisper",
-          "A piercing alarm",
-          "A gentle hum"
-        ],
-        "the tense silence inside the hangar.",
-        [
-          "Empty helmets hung beside the doorway.",
-          "Granny’s knuckles whitened around the radio.",
-          "A red beacon flashed on the control desk."
-        ]
-      ],
-      [
-        "The unlikely ally",
-        "Granny must trust an alien stranger.",
-        "Granny seized the alien’s hand as the platform tilted into the darkness.",
-        "nervous",
-        "The platform ___ towards the abyss.",
-        [
-          "moved",
-          "lurched",
-          "went"
-        ],
-        [
-          "A faint click",
-          "A thunderous groan",
-          "A soft sigh"
-        ],
-        "the uneasy silence above the abyss.",
-        [
-          "The alien’s fingers curled around Granny’s wrist.",
-          "A narrow beam stretched between the platforms.",
-          "Granny’s boots scraped against the steel floor."
-        ]
-      ]
-    ]
+    "Character, emotion, motivation and dialogue-led openings",
+    "# The last cupcake|Granny must protect her last cupcake.\nWhich opening reveals Granny’s determination through action?|Granny planted both hands on the plate as the robotic claw descended.|Granny was a very determined woman.|Granny owned a plate.|The physical action demonstrates her resolve.\nWhich dialogue line reveals her protective attitude?|“You can have the plate, but not the cupcake.”|“This is a plate.”|“The weather is quite pleasant.”|Her condition shows what she values.\nWhich detail best suggests resolve without naming it?|She tightened her grip and refused to move.|She felt determined, very determined.|The floor was made of tiles.|The gesture shows a decision in action.\nBuild a character-led hook that conveys determination with a choice.|Granny pushed the plate behind her. “You’ll have to get past me first.”|Granny was a person who liked cupcakes.|A loud noise happened somewhere far away.|Her action and words establish what she will defend.\nThe robotic claw lowered towards the counter.|Granny slid the cupcake out of its reach.|Then she offered the robot an empty plate instead.|The threat approaches, she protects the cupcake, then tries a solution.\n# The trapped duckling|Granny hears a frightened duckling in the reeds.\nWhich opening reveals compassion through action?|Granny abandoned her shopping bag and waded towards the duckling’s cry.|Granny was a kind person.|Granny had a shopping bag.|Her sacrifice and response demonstrate care.\nWhich detail suggests the duckling is frightened?|It trembled and pressed itself against the reeds.|It sat calmly with its eyes closed.|It was yellow.|The behaviour suggests fear rather than merely describing appearance.\nWhich dialogue best shows reassurance?|“Easy, little one. I’m here.”|“You’re wasting my afternoon.”|“I wonder what time the shops close.”|The words address the duckling gently and directly.\nBuild a compassionate opening that uses action instead of labelling Granny kind.|Granny set her groceries on the bank and reached towards the tiny head bobbing in the reeds.|Granny was very very compassionate.|Granny owned many ducks.|Her immediate help reveals her priorities.\nShe parted the reeds to reach the duckling.|Then she lifted it gently into her hands.|Granny carried it back to the bank and wrapped it in her scarf.|She reaches it, lifts it, then takes it to safety.\n# The broken trophy|Granny faces disappointment after the competition.\nWhich opening reveals disappointment through a physical detail?|Granny stared at the shattered trophy, her smile slowly fading.|Granny was extremely disappointed.|The competition had a trophy.|The fading smile suggests an emotional reaction.\nWhich dialogue suggests restrained disappointment rather than anger?|“I was going to put that beside Mum’s photograph.”|“I will smash every trophy in this room!”|“What colour is the table?”|The personal detail reveals why the loss matters.\nWhich detail gives Granny a meaningful motivation?|The trophy was her first baking prize in twenty years.|The table was made of pine.|The hall contained six windows.|The history explains why the trophy matters to her.\nBuild a quiet opening that reveals emotion without naming it.|Granny picked up the broken plaque and traced her name with a shaking finger.|A deafening explosion destroyed the entire hall.|Granny was really very sad about everything.|The specific gesture reveals her attachment.\nShe gathered the remaining pieces into a cloth.|Granny then asked the organiser whether the trophy could be repaired.|When he nodded, she tucked the parcel safely under her arm.|She collects the pieces, seeks a solution, then leaves with renewed hope.\n# The frightened robot|Granny discovers a tiny robot hiding beneath the workbench.\nWhich opening reveals Granny’s gentleness through action?|Granny lowered herself to the floor and held out an open hand.|Granny was very gentle.|The workshop contained tools.|The action shows a non-threatening approach.\nWhich detail suggests the robot is scared rather than aggressive?|It curled into a ball and backed away from her.|It charged towards her with a raised claw.|It carried a metal toolbox.|Retreat and protective posture suggest fear.\nWhich dialogue best reveals Granny wants to earn its trust?|“I won’t touch you until you’re ready.”|“Come here right now or else!”|“There are seven bolts on the shelf.”|Giving the robot control signals reassurance.\nBuild a hook showing an unexpected bond between the characters.|Granny slid a spare battery across the floor towards the trembling robot.|Granny was a good person and robots were interesting.|A deafening bang happened outside the house.|The gesture offers help to a vulnerable creature.\nThe robot reached cautiously for the battery.|After it fitted the battery, its eyes began to glow steadily.|Granny smiled when it rolled closer to her.|It accepts help, uses it, then shows growing trust.\n# The lost cadet|Granny searches for a missing radio cadet.\nWhich opening reveals anxiety through a small action?|Granny pressed the radio to her ear, listening for a reply that never came.|Granny was extremely anxious.|The hangar had six radios.|Her repeated attempt to hear the cadet suggests worry.\nWhich detail gives the search emotional stakes?|The cadet had promised to call every ten minutes, but an hour had passed.|The hangar floor was concrete.|Granny had purchased the radio in a sale.|The broken promise makes the silence significant.\nWhich dialogue reveals determination rather than helplessness?|“Keep the channel open. I’m going to find him.”|“There’s nothing I can do, so forget it.”|“What colour is your helmet?”|The plan and commitment show resolve.\nBuild a hook that establishes the missing person through Granny’s reaction.|Granny stopped halfway across the hangar when the cadet’s distress signal crackled through her radio.|Granny was an anxious person who owned a radio.|The hangar had a loud ventilation fan.|The signal matters because of her immediate reaction.\nShe replayed the transmission and recognised the cadet’s voice.|Granny marked the location given in the message.|Then she hurried towards the marked hangar.|Recognition precedes identifying a location and acting on it.\n# The unlikely ally|Granny has to trust an alien she once opposed.\nWhich opening reveals her reluctance through hesitation?|Granny hesitated before taking the alien’s outstretched hand.|Granny was nervous about the alien.|The alien had a green hand.|Her pause shows the internal conflict.\nWhich dialogue best establishes the tension between them?|“I haven’t forgotten what you did, but we need each other.”|“My favourite colour is green.”|“There are three stars in that picture.”|The line reveals history, distrust and a shared goal.\nWhich detail suggests trust beginning to develop?|The alien tightened his grip when Granny started to slip.|The alien described his home planet for an hour.|The platform was made of steel.|His protective action gives Granny a reason to trust him.\nBuild a dialogue-led hook showing Granny’s difficult choice.|“Don’t make me regret this.” Granny took the alien’s hand.|Granny was very nervous and the alien was there.|The two characters had an ordinary conversation about the weather.|The words and action reveal both doubt and commitment.\nThe platform tipped towards the dark gap.|The alien held Granny’s wrist and pulled her towards the rail.|Once she was safe, Granny reached back to help him.|The shared danger creates reciprocal action and developing trust."
   ],
   [
     "Master Storyteller",
     3,
-    "Combining opening techniques",
-    [
-      [
-        "The town without sound",
-        "The town suddenly falls silent.",
-        "Granny slammed on the brakes as every sound in the street vanished.",
-        "perplexed",
-        "Granny ___ to a halt beside the empty shops.",
-        [
-          "came",
-          "skidded",
-          "drew"
-        ],
-        [
-          "A faint tick",
-          "A piercing scream",
-          "A soft whisper"
-        ],
-        "the unnatural silence along the deserted street.",
-        [
-          "Empty cars stood beside the kerb.",
-          "Granny’s reflection stared back from a shop window.",
-          "A single red balloon hovered above the road."
-        ]
-      ],
-      [
-        "The garden beneath the stars",
-        "Granny’s garden floats into space.",
-        "Granny clutched the fence as her entire garden lifted into the sky.",
-        "amazed",
-        "The garden ___ above the rooftops.",
-        [
-          "went",
-          "soared",
-          "moved"
-        ],
-        [
-          "A faint hum",
-          "A thunderous rumble",
-          "A soft rustle"
-        ],
-        "the midnight stillness above the rooftops.",
-        [
-          "Stars glittered beyond the floating flower beds.",
-          "Granny’s garden rake rested against the fence.",
-          "A pale moon illuminated the vegetable patch."
-        ]
-      ],
-      [
-        "The time machine kettle",
-        "Granny’s kettle opens a window into another age.",
-        "Granny leapt aside as a dinosaur’s snout burst through a cloud of steam.",
-        "astonished",
-        "The steam ___ around the kitchen.",
-        [
-          "went",
-          "billowed",
-          "moved"
-        ],
-        [
-          "A quiet click",
-          "A deafening roar",
-          "A soft hiss"
-        ],
-        "the breakfast-time quiet inside the kitchen.",
-        [
-          "Steam curled around the kitchen cupboards.",
-          "A scaly snout hovered above the bench.",
-          "Granny clutched a chipped teacup."
-        ]
-      ],
-      [
-        "The city of glass",
-        "Granny enters a city made entirely of glass.",
-        "Granny flung her arms over her head as glass fragments rained onto the street.",
-        "alarmed",
-        "Glass fragments ___ onto the pavement.",
-        [
-          "fell",
-          "cascaded",
-          "dropped"
-        ],
-        [
-          "A faint tap",
-          "A thunderous crash",
-          "A soft rustle"
-        ],
-        "the uneasy silence among the glass towers.",
-        [
-          "Reflections shimmered across the transparent walls.",
-          "Granny stood beneath a narrow stone arch.",
-          "Sunlight scattered into rainbows across the pavement."
-        ]
-      ],
-      [
-        "The message from tomorrow",
-        "A message arrives from Granny’s future self.",
-        "Granny jerked away as her own face flashed across the radio screen.",
-        "confused",
-        "The image ___ across the radio screen.",
-        [
-          "appeared",
-          "flickered",
-          "showed"
-        ],
-        [
-          "A faint hum",
-          "A piercing burst of static",
-          "A soft click"
-        ],
-        "the midnight silence inside the radio room.",
-        [
-          "Granny’s face glowed on the tiny screen.",
-          "A clock above the desk showed midnight.",
-          "Granny’s hand rested beside the radio controls."
-        ]
-      ],
-      [
-        "The final portal",
-        "Granny discovers a portal leading home.",
-        "Granny dived through the doorway as the alien palace trembled around her.",
-        "hopeful",
-        "The portal ___ across the doorway.",
-        [
-          "appeared",
-          "blazed",
-          "formed"
-        ],
-        [
-          "A faint whisper",
-          "A thunderous roar",
-          "A soft hum"
-        ],
-        "the uneasy silence within the palace.",
-        [
-          "Golden light spilled across the marble floor.",
-          "Granny’s familiar garden shimmered beyond the doorway.",
-          "Doompickle’s abandoned crown rested beside a pillar."
-        ]
-      ]
-    ]
+    "Choose and combine hook techniques; viewpoint, voice and cohesion",
+    "# The town without sound|All sound suddenly disappears from Granny’s town.\nWhich opening respects the premise and builds curiosity?|Granny slammed the brakes, but the tyres made no sound.|A piercing scream filled the silent street after every sound had vanished.|Granny listened to the usual traffic noise.|The contrast between a normally noisy action and silence creates the mystery.\nWhich revision keeps the narrative in Granny’s limited viewpoint?|She could see a man shouting, but she heard nothing.|The narrator revealed exactly what every resident was thinking.|Granny knew the secret cause without discovering it.|A limited viewpoint reports what the character can perceive or infer.\nWhich detail extends the central anomaly?|The shop bell swung without a single ring.|A loud band played normally in the street.|Granny heard her footsteps clearly.|A moving but silent bell reinforces the premise.\nBuild a sensory mystery hook using the absence of sound.|Granny clapped her hands. Not even a whisper of sound reached her ears.|A deafening roar shattered the town’s complete silence while sound remained impossible.|Granny explained the mystery before it occurred.|The missing expected sound is the hook.\nShe tested the silence again by knocking on a shop window.|A man inside turned towards her, his mouth moving silently.|Granny gestured towards the street, hoping he understood.|She tests the anomaly, encounters another person, then adapts her communication.\n# The garden beneath the stars|Granny’s garden floats above the rooftops.\nWhich opening combines action and an unusual setting?|Granny gripped the fence as her garden rose past the neighbour’s chimney.|Granny had planted roses every spring.|The garden floated, and everything was already explained.|The action introduces the impossible setting through a character’s experience.\nWhich revision keeps the image specific rather than vague?|A row of carrots drifted past the upstairs windows.|Something amazing happened to some stuff.|It was really very incredible.|The concrete vegetables and windows make the scene memorable.\nWhich detail links the fantastic event to Granny’s familiar world?|Her washing still flapped on the clothesline above the rooftops.|An unrelated knight appeared in another city.|The narrator described a distant desert for no reason.|A familiar object in an impossible location creates contrast and continuity.\nBuild a hook using wonder rather than a generic loud crash.|Stars appeared between the tomato vines as Granny’s garden lifted into the sky.|A thunderous crash happened in an unrelated building.|Granny had a garden of average size.|The impossible view supplies a striking visual opening.\nShe grabbed the fence as the lawn tilted.|Then she looked over the fence and saw the rooftops far below.|Granny held tighter when the garden began to drift sideways.|Her grip precedes looking down and reacting to further movement.\n# The time machine kettle|A kettle opens a window into a prehistoric world.\nWhich opening combines humour with a surprising image?|A dinosaur’s snout emerged from Granny’s kettle just as she reached for a teabag.|Granny bought a kettle at the shops.|The kettle was a time machine, and Granny explained all its controls.|The ordinary tea-making action contrasts with the extraordinary dinosaur.\nWhich line best preserves Granny’s dry voice?|“I asked for a cup of tea, not a Jurassic visitor.”|“This object is part of a situation.”|“There is a dinosaur,” she stated without reacting.|The understated complaint makes the absurd event humorous.\nWhich detail establishes the prehistoric visitor without explaining the machine?|A scaly snout nudged the sugar bowl.|The narrator described the complete engineering design.|Granny read the entire time machine manual aloud.|A concrete image reveals the visitor and leaves the mechanism mysterious.\nBuild a voice-led hook mixing the ordinary and extraordinary.|“Not in my kitchen!” Granny snapped as a dinosaur sniffed her teacup.|Granny was a person who often drank tea.|The dinosaur arrived and the narrator explained its entire history.|The complaint and image establish humour and conflict.\nThe dinosaur sniffed the sugar bowl and sneezed.|Steam billowed from the kettle in response.|Granny flicked the switch, and the snout vanished into the steam.|The sneeze precedes the steam and her attempt to stop the event.\n# The city of glass|Granny enters a fragile city made of glass.\nWhich opening combines atmosphere with foreshadowing?|Hairline cracks spread beneath Granny’s boots as she stepped onto the glass street.|The city had many buildings made of glass.|Granny safely left the city before anything happened.|The crack hints at danger within the unusual setting.\nWhich sentence maintains a consistent visual motif?|A web of fractures spread across the transparent pavement.|The street turned into an unrelated jungle with no explanation.|Granny described the ingredients for bread.|The web of fractures develops the glass imagery.\nWhich revision controls pacing at a decisive moment?|The pavement cracked.|The pavement, which had been constructed out of glass, then proceeded to develop a crack.|Granny had read about pavement construction at school.|The short sentence emphasises the sudden danger.\nBuild an opening that starts quietly and makes the setting threatening.|Granny took one careful step. A crack traced a path across the street beneath her boot.|A random explosion occurred on a distant planet.|The glass city was famous and had many residents.|The small action triggers a specific threat in the setting.\nShe lifted her boot away from the spreading crack.|Granny spotted a stone arch beside the street.|She stepped onto its solid base before the glass gave way.|She avoids the crack, identifies shelter, then reaches it.\n# The message from tomorrow|Granny receives a message from her future self.\nWhich opening establishes the unusual event through dialogue?|“Don’t open the front door tomorrow,” said Granny’s own voice from the radio.|Granny had owned a radio for many years.|The narrator explained how the future message had been transmitted.|The warning and recognisable voice create an immediate question.\nWhich revision preserves limited viewpoint and uncertainty?|The face looked like hers, but Granny could not explain how it had appeared.|Granny understood every detail of the future and knew exactly what everyone would do.|The narrator told the reader the full explanation before Granny reacted.|The character sees evidence without knowing the cause.\nWhich detail makes the warning personally credible?|The voice mentioned a nickname only Granny’s family used.|The voice listed the capitals of distant countries.|The radio was made of plastic.|Private knowledge links the message to Granny.\nBuild an opening that establishes a mystery and a deadline.|“You have until midnight.” Granny recognised her own voice, although her radio was switched off.|Granny finished breakfast at the usual time.|A narrator explained the complete time travel system.|The voice and deadline create two connected questions.\nShe checked the radio switch and found it was still off.|The voice then repeated the warning and supplied her childhood nickname.|Granny looked at the clock and saw that midnight was only minutes away.|She tests the anomaly, receives evidence, then recognises the deadline.\n# The final portal|Granny finds a possible way home as the palace fails.\nWhich opening combines character motivation with immediate danger?|Her garden shimmered beyond the portal as cracks raced across the palace floor.|The palace had a long history.|Granny had already returned home without difficulty.|The desired destination and danger establish competing pressures.\nWhich detail connects the portal to Granny’s earlier story?|Her battered garden rake lay beside the familiar rose bushes.|A random underwater castle appeared on another planet.|The narrator introduced a new school timetable.|A familiar object creates a connection to earlier events.\nWhich revision keeps the emotional stakes without overexplaining them?|Granny could almost smell her roses. She reached for the portal.|Granny was very hopeful because the narrator explained her entire childhood.|The portal was a thing that existed in the palace.|Specific sensory memory shows why home matters.\nBuild a hook that combines a goal, urgency and a concrete image.|Granny saw her roses through the narrowing portal and raced towards them.|Granny described the layout of the palace at length.|The adventure was over and there was nothing left to do.|The narrowing route makes reaching the familiar goal urgent.\nA crack opened in the floor between her and the portal.|Granny leapt across it and reached the shimmering doorway.|She stepped through just as the portal collapsed behind her.|The obstacle appears, she crosses it, and the route closes after her."
   ]
 ];
-  const missions=[{...mission,title:'Alien Invasion',opener:'Action and powerful verbs.',sets},...packs.map((p,i)=>({...mission,id:'hook-mission-'+(i+2),title:p[0],level:p[1],opener:p[2]+'.',sets:p[3].map(a=>{
-    const [title,opener,action,emotion,verb,verbs,sounds,setting,parts]=a;
-    const item=makeSet(title,opener,['It was an ordinary day.',action,opener],'Granny was really very '+emotion+'.',[2,3],'Choose the verb that best conveys the movement or sound: '+verb,verbs,[sounds,['disturbed','shattered','interrupted'],['the quiet.',setting,'the silence.']],parts);
-    item.items[3].prompt='Build a dramatic opening with a striking sound, a forceful verb and a specific setting.';
-    return item;
-  })}))];
+  function build(block){
+    const [header,...rows]=block.trim().split('\n');
+    const [title,opener]=header.split('|');
+    const choice=(row,title)=>{const [prompt,c,a,b,hint]=row.split('|');return {title,prompt,choices:[c,a,b],correct:0,hint};};
+    const edit=rows[1].split('|');
+    const editing=edit.length===4?{title:'2. Word Assassin',prompt:edit[0],words:edit[1].split(' '),remove:[Number(edit[2])],hint:edit[3]}:choice(rows[1],'2. Sharpen your writing');
+    const opening=choice(rows[3],'4. Hook Builder');
+    const [a,b,c,hint]=rows[4].split('|');
+    return {title,opener,items:[
+      choice(rows[0],'1. Hook Hunter'),editing,choice(rows[2],'3. Writer’s toolkit'),
+      {title:opening.title,prompt:opening.prompt,groups:[{choices:opening.choices,correct:0}],hint:opening.hint},
+      {title:'5. Extend your hook',prompt:'Arrange the three sentences in the order the events happen. Your chosen opening comes first; use the time clues and cause-and-effect relationships.',parts:[a,b,c],order:[0,1,2],hint},
+      {title:'6. Review your opening',prompt:'Read your complete opening paragraph. Check that it matches the brief, that the events flow, and that the reader has a reason to keep reading.'}
+    ]};
+  }
+  const missions=packs.map(([title,level,opener,data],i)=>({id:i===0?'hook-crash-test':'hook-mission-'+(i+1),strand:'hook',strandName:'Hook Forge',title,level,opener,reward:'hook',sets:data.trim().split(/^# /m).filter(Boolean).map(build)}));
   missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
+  const sets=missions[0].sets,firstItems=sets[0].items;
   function missionSets(s){const m=global.SLICE_MISSIONS[s.missionId];return m&&m.sets?m.sets:sets;}
   function currentItems(s){return missionSets(s)[s.screenIndex].items;}
   function resetSet(s){
-    s.answers=[null,[],null,[null,null,null],[],''];
-    s.orders=[shuffled(3),null,shuffled(3),[shuffled(3),shuffled(3),shuffled(3)],shuffled(3)];
-    s.results=Array(6).fill(null);s.screenHadWrong=false;s.screenPassed=false;
+    const q=currentItems(s);
+    s.answers=[null,q[1].words?[]:null,null,q[3].groups.map(()=>null),[],''];
+    s.orders=[shuffled(q[0].choices.length),q[1].choices?shuffled(q[1].choices.length):null,shuffled(q[2].choices.length),q[3].groups.map(g=>shuffled(g.choices.length)),shuffled(q[4].parts.length)];
+    s.hints=Array(6).fill(false);s.results=Array(6).fill(null);s.screenHadWrong=false;s.screenPassed=false;
   }
   function shuffled(n) {
     const a = Array.from({length:n},(_,i)=>i);
@@ -828,15 +87,16 @@
   }
   function check(s,i) {
     const a=s.answers[i], q=currentItems(s)[i];
-    if(i===0||i===2)return a===q.correct;
-    if(i===1)return a.length===q.remove.length&&q.remove.every(x=>a.includes(x));
+    if(q.choices)return a===q.correct;
+    if(i===1)return Array.isArray(a)&&a.length===q.remove.length&&q.remove.every(x=>a.includes(x));
     if(i===3)return q.groups.every((g,j)=>a[j]===g.correct);
-    if(i===4)return a.length===q.parts.length&&new Set(a).size===q.parts.length&&a.every(x=>Number.isInteger(x)&&x>=0&&x<q.parts.length);
-    return writingValid(a);
+    if(i===4)return a.length===q.parts.length&&q.order.every((x,j)=>a[j]===x);
+    return true; // Review is read-only and never scored.
   }
   function ready(s,i) {
     const v=s.answers[i];
-    return i===0||i===2?v!==null:i===1?v.length>0:i===3?v.every(x=>x!==null):i===4?v.length===3:v.trim().length>0;
+    const q=currentItems(s)[i];
+    return q.choices?v!==null:i===1?v.length===q.remove.length:i===3?v.every(x=>x!==null):i===4?v.length===q.parts.length:true;
   }
   function checkSet(s) {
     if(s.screenPassed)return 'passed';
@@ -844,6 +104,7 @@
     if(!activities.every((_,i)=>ready(s,i)))return 'incomplete';
     s.results=activities.map((_,i)=>check(s,i));
     if(!s.results.every(Boolean)){
+      s.results.forEach((ok,i)=>{if(!ok)s.hints[i]=true;});
       s.wrongChecks++;s.firstTryFail=true;s.screenHadWrong=true;s.bank=Math.max(0,s.bank-6);
       return 'retry';
     }
@@ -873,7 +134,7 @@
     const panels=items.map((_,i)=>{const p=el('div',{class:'forge-turn',style:{scrollMarginTop:'150px'}});if(i===3)body.appendChild(composition);(i<3?body:composition).appendChild(p);return p;});
     const feedback=el('p',{role:'status','aria-live':'polite',style:{margin:'10px 0'}});
     wrap.appendChild(feedback);
-    const action=el('button',{class:'btn primary lg',type:'button',onclick:submit},'Check');
+    const action=el('button',{class:'btn primary lg',type:'button',onclick:submit},passed?(s.cleared===sets.length?'Claim reward →':'Next set →'):'Check');
     wrap.appendChild(el('div',{class:'forge-live-actions',style:{marginTop:'12px'}},action));
     const footer=el('div',{class:'forge-footer',style:{display:'flex',gap:'8px',marginTop:'10px',flexWrap:'wrap'}});
     footer.appendChild(el('button',{type:'button',class:'btn',onclick:opts.onBack},'← Back'));
@@ -881,7 +142,7 @@
     wrap.appendChild(footer);
     function paintHeader(){
       header.innerHTML='';if(opts.onHome)header.appendChild(forgeHomeRow(opts.onHome));
-      const top=el('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px'}},el('div',{class:'slice-kicker'},'Hook Forge'));
+      const top=el('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'8px'}},el('div',{class:'slice-kicker'},'Hook Forge · '+global.SLICE_MISSIONS[s.missionId].title));
       const hud=el('div',{class:'forge-hud',style:{position:'static',width:'auto',maxWidth:'100%'}});
       [['coins','Coins',passed&&s.cleared===sets.length?s.budget:s.bank],['chats','Sets',s.cleared+' / '+sets.length],['paragon','Paragon',s.firstTryFail?'OFF':'ON']].forEach(([file,label,value])=>{
         hud.appendChild(el('div',{class:'forge-hud-card is-'+(file==='paragon'?'para '+(s.firstTryFail?'is-broken':'is-live'):file)},el('div',{class:'forge-hud-ico'},el('img',{src:'ui/hud/'+file+'.png',alt:''})),el('div',{class:'forge-hud-body'},el('div',{class:'forge-hud-label'},label),el('div',{class:'forge-hud-num'},String(value)))));
@@ -899,16 +160,16 @@
       panel.appendChild(el('p',{style:{margin:'0 0 10px'}},q.prompt));
       const row=()=>{const r=el('div',{class:'forge-opts',style:{marginBottom:'10px'}});panel.appendChild(r);return r;};
       const change=fn=>{fn();s.results[i]=null;paintPanel(i);if(i===3||i===4)paintPanel(5);};
-      const btn=(r,label,selected,correct,fn)=>r.appendChild(el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+((locked||wrong)&&selected?(correct?' correct':' wrong'):'') ,disabled:locked,onclick:()=>change(fn)},label));
-      if(i===0||i===2){const r=row();s.orders[i].forEach(j=>btn(r,q.choices[j],a===j,j===q.correct,()=>s.answers[i]=j));}
-      if(i===1){const r=row();q.words.forEach((w,j)=>btn(r,w,a.includes(j),q.remove.includes(j),()=>{s.answers[i]=a.includes(j)?a.filter(x=>x!==j):a.concat(j);}));panel.appendChild(el('p',{},q.words.filter((_,j)=>!a.includes(j)).join(' ')));}
+      const btn=(r,label,selected,correct,fn)=>r.appendChild(el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+((locked||wrong)&&selected?(correct?' correct':' wrong'):'') ,'aria-pressed':String(selected),disabled:locked,onclick:()=>change(fn)},label));
+      if(q.choices){const r=row();s.orders[i].forEach(j=>btn(r,q.choices[j],a===j,j===q.correct,()=>s.answers[i]=j));}
+      if(i===1&&q.words){const r=row();q.words.forEach((w,j)=>btn(r,w,a.includes(j),q.remove.includes(j),()=>{s.answers[i]=a.includes(j)?a.filter(x=>x!==j):a.length<q.remove.length?a.concat(j):a;}));panel.appendChild(el('p',{},q.words.filter((_,j)=>!a.includes(j)).join(' ')));}
       if(i===3){q.groups.forEach((g,k)=>{const r=row();s.orders[i][k].forEach(j=>btn(r,g.choices[j],a[k]===j,j===g.correct,()=>a[k]=j));});panel.appendChild(el('p',{},q.groups.map((g,k)=>a[k]==null?'…':g.choices[a[k]]).join(' ')));}
-      if(i===4){const r=row();s.orders[i].forEach(j=>{const position=a.indexOf(j);const b=el('button',{type:'button',class:'forge-opt'+(position>=0?' selected':''),disabled:locked||position>=0,onclick:()=>change(()=>a.push(j))},(position>=0?(position+1)+'. ':'')+q.parts[j]);r.appendChild(b);});panel.appendChild(el('button',{class:'btn',disabled:locked,onclick:()=>change(()=>s.answers[i]=[])},'Reset order'));}
+      if(i===4){const r=row();s.orders[i].forEach(j=>{const position=a.indexOf(j);const b=el('button',{type:'button',class:'forge-opt'+(position>=0?' selected':''),'aria-pressed':String(position>=0),disabled:locked||position>=0,onclick:()=>change(()=>a.push(j))},(position>=0?(position+1)+'. ':'')+q.parts[j]);r.appendChild(b);});panel.appendChild(el('button',{class:'btn',disabled:locked,onclick:()=>change(()=>s.answers[i]=[])},'Reset order'));}
       if(i===5){panel.appendChild(el('div',{class:'forge-live',role:'status','aria-live':'polite',style:{minHeight:'60px',marginBottom:'10px',lineHeight:'1.5',color:reviewText(s)?'#fff4e8':'var(--muted)'}},reviewText(s)||'Your hook and supporting sentences will appear here…'));}
-      if(wrong)panel.appendChild(el('p',{class:'hook-feedback',style:{color:'#ff8fa3',margin:'4px 0 8px'}},i===5?'Use 10–30 words, an opening capital and end punctuation.':i===4?'Select each of the three supporting sentences once.':'Not quite. Review the choices and try again.'));
+      if(s.hints[i])panel.appendChild(el('p',{class:'hook-feedback',style:{color:'#ffe2a0',margin:'4px 0 8px'},role:'status'},'Granny’s tip: '+q.hint));
     }
     function submit(){
-      if(celebrating)return;
+      if(celebrating||s.done)return;
       if(passed){if(nextSet(s)){render(root,opts);root.scrollIntoView({block:'start'});return;}s.done=true;opts.onComplete(s);return;}
       const result=checkSet(s);
       if(result==='incomplete'){
