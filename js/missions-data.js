@@ -24,7 +24,7 @@ window.FORGE_REWARDS = {
   power: {
     id: 'vocab_charge',
     name: 'Vocab Charge',
-    blurb: 'Power Words reward — Each cockpit projectile gains one damage point.',
+    blurb: 'Power Words reward — Each cockpit projectile deals 25% more damage.',
     shopHint: 'Vocab Charge on the rack'
   },
   sense: {

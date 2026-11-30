@@ -1,8 +1,8 @@
 /** Loadout shop — vertical slice. Depends on el() from index.html. */
 (function (global) {
   const SLICE_LOADOUT_ITEMS = [
-    { id: 'cadet', name: 'Cadet kit', cost: 0, blurb: 'Default ship + base fire (always free)', effect: null, free: true },
-    { id: 'ammo', name: 'Ammo pack', cost: 25, blurb: '+15% fire rate for this run', effect: 'ammo' },
+    { id: 'cadet', name: 'Cadet kit', cost: 0, blurb: 'Your equipped cockpit and permanent armoury (always free)', effect: null, free: true },
+    { id: 'ammo', name: 'Ammo pack', cost: 25, blurb: '15% shorter firing intervals for this run', effect: 'ammo' },
     { id: 'shield', name: 'Shield charge', cost: 30, blurb: '+1 life', effect: 'shield' },
     { id: 'wing', name: 'Wing clip', cost: 35, blurb: 'Extra side pellet every 3rd shot', effect: 'wing' },
     { id: 'cupcake', name: 'Cupcake reserve', cost: 40, blurb: 'One AOE nuke (press N or Nuke)', effect: 'cupcake' }
@@ -26,12 +26,12 @@
     if(opts.onHome)wrap.appendChild(forgeHomeRow(opts.onHome));
     wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Armoury'));
     wrap.appendChild(el('h2', { class: 'slice-title' }, 'Load the guns'));
-    let opener = 'Spend saved coins on a one-battle kit, or keep them for permanent skills. Launching without extras is free.';
+    let opener = 'Spend saved coins on a one-battle kit, or keep them for permanent armoury upgrades. Launching without extras is free.';
     if (paragon) opener = `Paragon forge! ${opener}`;
     wrap.appendChild(el('p', { class: 'slice-opener' }, opener));
     if (reward) {
       wrap.appendChild(el('div', { class: 'slice-mission-meta' },
-        `Permanent skill available in Skill Tree · ${reward.name}`));
+        `Forge battle bonus · ${reward.name}`));
     }
 
     const bank = el('div', { class: 'shop-bank' });

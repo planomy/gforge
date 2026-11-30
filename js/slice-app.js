@@ -74,7 +74,7 @@
     const v2=syncV2FromState(),prev=v2.missions[m.id]||{};
     const xp=Math.round(literacyXp(m.level,session.paragon,!!prev.complete)*(typeof hasStreakUnlock==='function'&&hasStreakUnlock('golden_forge')?1.1:1));
     session.literacyXpAwarded=xp;
-    session.coinsAwarded=Math.round(global.ForgeDialogue.calcBudget(session)*(prev.complete?.25:1));
+    session.coinsAwarded=Math.round(global.sliceBudgetFromSession(session)*(prev.complete?.25:1));
     state.coins+=session.coinsAwarded;
     state.totalXpEarned=Math.max(state.totalXpEarned||0,state.points||0)+xp;
     state.points+=xp;
@@ -149,7 +149,7 @@
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
     wrap.appendChild(el('p', { class: 'slice-opener' },
       (isFixit() ? 'Repair six sets of sentences. Paragon means 100 coins. Reward: ' : isSense() ? 'Complete six sensory scenes. Paragon means 100 coins. Reward: ' : isPower() ? 'Upgrade six screens of vocabulary. Paragon means 100 coins. Reward: ' : isHook() ? 'Complete six hook sets. Paragon (zero wrong Checks) means 100 coins. Reward: ' : 'Six short conversations. Nail the punctuation — Paragon (zero wrong Checks) means 100 coins. Reward: ')
-      + reward.name + ' unlocks after your first mission. Complete all six for an egg.'));
+      + reward.name + ' is active in your reward battle. Complete all six for an egg.'));
 
     if(engine() && engine().missions){
       const grid=el('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(235px,1fr))',gap:'12px'}});
@@ -215,6 +215,7 @@
       slice.session.paragon = true;
       slice.session.budget = 100;
       slice.session.done = true;
+      slice.session.devSkipped = true;
       goShop();
       return;
     }
@@ -222,12 +223,13 @@
     slice.session = engine().startSession(m);
     const root = mountRoot();
     if (!root) return;
+    const activeSession=slice.session;
     engine().render(root, {
       mission: m,
-      session: slice.session,
+      session: activeSession,
       onBack: () => goHub(),
       onHome: () => { if (typeof render === 'function') render(); },
-      onComplete: () => { awardLiteracy(slice.session,m); goShop(); }
+      onComplete: () => { if(slice.screen!=='forge'||slice.session!==activeSession||MISSION_ID!==m.id||!activeSession.done||activeSession.cleared!==6)return; awardLiteracy(activeSession,m); goShop(); }
     });
   }
 
@@ -243,8 +245,8 @@
     // Paragon = zero wrong Checks across all six screens
     if (slice.session.done) {
       slice.session.paragon = !slice.session.firstTryFail && (slice.session.wrongChecks | 0) === 0;
-      if (global.ForgeDialogue && typeof global.ForgeDialogue.calcBudget === 'function') {
-        slice.session.budget = global.ForgeDialogue.calcBudget(slice.session);
+      if (typeof global.sliceBudgetFromSession === 'function') {
+        slice.session.budget = global.sliceBudgetFromSession(slice.session);
       } else if (slice.session.paragon) {
         slice.session.budget = 100;
       }
@@ -261,6 +263,7 @@
       root.appendChild(el('p', {}, 'Loadout shop missing.'));
       return;
     }
+    const activeSession=slice.session;
     global.LoadoutShop.render(root, {
       budget,
       loadout: slice.loadout,
@@ -270,43 +273,44 @@
       coinsEarned: slice.session.coinsAwarded || 0,
       onBack: () => goHub(),
       onHome: () => render(),
-      onLaunch: (lo) => launchFight(lo)
+      onLaunch: (lo) => {if(slice.session===activeSession)launchFight(lo);}
     });
   }
 
   function launchFight(loadout) {
-    if(slice.screen!=='shop')return;
-    const cost=global.LoadoutShop.ITEMS.filter(i=>loadout.items.includes(i.id)).reduce((sum,i)=>sum+i.cost,0);
-    if(cost>state.coins){toast('Not enough coins','🪙');return;}
-    state.coins-=cost;saveState();
-    slice.loadout = loadout;
-    const flags = global.LoadoutShop
-      ? global.LoadoutShop.toArcadeFlags(loadout)
-      : {};
-    slice.screen = 'fight';
-    if (typeof startArcade !== 'function') {
-      toast && toast('Arcade not ready', '⚠️');
-      return;
+    if(slice.screen!=='shop'||!slice.session?.done||!global.LoadoutShop)return;
+    if(typeof startArcade!=='function'){toast('Arcade not ready','⚠️');return;}
+    const items=Array.isArray(loadout?.items)?[...new Set(loadout.items)]:[];
+    if(!items.includes('cadet'))items.unshift('cadet');
+    if(items.some(id=>!global.LoadoutShop.ITEMS.some(item=>item.id===id))){toast('Invalid loadout','⚠️');return;}
+    const cost=global.LoadoutShop.ITEMS.filter(i=>items.includes(i.id)).reduce((sum,i)=>sum+i.cost,0);
+    if(!Number.isFinite(state.coins)||cost>state.coins){toast('Not enough coins','🪙');return;}
+    const previousCoins=state.coins;
+    const flags=global.LoadoutShop.toArcadeFlags({items});
+    const activeSession=slice.session;
+    slice.loadout={items,spent:cost};
+    slice.screen='fight';
+    state.coins-=cost;
+    try{
+      saveState();
+      startArcade({reward:!activeSession.devSkipped,level:(mission()&&mission().level)||1,forgeStrand:strand(),skipIntro:true,sliceMissionId:MISSION_ID,loadout:flags,forgeParagon:!!activeSession.paragon});
+    }catch(err){
+      state.coins=previousCoins;
+      try{saveState();}catch(_){}
+      if(typeof endArcade==='function')try{endArcade();}catch(_){}
+      console.error('Battle launch failed',err);
+      goShop();toast('Battle could not start. Coins restored.','⚠️');
     }
-    startArcade({
-      reward: true,
-      level: (mission() && mission().level) || 1,
-      forgeStrand: strand(),
-      skipIntro: true,
-      sliceMissionId: MISSION_ID,
-      loadout: flags,
-      waveBudget: slice.session && slice.session.budget,
-      forgeParagon: !!(slice.session && slice.session.paragon)
-    });
   }
 
   function showResults(payload) {
     slice.screen = 'results';
-    slice.lastResult = payload || {};
+    payload=payload||{};
+    slice.lastResult = payload;
     const score = payload.score | 0;
     const xp = payload.xpEarned | 0;
     const survived = !!payload.survived;
-    const rec = markMissionComplete(score, xp);
+    const rec = slice.session?.devSkipped?missionRecord():markMissionComplete(score, xp);
     const root = mountRoot();
     if (!root) return;
     const wrap = el('div', { class: 'slice-screen slice-results' });
@@ -352,7 +356,7 @@
 
   /** Called from showArcadeResult when arcade.sliceMissionId is set. */
   function onArcadeFinished(arcadeObj, meta) {
-    if(arcadeObj && global.SLICE_MISSIONS[arcadeObj.sliceMissionId])MISSION_ID=arcadeObj.sliceMissionId;
+    if(slice.screen!=='fight'||!arcadeObj||arcadeObj.sliceMissionId!==MISSION_ID||!global.SLICE_MISSIONS[MISSION_ID])return;
     showResults({
       score: meta.score | 0,
       xpEarned: meta.xpEarned | 0,

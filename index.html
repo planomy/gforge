@@ -4602,14 +4602,14 @@
 <script src="js/armoury-v2.js?v=20261130calc"></script>
 <script src="js/stories-data.js?v=20261201sentence"></script>
 <script src="js/stories-extra.js?v=20261201sentence"></script>
-<script src="js/missions-data.js?v=20261201dialogue"></script>
+<script src="js/missions-data.js?v=20261201audit"></script>
 <script src="js/forge-dialogue.js?v=20261201dialogue"></script>
 <script src="js/forge-hook.js?v=20261201hook"></script>
 <script src="js/forge-power.js?v=20261201power"></script>
 <script src="js/forge-sense.js?v=20261201sense"></script>
 <script src="js/forge-fixit.js"></script>
-<script src="js/loadout-shop.js"></script>
-<script src="js/slice-app.js?v=20261130economy"></script>
+<script src="js/loadout-shop.js?v=20261201audit"></script>
+<script src="js/slice-app.js?v=20261201audit"></script>
 <script>
 /* ============================================================
    Granny Boom — Slay aliens while you sharpen your writing (v1.0)
@@ -4778,6 +4778,7 @@ function defaultState() {
     grannyFavourUntil: null,  // YYYY-M-D — 7-day friendlier Granny cadence
     // Skill tree: writing gates unlock nodes; XP buys them; one equipped.
     upgrades: { owned: [], equipped: null },
+    armouryV2: ArmouryV2.normalize(null),
     totalXpEarned: 0,
     dailyQuestClaims: 0,
     motherDefeated: false,
@@ -4849,9 +4850,11 @@ function loadState() {
       merged.upgrades = { owned: [], equipped: null };
     }
     if (!Array.isArray(merged.upgrades.owned)) merged.upgrades.owned = [];
-    merged.totalXpEarned = Math.max(0, Number(merged.totalXpEarned)||0, Number(merged.points)||0);
-    if(!Object.prototype.hasOwnProperty.call(JSON.parse(raw),'coins'))merged.coins=Math.floor(Math.max(0,Number(merged.points)||0)/10);
-    merged.coins=Math.max(0,Math.floor(Number(merged.coins)||0));
+    merged.armouryV2=ArmouryV2.normalize(JSON.parse(raw).armouryV2 || merged.upgrades);
+    const validXp=v=>Number.isFinite(Number(v))?Math.max(0,Math.floor(Number(v))):0;
+    merged.totalXpEarned = Math.max(validXp(merged.totalXpEarned),validXp(merged.points));
+    if(!Object.prototype.hasOwnProperty.call(JSON.parse(raw),'coins'))merged.coins=Math.floor(merged.totalXpEarned/10);
+    merged.coins=Number.isFinite(Number(merged.coins))?Math.max(0,Math.floor(Number(merged.coins))):0;
     merged.points=merged.totalXpEarned;
     if (typeof merged.dailyQuestClaims !== 'number') merged.dailyQuestClaims = 0;
     if (typeof merged.motherDefeated !== 'boolean') merged.motherDefeated = false;
@@ -6555,10 +6558,10 @@ function totalForgeMissions(){return totalStoryCount()+Object.keys(window.SLICE_
 function countAllParagons(){return countParagons()+allForgeMissionRecords().filter(m=>m.perfect).length;}
 function countAllLevelForges(level){return countLevelStories(level)+allForgeMissionRecords().filter(m=>m.level===level).length;}
 function countStoriesCompleted() {
-  return Object.keys(state.completed || {}).length;
+  return STORIES.filter(s=>!!state.completed?.[s.id]).length;
 }
 function countParagons() {
-  return Object.values(state.completed || {}).filter(c => c && c.perfect).length;
+  return STORIES.filter(s=>state.completed?.[s.id]?.perfect).length;
 }
 function countLevelStories(level) {
   return STORIES.filter(s => s.level === level && state.completed[s.id]).length;
@@ -6629,7 +6632,7 @@ function initArcadeUpgrades(a, trialLoadout) {
   const isGranny = a.shipDef && a.shipDef.special === 'granny';
   if (!isGranny && a.upgradeId === 'rapid_fire') a.fireCooldown = Math.round(a.fireCooldown * 0.85);
   if (a.upgradeId === 'sturdy_hull') a.lives = 4;
-  if (state.arcadeFireBoost && a.reward && a.armoury.special==='reactor') {
+  if (state.arcadeFireBoost && a.reward) {
     if(a.armoury.special==='reactor') a.paragonOverdrive = true;
     state.arcadeFireBoost = false;
     saveState();
@@ -8153,7 +8156,7 @@ function checkSentence() {
   if (allRight) {
     if (f.sentencePerfect[i] === null) f.sentencePerfect[i] = (f.sentenceWrongChecks[i] === 0);
     f.sentenceCorrect[i] = true;
-    if (f.sentencePerfect[i]) awardBadge('perfect');
+    // Award the badge after the full writing mission is locked in.
     toast('Sentence built! Now type it.', '⚒️');
   } else {
     f.sentenceWrongChecks[i]++;
@@ -8281,6 +8284,7 @@ function finishStory() {
   });
   if (state.paragraphs.length > 200) state.paragraphs.length = 200;
 
+  if (sentencesPerfect>0) awardBadge('perfect');
   if (lvl === 3) awardBadge('l3');
   if (allPerfect) awardBadge('paragon');
   pushHistory({ storyId: story.id, title: story.title, topic: story.topic, level: lvl, perfect: allPerfect, xp: earned });
@@ -8563,6 +8567,7 @@ function openTrophyModal() {
           try { localStorage.removeItem(oldKey); } catch (_) {}
         }
         state = defaultState();
+        forge = null;
         closeModal(); render();
       }
     }
@@ -9948,7 +9953,7 @@ function startArcade(opts = {}) {
   const pendingDelivery = Array.isArray(state.pendingCritterDeliveries) && state.pendingCritterDeliveries.length
     ? state.pendingCritterDeliveries[0]
     : null;
-  if (!training && pendingDelivery && pendingDelivery.topic) {
+  if (reward && pendingDelivery && pendingDelivery.topic) {
     saveState();
     runCritterBirthSequence(pendingDelivery.topic, () => {if(arcade===run)runBaseIntro();});
   } else {
@@ -12270,7 +12275,7 @@ function defeatMother(m, ptsOverride) {
     label: `${(m.name || 'MOTHER').toUpperCase()} +${mPts}`,
     size: 26, comboStep: 3, shake: 18
   });
-  if(arcade.reward)state.motherDefeated = true;
+  if(arcade.reward){state.motherDefeated = true;saveState();}
   spawnBigExplosion(m.x, m.y, 1.15);
   arcade.shake = Math.max(arcade.shake, 6);
   toast(`${m.name || 'Mother ship'} down! +${mPts}`, '💥');
@@ -12332,7 +12337,7 @@ function updateMother(dt) {
 // HP, three independent firing groups (eyes / mouth / claws), and a big
 // fanfare on defeat.
 function spawnBoss() {
-  if(arcade.reward)state.bossSeen = true;
+  if(arcade.reward){state.bossSeen = true;saveState();}
   if (arcade.upgradeId === 'slow_mo' && !arcade.slowMoUsed) {
     arcade.slowMoUntil = performance.now() + 4200;
     arcade.slowMoUsed = true;
@@ -14613,7 +14618,7 @@ function boot() {
     // Optional: ?ship=mk5 (etc) unlocks + equips that hangar fighter for local tests
     try {
       const shipQ = new URLSearchParams(location.search).get('ship');
-      if (shipQ && SHIPS.some(s => s.id === shipQ && !s.hidden)) {
+      if (DEV_MODE && shipQ && SHIPS.some(s => s.id === shipQ && !s.hidden)) {
         if (!state.ships.owned.includes(shipQ)) state.ships.owned.push(shipQ);
         state.ships.equipped = shipQ;
         saveState();
