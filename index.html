@@ -4527,6 +4527,21 @@
 .av-side{align-self:start}
 @keyframes av-display-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.av-detail-art .av-art{animation:none}}
+</style><style>
+/* Home reward showcases: projected beams travel around the existing floor ellipse. */
+.gb-command .gb-hangar-chamber .gb-reward-art{position:relative;z-index:2;animation:gb-showcase-hover 3.4s ease-in-out infinite;will-change:transform}
+@keyframes gb-showcase-hover{0%,100%{transform:translateY(-2%) scale(1)}50%{transform:translateY(-8%) scale(1.018)}}
+.gb-command .gb-hangar-lights{position:absolute;inset:0;pointer-events:none;z-index:1}
+.gb-command .gb-orbit-lamp{position:absolute;left:50%;top:87%;width:0;height:0;animation:gb-lamp-orbit 12s linear infinite;animation-delay:var(--phase);will-change:left,top}
+.gb-command .gb-orbit-bulb{position:absolute;width:9px;height:4px;left:-4.5px;top:-2px;border-radius:50%;background:#fff7ff;box-shadow:0 0 5px 2px #d5baff,0 0 11px 3px #925cff}
+.gb-command .gb-orbit-beam{position:absolute;bottom:0;left:-15px;width:30px;height:clamp(48px,9vh,155px);clip-path:polygon(0 0,100% 0,61% 100%,39% 100%);background:linear-gradient(to top,rgba(232,208,255,.68),rgba(179,119,255,.25) 45%,transparent 100%);filter:blur(.3px)}
+@keyframes gb-lamp-orbit{0%,100%{left:91%;top:87%;opacity:.85}12.5%{left:79%;top:93%;opacity:1}25%{left:50%;top:96%;opacity:1}37.5%{left:21%;top:93%;opacity:1}50%{left:9%;top:87%;opacity:.85}62.5%{left:21%;top:81%;opacity:.48}75%{left:50%;top:78%;opacity:.4}87.5%{left:79%;top:81%;opacity:.48}}
+.gb-command .gb-living-egg{position:relative;isolation:isolate;width:min(100%,27vh);height:clamp(65px,12vh,190px);margin:0 auto;display:flex;align-items:center;justify-content:center;flex:0 1 auto;min-height:0}
+.gb-command .gb-living-egg:before{content:'';position:absolute;inset:2% 20%;border-radius:50%;background:radial-gradient(ellipse,#b9ff3855 0%,#b453ff44 42%,transparent 75%);animation:gb-living-aura 3s ease-in-out infinite;z-index:-1}
+.gb-command .gb-living-egg img{height:100%;max-width:100%;object-fit:contain;clip-path:polygon(50% 7%,57% 8%,65% 14%,73% 23%,80% 35%,83% 47%,84% 60%,83% 72%,78% 82%,69% 89%,60% 92%,40% 92%,31% 89%,22% 82%,17% 73%,16% 60%,17% 47%,21% 35%,28% 23%,36% 14%,43% 9%);animation:gb-living-breath 3s ease-in-out infinite;transform-origin:50% 55%}
+@keyframes gb-living-breath{0%,100%{transform:scale(1)}50%{transform:scale(1.065) translateY(-2%)}}
+@keyframes gb-living-aura{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.gb-command .gb-hangar-chamber .gb-reward-art,.gb-command .gb-orbit-lamp,.gb-command .gb-living-egg img,.gb-command .gb-living-egg:before{animation:none!important}.gb-command .gb-orbit-lamp:not(:first-child){display:none}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -7551,7 +7566,16 @@ function renderHome(app) {
   const upgrade=panel(),next=nextShipUnlock();
   upgrade.appendChild(el('h2',{},'Your next cockpit'));
   const ship=next?next.ship:getEquippedShip();
-  upgrade.appendChild(el('div',{class:'gb-hangar-chamber'},el('img',{class:'gb-reward-art',src:shipShowcaseArt(ship),alt:cockpitForShip(ship.id).name})));
+  const chamber=el('div',{class:'gb-hangar-chamber'});
+  const lights=el('div',{class:'gb-hangar-lights','aria-hidden':'true'});
+  for(let i=0;i<8;i++){
+    const lamp=el('span',{class:'gb-orbit-lamp'},el('i',{class:'gb-orbit-beam'}),el('b',{class:'gb-orbit-bulb'}));
+    lamp.style.setProperty('--phase',(-i*1.5)+'s');
+    lights.appendChild(lamp);
+  }
+  chamber.appendChild(lights);
+  chamber.appendChild(el('img',{class:'gb-reward-art',src:shipShowcaseArt(ship),alt:cockpitForShip(ship.id).name,draggable:false}));
+  upgrade.appendChild(chamber);
   upgrade.appendChild(el('h3',{},next?cockpitForShip(ship.id).name:'All XP cockpits unlocked'));
   upgrade.appendChild(meter(next?100*next.xp/next.cost:100));
   upgrade.appendChild(el('p',{class:'gb-caption'},next?next.xp.toLocaleString()+' / '+next.cost.toLocaleString()+' XP · '+next.need.toLocaleString()+' to go':'Choose your cockpit in the Hangar'));
@@ -7561,7 +7585,7 @@ function renderHome(app) {
     if(EXTRA_EGG_TOPICS[t]){const ms=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===t);return {t,done:ms.map(m=>!!slice[m.id]?.complete)};}
     return {t,done:STORIES.filter(s=>s.topic===t).map(s=>!!state.completed[s.id])};
   }).sort((a,b)=>b.done.filter(Boolean).length/Math.max(1,b.done.length)-a.done.filter(Boolean).length/Math.max(1,a.done.length))[0];
-  pet.appendChild(el('div',{class:'gb-art-egg',role:'img','aria-label':'Alien egg incubator'}));
+  pet.appendChild(el('div',{class:'gb-living-egg'},el('img',{src:'pets/shared/egg.png',alt:'Glowing alien egg',draggable:false})));
   pet.appendChild(el('h3',{},target?(BABY_CARD_DEFS[target.t]?.title||CRITTER_DEFS[target.t].label):'All egg missions completed'));
   if(target){pet.appendChild(dots(target.done));pet.appendChild(el('p',{class:'gb-caption'},target.done.filter(Boolean).length+' / '+target.done.length+' missions complete'));}
   pet.appendChild(rewardCta('PET PANTRY'));clickablePanel(pet,'Open Pet Pantry',()=>openPetShop());rewards.appendChild(pet);main.appendChild(rewards);root.appendChild(main);
