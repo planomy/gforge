@@ -9695,6 +9695,7 @@ function consumeForgePatch(a){
 function showForgePatch(a){
   if(!consumeForgePatch(a))return false;
   triggerWindshieldHit(.4);bumpArcadeShake(4,'soft');
+  if(a.armouryRuntime)a.armouryRuntime.fx.push({kind:'ring',x:a.player.x,y:a.player.y,color:'#75faff',radius:85,until:a.duration-a.timeRemaining+650});
   flashArcHudBanner('BUBBLE SHIELD','HIT ABSORBED',0,'mega');return true;
 }
 function startArcade(opts = {}) {
@@ -11418,7 +11419,7 @@ function armouryTick(a,dt){
   if(last){const ports=arcHudGunports();const origin=ports[(r.portIndex||0)%ports.length];if(origin){noteArcPortFireWorld([origin]);r.portIndex=(r.portIndex||0)+1;}const points=[origin||{x:last.x,y:last.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,2,null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+450});r.nextOff=t+10000;announce('CHAIN LIGHTNING','');}
  }
  if(def==='repair'&&!r.repairUsed&&t>=(a.training&&!a.devRealTiming?350:30000)&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
- if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)>240);if(a.enemyBullets.length<before){r.nextEmp=t+10000;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
+ if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>{if(Math.hypot(b.x-a.player.x,b.y-a.player.y)>240)return true;spawnParticles(b.x,b.y,'#9beaff');return false;});if(a.enemyBullets.length<before){r.nextEmp=t+10000;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
  if(def==='core'&&!r.coreUsed&&a.lives===1){r.coreUsed=true;a.player.invuln=Math.max(a.player.invuln||0,5000);ring(a.player.x,a.player.y,'#ffe66d',100);announce('INVINCIBILITY CORE','5 SECONDS');}
  if(def==='freeze'&&!r.freezeUsed&&(a.boss||a.enemyBullets.some(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)<85))){r.freezeUsed=true;r.freezeUntil=t+3000;ring(a.player.x,a.player.y,'#a9edff',300);announce('TIME FREEZE','3 SECONDS');}
  if(sp==='wingman'&&t>=r.nextSpecial&&fire('wingman')){r.nextSpecial=t+2200;ring(a.player.x+45,a.player.y,'#63e9ff',30);}
@@ -11445,7 +11446,9 @@ function drawArmouryFx(ctx,a){
  else if(f.kind==='chain'){ctx.strokeStyle='#8beaff';ctx.lineWidth=5;for(let i=0;i<f.points.length-1;i++){const p=f.points[i],q=f.points[i+1],dx=q.x-p.x,dy=q.y-p.y,n=Math.hypot(dx,dy)||1;ctx.moveTo(p.x,p.y);for(let k=1;k<7;k++){const j=Math.sin(k*7+i*3+t*.05)*9;ctx.lineTo(p.x+dx*k/7-dy/n*j,p.y+dy*k/7+dx/n*j);}ctx.lineTo(q.x,q.y);}ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1;}
  ctx.stroke();}
  ctx.globalAlpha=1;
- if(r.blackhole){const h=r.blackhole;ctx.fillStyle='#10031e';ctx.strokeStyle='#b763ff';ctx.shadowColor='#9a42ff';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(h.x,h.y,34,0,Math.PI*2);ctx.fill();ctx.stroke();}
+ if(r.freezeUntil>t){ctx.globalAlpha=.18;ctx.strokeStyle='#8eeaff';ctx.lineWidth=3;for(const e of a.enemies){if(!e.alive||e.y<0)continue;ctx.beginPath();ctx.arc(e.x,e.y,Math.max(e.w,e.h)*.7,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;}
+ if(a.armoury.defensive==='core'&&r.coreUsed&&a.player.invuln>0){ctx.strokeStyle='#ffe66d';ctx.shadowColor='#ffe66d';ctx.shadowBlur=12;ctx.globalAlpha=.5+.25*Math.sin(t*.012);ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(a.player.x,a.player.y,54,34,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+ if(r.blackhole){const h=r.blackhole;ctx.fillStyle='#10031e';ctx.strokeStyle='#b763ff';ctx.shadowColor='#9a42ff';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(h.x,h.y,34,0,Math.PI*2);ctx.fill();ctx.stroke();for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(h.x,h.y,48+k*16,16+k*5,t*.003+k*.8,0,Math.PI*1.65);ctx.stroke();}ctx.shadowBlur=0;}
  ctx.restore();
 }
 function updateArcade(dt) {
@@ -11827,7 +11830,9 @@ function updateArcade(dt) {
       if (!e.alive) continue;
       const hitPad = (b.type === 'orb' || b.type === 'plasma') ? 6 : 0;
       if (Math.abs(b.x - e.x) < e.w/2 + b.w/2 + hitPad && Math.abs(b.y - e.y) < e.h/2 + b.h/2 + hitPad) {
-        if (b.explodeR) {
+        // Piercing rounds must not damage the same alien every animation frame.
+        if(b.pierce){b.hitEnemies ||= new Set();if(b.hitEnemies.has(e))continue;b.hitEnemies.add(e);}
+        if (b.explodeR && b.armouryFx!=='skewer') {
           detonateHeroBlast(b, b.explodeR);
           b.y = -1000;
           break;
@@ -11836,7 +11841,7 @@ function updateArcade(dt) {
         if (!killed && !b.pierce) { b.y = -100; break; }
         if (!b.pierce) break;
         b.pierceHits = (b.pierceHits || 0) + 1;
-        if (b.pierceHits >= (b.pierceLimit || (b.type === 'rail' ? 3 : 2))) { b.y = -100; break; }
+        if (b.pierceHits >= (b.pierceLimit || (b.type === 'rail' ? 3 : 2))) { if(b.explodeR&&b.armouryFx==='skewer')detonateHeroBlast(b,b.explodeR);b.y = -100; break; }
       }
     }
   }
