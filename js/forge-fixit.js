@@ -1,564 +1,70 @@
-/* Fix-It Forge: 6 missions, 36 screens, six editing activities each. */
+/* Fix-It Forge: authored Australian English curriculum. 6 missions, 36 sets, 8 decisions per set.
+   Each set contains 5 focused edits and a 3-sentence connected paragraph.
+   Data format: prompt|correct|distractor|distractor|teaching tip (paragraph lines omit prompt).
+   The engine shuffles options; the first option in source data is the answer. */
 (function(global){
   const packs=[
-  [
-    "Grammar Cadet",
-    1,
-    "Capitals, full stops and basic grammar",
-    [
-      [
-        "The garden invasion",
-        "alien",
-        "aliens",
-        "landed",
-        "land",
-        "the garden",
-        "crashed",
-        "the fence shook",
-        "frightened",
-        "Granny",
-        "The alien"
-      ],
-      [
-        "The missing cupcake",
-        "robot",
-        "robots",
-        "grabbed",
-        "grab",
-        "the kitchen",
-        "escaped",
-        "the timer rang",
-        "hungry",
-        "Granny",
-        "The robot"
-      ],
-      [
-        "The runaway duck",
-        "duck",
-        "ducks",
-        "splashed",
-        "splash",
-        "the pond",
-        "quacked",
-        "the water rippled",
-        "noisy",
-        "Granny",
-        "The duck"
-      ],
-      [
-        "The broken toaster",
-        "toaster",
-        "toasters",
-        "sparked",
-        "spark",
-        "the kitchen",
-        "smoked",
-        "the alarm sounded",
-        "dangerous",
-        "Granny",
-        "The toaster"
-      ],
-      [
-        "The strange visitor",
-        "visitor",
-        "visitors",
-        "knocked",
-        "knock",
-        "the hallway",
-        "waited",
-        "the door opened",
-        "nervous",
-        "Granny",
-        "The visitor"
-      ],
-      [
-        "The flying scooter",
-        "scooter",
-        "scooters",
-        "zoomed",
-        "zoom",
-        "the driveway",
-        "stopped",
-        "the wheels squealed",
-        "fast",
-        "Granny",
-        "The scooter"
-      ]
-    ]
-  ],
-  [
-    "Tense Technician",
-    1,
-    "Keep verbs in the same tense",
-    [
-      [
-        "The midnight rescue",
-        "cadet",
-        "cadets",
-        "searched",
-        "search",
-        "the hangar",
-        "called",
-        "the radio crackled",
-        "worried",
-        "Granny",
-        "The cadet"
-      ],
-      [
-        "The pond mystery",
-        "frog",
-        "frogs",
-        "jumped",
-        "jump",
-        "the pond",
-        "croaked",
-        "the reeds rustled",
-        "small",
-        "Granny",
-        "The frog"
-      ],
-      [
-        "The bakery raid",
-        "thief",
-        "thieves",
-        "sneaked",
-        "sneak",
-        "the bakery",
-        "hid",
-        "the bell rang",
-        "sneaky",
-        "Granny",
-        "The thief"
-      ],
-      [
-        "The lost parcel",
-        "courier",
-        "couriers",
-        "walked",
-        "walk",
-        "the porch",
-        "paused",
-        "the gate creaked",
-        "tired",
-        "Granny",
-        "The courier"
-      ],
-      [
-        "The noisy workshop",
-        "mechanic",
-        "mechanics",
-        "worked",
-        "work",
-        "the workshop",
-        "hammered",
-        "the metal rattled",
-        "busy",
-        "Granny",
-        "The mechanic"
-      ],
-      [
-        "The rocket launch",
-        "rocket",
-        "rockets",
-        "launched",
-        "launch",
-        "the spaceport",
-        "roared",
-        "the ground trembled",
-        "powerful",
-        "Granny",
-        "The rocket"
-      ]
-    ]
-  ],
-  [
-    "Sentence Surgeon",
-    2,
-    "Repair fragments and run-on sentences",
-    [
-      [
-        "The haunted attic",
-        "ghost",
-        "ghosts",
-        "floated",
-        "float",
-        "the attic",
-        "vanished",
-        "the floorboards creaked",
-        "strange",
-        "Granny",
-        "The ghost"
-      ],
-      [
-        "The mountain bridge",
-        "climber",
-        "climbers",
-        "scrambled",
-        "scramble",
-        "the ravine",
-        "slipped",
-        "the rope snapped",
-        "exhausted",
-        "Granny",
-        "The climber"
-      ],
-      [
-        "The storm",
-        "storm",
-        "storms",
-        "raged",
-        "rage",
-        "the valley",
-        "intensified",
-        "the trees swayed",
-        "violent",
-        "Granny",
-        "The storm"
-      ],
-      [
-        "The secret tunnel",
-        "explorer",
-        "explorers",
-        "crawled",
-        "crawl",
-        "the tunnel",
-        "stopped",
-        "the torch flickered",
-        "cautious",
-        "Granny",
-        "The explorer"
-      ],
-      [
-        "The empty station",
-        "train",
-        "trains",
-        "arrived",
-        "arrive",
-        "the station",
-        "halted",
-        "the brakes squealed",
-        "late",
-        "Granny",
-        "The train"
-      ],
-      [
-        "The dragon's cave",
-        "dragon",
-        "dragons",
-        "roared",
-        "roar",
-        "the cavern",
-        "stirred",
-        "the stones trembled",
-        "enormous",
-        "Granny",
-        "The dragon"
-      ]
-    ]
-  ],
-  [
-    "Clutter Crusher",
-    2,
-    "Remove redundancy and repair agreement",
-    [
-      [
-        "The icy greenhouse",
-        "gardener",
-        "gardeners",
-        "shivered",
-        "shiver",
-        "the greenhouse",
-        "stumbled",
-        "the glass cracked",
-        "cold",
-        "Granny",
-        "The gardener"
-      ],
-      [
-        "The school race",
-        "runner",
-        "runners",
-        "sprinted",
-        "sprint",
-        "the stadium",
-        "finished",
-        "the crowd cheered",
-        "determined",
-        "Granny",
-        "The runner"
-      ],
-      [
-        "The desert expedition",
-        "traveller",
-        "travellers",
-        "trudged",
-        "trudge",
-        "the desert",
-        "rested",
-        "the wind howled",
-        "weary",
-        "Granny",
-        "The traveller"
-      ],
-      [
-        "The coral kingdom",
-        "diver",
-        "divers",
-        "drifted",
-        "drift",
-        "the reef",
-        "surfaced",
-        "the waves splashed",
-        "curious",
-        "Granny",
-        "The diver"
-      ],
-      [
-        "The palace guard",
-        "guard",
-        "guards",
-        "marched",
-        "march",
-        "the courtyard",
-        "saluted",
-        "the drums thundered",
-        "alert",
-        "Granny",
-        "The guard"
-      ],
-      [
-        "The midnight market",
-        "merchant",
-        "merchants",
-        "shouted",
-        "shout",
-        "the market",
-        "bargained",
-        "the crowd murmured",
-        "busy",
-        "Granny",
-        "The merchant"
-      ]
-    ]
-  ],
-  [
-    "Precision Editor",
-    3,
-    "Apostrophes, commas and clear references",
-    [
-      [
-        "The crystal city",
-        "stranger",
-        "strangers",
-        "wandered",
-        "wander",
-        "the city",
-        "paused",
-        "the bells chimed",
-        "bewildered",
-        "Granny",
-        "The stranger"
-      ],
-      [
-        "The frozen base",
-        "scientist",
-        "scientists",
-        "tested",
-        "test",
-        "the laboratory",
-        "waited",
-        "the machine hummed",
-        "anxious",
-        "Granny",
-        "The scientist"
-      ],
-      [
-        "The old library",
-        "reader",
-        "readers",
-        "whispered",
-        "whisper",
-        "the library",
-        "listened",
-        "the pages rustled",
-        "absorbed",
-        "Granny",
-        "The reader"
-      ],
-      [
-        "The alien palace",
-        "commander",
-        "commanders",
-        "paced",
-        "pace",
-        "the throne room",
-        "shouted",
-        "the doors slammed",
-        "furious",
-        "Granny",
-        "The commander"
-      ],
-      [
-        "The secret orchard",
-        "picker",
-        "pickers",
-        "worked",
-        "work",
-        "the orchard",
-        "rested",
-        "the leaves rustled",
-        "cheerful",
-        "Granny",
-        "The picker"
-      ],
-      [
-        "The time machine",
-        "engineer",
-        "engineers",
-        "experimented",
-        "experiment",
-        "the workshop",
-        "hesitated",
-        "the clock ticked",
-        "uncertain",
-        "Granny",
-        "The engineer"
-      ]
-    ]
-  ],
-  [
-    "Master Editor",
-    3,
-    "Polish complete paragraphs",
-    [
-      [
-        "The final portal",
-        "explorer",
-        "explorers",
-        "hurried",
-        "hurry",
-        "the palace",
-        "hesitated",
-        "the portal shimmered",
-        "hopeful",
-        "Granny",
-        "The explorer"
-      ],
-      [
-        "The floating garden",
-        "astronaut",
-        "astronauts",
-        "floated",
-        "float",
-        "the space station",
-        "landed",
-        "the engines hummed",
-        "astonished",
-        "Granny",
-        "The astronaut"
-      ],
-      [
-        "The glass bridge",
-        "traveller",
-        "travellers",
-        "crossed",
-        "cross",
-        "the canyon",
-        "paused",
-        "the glass creaked",
-        "apprehensive",
-        "Granny",
-        "The traveller"
-      ],
-      [
-        "The silent town",
-        "messenger",
-        "messengers",
-        "rushed",
-        "rush",
-        "the town square",
-        "stopped",
-        "the clock chimed",
-        "confused",
-        "Granny",
-        "The messenger"
-      ],
-      [
-        "The lost signal",
-        "pilot",
-        "pilots",
-        "landed",
-        "land",
-        "the airfield",
-        "waited",
-        "the radio crackled",
-        "relieved",
-        "Granny",
-        "The pilot"
-      ],
-      [
-        "Doompickle's return",
-        "commander",
-        "commanders",
-        "stormed",
-        "storm",
-        "the command centre",
-        "shouted",
-        "the sirens wailed",
-        "defiant",
-        "Granny",
-        "The commander"
-      ]
-    ]
-  ]
+  {
+    "title": "Grammar Cadet",
+    "level": 1,
+    "opener": "Capitals, sentence endings, contractions and basic grammar",
+    "data": "# The garden invasion\nCapitals: Choose the correct sentence.|The alien landed in Brisbane.|the alien landed in Brisbane.|The alien landed in brisbane.|Begin a sentence and a place name with a capital.\nSentence endings: Which is a correctly punctuated question?|Where is Granny?|Where is Granny.|Where is Granny,|A direct question ends with a question mark.\nAgreement: Complete: The robots ___ noisy.|are|is|am|Robots is plural, so it takes are.\nContractions: Shorten \"do not\".|don't|dont|do'nt|The apostrophe replaces the missing o.\nComplete sentences: Which is a complete statement?|The fence shook.|Behind the fence.|When the fence shook.|A statement needs a complete thought.\nGranny heard a crash.|granny heard a crash.|Granny heard a crash,|Start with a capital and finish the statement with a full stop.\nTwo aliens were in her garden.|Two aliens was in her garden.|Two aliens is in her garden.|Use were for two aliens in the past.\nShe didn't open the gate.|She didnt open the gate.|She did'nt open the gate.|The apostrophe in didn't replaces the missing o.\n# The missing cupcake\nCapitals: Choose the correctly written name and day.|On Monday, Mia baked cupcakes.|On monday, Mia baked cupcakes.|On Monday, mia baked cupcakes.|Days and people's names take capitals.\nSentence endings: Choose the command with an exclamation mark.|Stop that robot!|Stop that robot?|Stop that robot,|An urgent command can end with an exclamation mark.\nAgreement: Complete: One cupcake ___ missing.|is|are|am|One cupcake is singular.\nContractions: Shorten \"I am\".|I'm|Im|I'am|The apostrophe replaces a.\nComplete sentences: Choose the complete statement.|The robot hid the cupcake.|The robot behind the fridge.|Because the robot hid.|A complete statement makes sense on its own.\nMia opened the cupboard.|mia opened the cupboard.|Mia opened the cupboard,|A sentence starts with a capital and ends with suitable punctuation.\nThe cupcakes were gone.|The cupcakes was gone.|The cupcakes is gone.|Cupcakes is plural; were matches the past.\nShe couldn't believe it.|She couldnt believe it.|She could'nt believe it.|Couldn't joins could and not.\n# The runaway duck\nCapitals: Which sentence names a place correctly?|We visited the Gold Coast.|We visited the gold coast.|we visited the Gold Coast.|The name Gold Coast needs capitals.\nSentence endings: Which is a statement rather than a question?|The duck swam away.|The duck swam away?|The duck swam away,|A statement normally ends with a full stop.\nAgreement: Complete: The duck ___ two chicks.|has|have|having|A singular subject takes has here.\nContractions: Shorten \"we are\".|we're|were|we'are|The apostrophe replaces the a in are.\nComplete sentences: Which can stand alone?|The chicks followed their mother.|Under the old bridge.|After the chicks followed.|A group of words beginning with after may need a main clause.\nGranny walked to the pond.|granny walked to the pond.|Granny walked to the pond,|Capitals mark the beginning of sentences.\nThe duck was swimming.|The duck were swimming.|The duck am swimming.|One duck takes was in the past.\nIt wasn't alone.|It wasnt alone.|It was'nt alone.|Wasn't is the contraction of was not.\n# The broken toaster\nCapitals: Choose the correct sentence.|Dad bought a toaster on Friday.|Dad bought a toaster on friday.|dad bought a toaster on Friday.|Friday and Dad as a name take capitals.\nSentence endings: Choose the direct question.|Is the toaster broken?|Is the toaster broken.|Is the toaster broken!|A direct question needs a question mark.\nAgreement: Complete: The lights ___ flashing now.|are|is|was|Lights is plural and now signals present time.\nContractions: Shorten \"they are\".|they're|theyre|their|They're means they are; their indicates possession.\nComplete sentences: Which is a full statement?|The alarm sounded.|The loud alarm.|When the alarm sounded.|A subject and verb must express a complete thought.\nThe toaster began to smoke.|the toaster began to smoke.|The toaster began to smoke,|Start the sentence with a capital.\nGranny unplugged it.|Granny unplugged it,|granny unplugged it.|A statement needs a capital and full stop.\nShe wouldn't use it again.|She wouldnt use it again.|She would'nt use it again.|The apostrophe replaces the missing o in not.\n# The strange visitor\nCapitals: Choose the correct sentence.|Luca lives in Australia.|luca lives in Australia.|Luca lives in australia.|People and countries have capitalised names.\nSentence endings: Which punctuation suits this question?|Who rang the bell?|Who rang the bell.|Who rang the bell,|Who introduces a direct question here.\nAgreement: Complete: The visitors ___ at the door now.|are|is|was|Visitors is plural and now signals the present.\nContractions: Shorten \"she is\".|she's|shes|she'is|The apostrophe replaces i.\nComplete sentences: Choose the complete statement.|The visitor carried a parcel.|A parcel on the step.|Because the visitor arrived.|A complete sentence can stand on its own.\nA stranger knocked at the door.|a stranger knocked at the door.|A stranger knocked at the door,|Capitalise the first word and end with a full stop.\nHe was holding a parcel.|He were holding a parcel.|He are holding a parcel.|He is singular; use was in the past.\nGranny didn't recognise him.|Granny didnt recognise him.|Granny did'nt recognise him.|Didn't means did not.\n# The flying scooter\nCapitals: Which sentence is correct?|On Sunday, Granny visited Cairns.|On sunday, Granny visited Cairns.|On Sunday, Granny visited cairns.|Days and city names take capitals.\nSentence endings: Choose the properly punctuated statement.|The scooter stopped suddenly.|The scooter stopped suddenly,|the scooter stopped suddenly.|Start with a capital and end the statement with a full stop.\nAgreement: Complete: Both wheels ___ spinning now.|are|is|am|Both wheels refers to more than one.\nContractions: Shorten \"cannot\".|can't|cant|can'nt|Can't is the standard contraction of cannot.\nComplete sentences: Choose the complete statement.|Granny grabbed the handlebars.|While Granny grabbed the handlebars.|The shiny handlebars.|A dependent while clause cannot stand alone as a full statement.\nGranny climbed onto her scooter.|granny climbed onto her scooter.|Granny climbed onto her scooter,|Use a capital and a full stop.\nThe wheels were wobbling.|The wheels was wobbling.|The wheels is wobbling.|Wheels is plural; were fits the past tense.\nShe couldn't steer it.|She couldnt steer it.|She could'nt steer it.|An apostrophe marks the missing o."
+  },
+  {
+    "title": "Tense Technician",
+    "level": 1,
+    "opener": "Past, present and future; irregular verbs and consistent tense",
+    "data": "# The midnight rescue\nPast tense: Yesterday, the cadet ___ the missing dog.|found|finds|will find|Found is the irregular past tense of find.\nPresent tense: Every night, the guard ___ the gate.|checks|check|checked|A singular subject in the simple present takes checks.\nFuture tense: Which describes a planned action tomorrow?|Granny will search the shed.|Granny searched the shed.|Granny searches the shed every day.|Will search signals future action.\nTense consistency: Keep both actions in the past.|The cadet ran inside and called for help.|The cadet ran inside and calls for help.|The cadet runs inside and called for help.|Both actions happened in the same past time frame.\nAgreement: The rescuers ___ ready yesterday.|were|was|are|Rescuers is plural; yesterday requires the past.\nLast night, the cadet heard a cry.|Last night, the cadet hears a cry.|Last night, the cadet will hear a cry.|Last night signals past tense.\nShe ran towards the shed.|She runs towards the shed.|She runned towards the shed.|Ran is the irregular past tense of run.\nInside, she found the missing dog.|Inside, she finds the missing dog.|Inside, she finded the missing dog.|Keep the rescue narrative in the past.\n# The pond mystery\nPast tense: Yesterday, the frog ___ across the pond.|swam|swimmed|swims|Swam is the irregular past of swim.\nPresent tense: Each morning, the frogs ___ loudly.|croak|croaks|croaked|A plural subject takes croak in the present.\nFuture tense: Tomorrow, we ___ the pond again.|will visit|visited|visits|Will visit describes a future action.\nTense consistency: Keep the description in the present.|The frog jumps and the fish scatter.|The frog jumps and the fish scattered.|The frog jumped and the fish scatter.|Both verbs describe present actions.\nAgreement: The water ___ cold today.|is|are|were|Water is singular here, and today signals the present.\nYesterday, Granny went to the pond.|Yesterday, Granny goes to the pond.|Yesterday, Granny goed to the pond.|Went is the past of go.\nShe saw a frog under a leaf.|She sees a frog under a leaf.|She seed a frog under a leaf.|Saw is the past of see.\nIt leapt into the water.|It leaps into the water.|It will leap into the water.|Continue the story in the past.\n# The bakery raid\nPast tense: Last night, the thief ___ a loaf.|stole|stealed|steals|Stole is the irregular past of steal.\nPresent tense: The baker usually ___ before sunrise.|wakes|wake|woke|Usually describes a habit; baker is singular.\nFuture tense: Next week, the bakery ___ a new oven.|will install|installed last week|installs yesterday|Use a future form for next week.\nTense consistency: Keep the two completed actions in the past.|The thief took a loaf and hid behind a wall.|The thief takes a loaf and hid behind a wall.|The thief took a loaf and hides behind a wall.|Took and hid are both past tense.\nAgreement: The loaves ___ warm when we bought them.|were|was|are|Loaves is plural and bought establishes past time.\nEarly yesterday, the baker made six loaves.|Early yesterday, the baker makes six loaves.|Early yesterday, the baker will make six loaves.|Made is the past tense of make.\nA thief crept through the back door.|A thief creeps through the back door.|A thief will creep through the back door.|Crept is a past tense of creep.\nThe baker caught him near the oven.|The baker catches him near the oven.|The baker catched him near the oven.|Caught is the irregular past of catch.\n# The lost parcel\nPast tense: The courier ___ the parcel yesterday.|brought|bringed|brings|Brought is the past of bring.\nPresent tense: Every weekday, the couriers ___ at nine.|arrive|arrives|arrived|Couriers is plural and the action is habitual.\nFuture tense: The replacement parcel ___ tomorrow.|will arrive|arrived yesterday|arrives yesterday|Tomorrow requires a future time reference.\nTense consistency: Keep the actions in the past.|She rang the bell and left a note.|She rings the bell and left a note.|She rang the bell and leaves a note.|Rang and left are both past tense.\nAgreement: The address on the parcels ___ correct now.|is|are|were|The subject is address, not parcels.\nYesterday, a courier knocked on our door.|Yesterday, a courier knocks on our door.|Yesterday, a courier will knock on our door.|Keep the time in the past.\nHe left a parcel on the step.|He leaves a parcel on the step.|He leaved a parcel on the step.|Left is the past of leave.\nGranny took it inside.|Granny takes it inside.|Granny taked it inside.|Took is the irregular past of take.\n# The noisy workshop\nPast tense: The mechanic ___ a bolt last night.|broke|breaked|breaks|Broke is the past of break.\nPresent tense: The machine usually ___ at noon.|stops|stop|stopped|Machine is singular; usually signals a habit.\nFuture tense: What will happen next?|The mechanic will replace the bolt.|The mechanic replaced the bolt.|The mechanic replaces bolts every week.|Will replace identifies a future action.\nTense consistency: Keep the actions in the present.|The motor hums while the fan spins.|The motor hums while the fan spun.|The motor hummed while the fan spins.|Both verbs describe the same present time.\nAgreement: The box of tools ___ heavy yesterday.|was|were|is|Box is the singular subject, and yesterday is past.\nYesterday, the mechanic built a new machine.|Yesterday, the mechanic builds a new machine.|Yesterday, the mechanic builded a new machine.|Built is the past of build.\nHe tightened the final screw.|He tightens the final screw.|He will tighten the final screw.|The story is still in the past.\nThe engine began to hum.|The engine begins to hum.|The engine beginned to hum.|Began is the past of begin.\n# The rocket launch\nPast tense: Yesterday, the rocket ___ above the clouds.|flew|flyed|flies|Flew is the irregular past of fly.\nPresent tense: Every launch, the engines ___ loudly.|roar|roars|roared|Engines is plural.\nFuture tense: Tomorrow, the crew ___ their next mission.|will begin|began yesterday|begins yesterday|Will begin expresses future action.\nTense consistency: Choose the past narrative with a present-time fact.|We saw the Moon, which orbits Earth.|We see the Moon yesterday, which orbits Earth.|We saw the Moon yesterday, which orbit Earth.|A continuing scientific fact can stay in present tense while the story uses past tense.\nAgreement: The crew members ___ excited yesterday.|were|was|are|Crew members is plural; yesterday signals past tense.\nLast night, the rocket rose above the launchpad.|Last night, the rocket rises above the launchpad.|Last night, the rocket rised above the launchpad.|Rose is the past of rise.\nThe astronauts felt the cabin shake.|The astronauts feel the cabin shake.|The astronauts feeled the cabin shake.|Felt is the past of feel.\nThey watched the city shrink below them.|They watch the city shrink below them.|They will watch the city shrink below them.|Keep the launch story in the past."
+  },
+  {
+    "title": "Sentence Surgeon",
+    "level": 2,
+    "opener": "Fragments, run-ons, comma splices, conjunctions and clauses",
+    "data": "# The haunted attic\nFragments: Add a main clause to \"Because the floor creaked\".|Because the floor creaked, Granny froze.|Because the floor creaked.|Because the floor creaked and.|A because clause needs a main clause in a full sentence.\nRun-ons: Repair using two sentences.|The ghost appeared. Granny screamed.|The ghost appeared Granny screamed.|The ghost appeared, Granny screamed.|Two independent clauses can be separated by a full stop.\nComma splices: Join with a suitable conjunction.|The light failed, so we lit a candle.|The light failed, we lit a candle.|The light failed we lit a candle.|So connects two independent clauses and shows the result.\nConjunctions: Show a contrast: The attic was dark, ___ Granny kept walking.|but|because|so|But signals a contrast.\nClauses: Which is a main clause?|Granny opened the door.|When Granny opened the door.|Although Granny opened the door.|A main clause can stand alone.\nGranny climbed the dusty stairs.|Granny climbing the dusty stairs.|As Granny climbed the dusty stairs.|A complete statement needs a finite verb and a main clause.\nThe attic door creaked, so she stopped.|The attic door creaked, she stopped.|The attic door creaked she stopped.|Use a conjunction or separate the two clauses.\nWhen the noise faded, she stepped inside.|When the noise faded.|When the noise faded she stepping inside.|The when clause needs a complete main clause.\n# The mountain bridge\nFragments: Complete the thought beginning with \"Although\".|Although the bridge swayed, the climber crossed it.|Although the bridge swayed.|Although the bridge swaying.|Although introduces a dependent clause.\nRun-ons: Repair with a full stop.|The rope snapped. The climber grabbed a rail.|The rope snapped the climber grabbed a rail.|The rope snapped, the climber grabbed a rail.|A full stop separates independent clauses.\nComma splices: Choose the correctly joined sentence.|The wind was fierce, but the team continued.|The wind was fierce, the team continued.|The wind was fierce but, the team continued.|Use a comma before but when joining these two main clauses.\nConjunctions: Show the reason: We stopped ___ the bridge was damaged.|because|although|or|Because introduces the cause.\nClauses: Which is the dependent clause?|While the wind howled|The wind howled|The bridge swayed|While makes the clause depend on another.\nThe climber reached the bridge.|The climber reaching the bridge.|When the climber reached the bridge.|A main clause expresses a complete thought.\nThe bridge swayed, but she held the rail.|The bridge swayed, she held the rail.|The bridge swayed but, she held the rail.|But joins two contrasting main clauses.\nOnce the wind eased, she crossed safely.|Once the wind eased.|Once the wind eased, crossing safely.|Add a main clause after the introductory clause.\n# The storm\nFragments: Repair the fragment \"During the storm\".|During the storm, the power failed.|During the storm.|During the storm and the rain.|A prepositional phrase alone is not a full sentence.\nRun-ons: Split the two thoughts correctly.|Lightning flashed. The dogs hid.|Lightning flashed the dogs hid.|Lightning flashed, the dogs hid.|Use a sentence boundary between complete thoughts.\nComma splices: Join with a conjunction showing a result.|The rain flooded the path, so we stayed indoors.|The rain flooded the path, we stayed indoors.|The rain flooded the path, but so we stayed indoors.|So expresses a consequence.\nConjunctions: Show time: We waited inside ___ the storm passed.|until|because of|despite|Until introduces a time clause.\nClauses: Choose the main clause in \"When thunder roared, the children jumped.\"|the children jumped|When thunder roared|When thunder|The main clause can stand alone.\nThe sky darkened above the town.|The sky darkening above the town.|As the sky darkened above the town.|A standalone statement needs a main clause.\nLightning flashed, and the power failed.|Lightning flashed, the power failed.|Lightning flashed the power failed.|And can join the two main clauses.\nAfter the storm passed, Granny went outside.|After the storm passed.|After the storm passed Granny going outside.|The after clause needs a main clause.\n# The secret tunnel\nFragments: Complete \"While the explorer waited\".|While the explorer waited, the torch flickered.|While the explorer waited.|While the explorer waiting.|While creates a dependent clause.\nRun-ons: Repair with a semicolon.|The tunnel narrowed; we turned back.|The tunnel narrowed, we turned back.|The tunnel narrowed we turned back.|A semicolon can connect related independent clauses.\nComma splices: Show cause using because.|We turned back because the tunnel was blocked.|We turned back, the tunnel was blocked.|We turned back the tunnel was blocked.|Because makes the reason a dependent clause.\nConjunctions: Show a choice: We can wait here ___ we can return.|or|because|although|Or introduces an alternative.\nClauses: Identify the dependent clause in \"We stopped because the floor was slippery.\"|because the floor was slippery|We stopped|the floor|Because introduces a dependent clause.\nThe explorer lifted her torch.|The explorer lifting her torch.|As the explorer lifted her torch.|A main clause needs a complete thought.\nThe beam flickered; darkness closed in.|The beam flickered, darkness closed in.|The beam flickered darkness closed in.|A semicolon joins two related main clauses.\nBecause the path was blocked, she turned back.|Because the path was blocked.|Because the path was blocked, turning back.|Add a full main clause to the because clause.\n# The empty station\nFragments: Which revision forms a complete sentence?|The last train had already left.|The last train leaving already.|After the last train had left.|A complete statement needs a main clause.\nRun-ons: Join using a suitable conjunction.|The station was empty, so we called a taxi.|The station was empty, we called a taxi.|The station was empty we called a taxi.|So connects the cause and result.\nComma splices: Correct using two sentences.|The clock struck midnight. No train arrived.|The clock struck midnight, no train arrived.|The clock struck midnight no train arrived.|Separate two independent clauses with a full stop.\nConjunctions: Show contrast: We waited an hour, ___ no train arrived.|yet|so|because|Yet expresses contrast.\nClauses: Choose the dependent clause.|Unless the train arrives|The train arrives|We will walk|Unless makes a clause dependent.\nGranny checked the timetable.|Granny checking the timetable.|While Granny checked the timetable.|A main clause can stand alone.\nThe last train had left, so she called a taxi.|The last train had left, she called a taxi.|The last train had left she called a taxi.|Use a conjunction to join the two thoughts.\nWhile she waited, she sat on a bench.|While she waited.|While she waited, sitting on a bench.|The main clause completes the dependent clause.\n# The dragon's cave\nFragments: Repair \"Even though the dragon roared\".|Even though the dragon roared, the knight stayed calm.|Even though the dragon roared.|Even though the dragon roaring.|Even though introduces a dependent clause.\nRun-ons: Use a semicolon to separate the main clauses.|The dragon stirred; the knight stepped back.|The dragon stirred, the knight stepped back.|The dragon stirred the knight stepped back.|A semicolon separates related complete clauses.\nComma splices: Use although to show contrast.|Although the dragon was huge, it was gentle.|Although the dragon was huge, gentle.|The dragon was huge, it was gentle.|Although creates a dependent clause; the main clause must follow.\nConjunctions: Show purpose: The knight whispered ___ the dragon would not wake.|so that|yet|unless|So that introduces purpose.\nClauses: Find the main clause: \"Before the dragon woke, the knight hid.\"|the knight hid|Before the dragon woke|Before the dragon|The main clause makes a complete statement.\nThe knight crept into the cave.|The knight creeping into the cave.|As the knight crept into the cave.|A standalone sentence needs a main clause.\nThe dragon stirred, but it did not attack.|The dragon stirred, it did not attack.|The dragon stirred but, it did not attack.|But connects contrasting main clauses.\nWhen the knight offered food, the dragon relaxed.|When the knight offered food.|When the knight offered food, relaxing.|The final main clause completes the thought."
+  },
+  {
+    "title": "Clutter Crusher",
+    "level": 2,
+    "opener": "Remove repetition and filler; choose precise words without losing meaning",
+    "data": "# The icy greenhouse\nRedundancy: Remove the repeated meaning of \"returned back\".|The gardener returned to the greenhouse.|The gardener returned back to the greenhouse.|The gardener left the greenhouse.|Returned already expresses going back.\nPrecision: Replace \"walked unsteadily\" with one precise verb.|The gardener staggered across the ice.|The gardener sprinted across the ice.|The gardener strolled across the ice.|Staggered means walked unsteadily.\nFiller: Remove \"in order to\" without changing the purpose.|She wore gloves to protect her hands.|She wore gloves in order to protect her hands.|She wore gloves after protecting her hands.|To expresses the same purpose more directly.\nRepetition: Combine without losing either detail.|The greenhouse was cold and damp.|The greenhouse was cold.|The greenhouse was cold, and the greenhouse was cold.|Keep both details while avoiding repeated subjects.\nConciseness: Replace \"at this point in time\".|The heater is broken now.|The heater was broken yesterday.|The heater will break tomorrow.|Now keeps the present-time meaning.\nThe greenhouse was freezing.|The greenhouse was freezing cold and freezing.|The greenhouse was warm.|Freezing alone expresses extreme cold.\nThe gardener shivered as she inspected the plants.|The gardener shivered as she looked at and inspected the plants.|The gardener sang as she inspected the plants.|Inspected already means examined closely.\nShe switched on the heater to protect the seedlings.|She switched on the heater in order to protect the seedlings.|She switched off the heater to protect the seedlings.|Use to instead of in order to; keep the action.\n# The school race\nRedundancy: Remove repeated meaning from \"each and every runner\".|Every runner received a medal.|Every single runner each received a medal.|Some runners received a medal.|Every already includes all runners.\nPrecision: Replace \"ran at full speed\".|The runner sprinted to the finish.|The runner wandered to the finish.|The runner limped to the finish.|Sprinted expresses running at full speed.\nFiller: Replace \"due to the fact that\".|The race stopped because it rained.|The race stopped due to the fact that it rained.|The race stopped before it rained.|Because directly expresses the reason.\nRepetition: Combine both details efficiently.|The runner was tired but proud.|The runner was tired but not proud.|The runner was tired, and the runner was tired.|Keep tired and proud without repeating the subject.\nConciseness: Preserve exactly two laps.|She ran two laps.|She ran a lap.|She ran a number of laps.|The exact number matters.\nThe runners gathered at the starting line.|The runners gathered together at the starting line.|The runners scattered from the starting line.|Gathered already means came together.\nMia sprinted past the final marker.|Mia ran at full speed and sprinted past the final marker.|Mia walked past the final marker.|Sprint replaces the repeated description.\nShe smiled because she had finished first.|She smiled due to the fact that she had finished first.|She smiled because she had finished last.|Keep the cause and the result.\n# The desert expedition\nRedundancy: Remove the duplicate meaning of \"advance forward\".|The team advanced towards the oasis.|The team advanced forward towards the oasis.|The team retreated from the oasis.|Advance means move forward.\nPrecision: Replace \"walked heavily with effort\".|The traveller trudged through the sand.|The traveller skipped through the sand.|The traveller glided through the sand.|Trudged captures slow, difficult walking.\nFiller: Replace \"for the purpose of finding water\".|They searched to find water.|They searched for the purpose of finding water.|They searched to avoid water.|To find retains the purpose concisely.\nRepetition: Keep both items with one verb.|She packed water and food.|She packed water, and she packed water.|She packed only food.|One verb can apply to both objects.\nConciseness: Keep the uncertainty of \"perhaps\".|Perhaps rain will fall tonight.|Rain will definitely fall tonight.|Rain cannot fall tonight.|Do not cut words that express genuine uncertainty.\nThe team advanced towards the dunes.|The team advanced forward towards the dunes.|The team retreated from the dunes.|Advanced already implies forward movement.\nThey trudged through the deep sand.|They trudged and walked heavily through the deep sand.|They skipped through the deep sand.|Trudged captures the manner of walking.\nPerhaps they would reach the oasis by dusk.|They would certainly reach the oasis by dusk.|They would reach the oasis yesterday.|Keep the uncertainty and the time reference.\n# The coral kingdom\nRedundancy: Remove repeated meaning from \"descended down\".|The diver descended towards the reef.|The diver descended down towards the reef.|The diver ascended towards the reef.|Descended means moved down.\nPrecision: Replace \"moved gently with the current\".|The fish drifted past the coral.|The fish charged past the coral.|The fish climbed past the coral.|Drifted describes gentle movement with the current.\nFiller: Replace \"despite the fact that\".|Although the water was cold, we dived.|Despite the fact that the water was cold, we dived.|Because the water was cold, we dived.|Although preserves contrast.\nRepetition: Combine the observations without losing detail.|The reef was colourful and crowded with fish.|The reef was colourful but empty.|The reef was colourful, and the reef was colourful.|Keep the colour and the fish.\nConciseness: Keep the exact duration.|They explored for twenty minutes.|They explored for a while.|They explored all day.|Do not remove specific information.\nThe diver descended towards the reef.|The diver descended down towards the reef.|The diver rose away from the reef.|Descended already expresses downward movement.\nA turtle drifted past a coral shelf.|A turtle drifted and moved gently with the current past a coral shelf.|A turtle raced past a coral shelf.|Drifted replaces the repeated description.\nAfter twenty minutes, the diver surfaced.|After some time, the diver surfaced.|After twenty minutes, the diver descended.|Keep the exact time and direction.\n# The palace guard\nRedundancy: Remove repetition from \"the final outcome\".|The guard awaited the outcome of the trial.|The guard awaited the final end outcome of the trial.|The guard ignored the outcome of the trial.|Outcome already describes the result.\nPrecision: Replace \"spoke in a very quiet voice\".|The guard whispered a warning.|The guard shouted a warning.|The guard sang a warning.|Whispered describes speaking very quietly.\nFiller: Replace \"at the present moment\".|The gate is locked now.|The gate is locked at the present moment.|The gate was locked yesterday.|Now keeps the same time.\nRepetition: Keep both actions without repeating the subject.|The guard saluted and opened the gate.|The guard saluted, and the guard saluted.|The guard opened the gate without saluting.|A compound predicate can share one subject.\nConciseness: Keep the contrast expressed by \"although\".|Although tired, the guard remained alert.|The guard was tired and asleep.|The guard remained alert because he was tired.|Although preserves the contrast.\nThe guard stood beside the entrance.|The guard stood beside and next to the entrance.|The guard stood far from the entrance.|Beside and next to express the same position.\nHe whispered a warning to the visitor.|He whispered and spoke in a very quiet voice to the visitor.|He shouted a warning to the visitor.|Whispered already expresses quiet speech.\nAlthough tired, he remained alert.|He remained alert because he was tired.|He was tired and fell asleep.|Keep the contrast between tiredness and alertness.\n# The midnight market\nRedundancy: Remove the repeated meaning of \"repeated again\".|The merchant repeated the price.|The merchant repeated the price again.|The merchant changed the price.|Repeated already means said again in this context.\nPrecision: Replace \"looked quickly\".|The shopper glanced at the clock.|The shopper stared at the clock for hours.|The shopper ignored the clock.|Glanced means looked briefly.\nFiller: Replace \"a large number of\".|Many shoppers filled the market.|A large number of shoppers filled the market.|Few shoppers filled the market.|Many preserves the quantity broadly.\nRepetition: Combine both items with the same verb.|The stall sold apples and pears.|The stall sold apples, and the stall sold apples.|The stall sold only pears.|Keep both objects without repeating the subject and verb.\nConciseness: Preserve the price and the discount.|The merchant reduced the price to $5.|The merchant reduced the price.|The merchant increased the price to $5.|The amount and direction of change both matter.\nMany shoppers filled the market.|A large number of shoppers filled the market.|Few shoppers filled the market.|Many is a more direct expression of the same quantity.\nA merchant glanced at the clock.|A merchant glanced and looked quickly at the clock.|A merchant stared at the clock for hours.|Glanced captures the brief look.\nHe reduced the price of the apples to $5.|He reduced the price of the apples.|He increased the price of the apples to $5.|Keep the exact price and the fact it was reduced."
+  },
+  {
+    "title": "Precision Editor",
+    "level": 3,
+    "opener": "Possessives, commas, pronouns, confused words and meaning",
+    "data": "# The crystal city\nPossessives: The bag belongs to one traveller.|the traveller's bag|the travellers' bag|the travellers bag|For one owner, add apostrophe-s.\nCommas: Punctuate the opening dependent clause.|When the bell rang, the gates opened.|When, the bell rang the gates opened.|When the bell, rang the gates opened.|Place the comma after the complete introductory clause.\nPronoun clarity: Mia dropped Mia's ticket. Make the owner clear.|Mia dropped her own ticket.|Mia dropped someone else's ticket.|Mia dropped his ticket.|Her own makes the intended owner explicit.\nConfused words: ___ going to the city tomorrow.|They're|Their|There|They're means they are.\nMeaning: Which sentence addresses a group called cadets?|Come inside, cadets.|Come inside cadets.|Come, inside cadets.|A comma separates direct address from the rest of the sentence.\nWhen the gates opened, Mia entered the city.|When, the gates opened Mia entered the city.|When the gates, opened Mia entered the city.|A comma follows the introductory when clause.\nThe traveller's map showed the route.|The travellers' map showed the route.|The travellers map showed the route.|The passage follows one traveller, Mia.\nShe checked the map before continuing.|They checked the map before continuing.|He checked the map before continuing.|She clearly refers to Mia.\n# The frozen base\nPossessives: The coats belong to several scientists.|the scientists' coats|the scientist's coats|the scientists coats|For a regular plural ending in s, add the apostrophe after s.\nCommas: Separate the opening clause.|Although the room was cold, the machine worked.|Although, the room was cold the machine worked.|Although the room, was cold the machine worked.|Put the comma after the dependent clause.\nPronoun clarity: The robot's battery failed, not the scientist's. Choose the clear version.|The robot stopped when its battery failed.|The robot stopped when her battery failed.|The scientist stopped when her battery failed.|Its points to the robot.\nConfused words: The machine has lost ___ power.|its|it's|its'|Possessive its does not take an apostrophe.\nMeaning: Which sentence asks Granny directly to wait?|Wait, Granny.|Wait Granny.|Wait Granny,|Separate a person's name used in direct address.\nThree scientists entered the frozen base.|Three scientist's entered the frozen base.|Three scientists' entered the frozen base.|A simple plural does not need an apostrophe.\nThe scientists' coats were covered in frost.|The scientist's coats were covered in frost.|The scientists coats were covered in frost.|The three scientists share ownership in this context.\nAlthough the heater was broken, they continued working.|Although, the heater was broken they continued working.|Although the heater, was broken they continued working.|The introductory clause ends after broken.\n# The old library\nPossessives: The books belong to several children.|the children's books|the childrens' books|the childrens books|An irregular plural not ending in s takes apostrophe-s.\nCommas: Punctuate the introductory clause.|Before the library closed, we borrowed a book.|Before, the library closed we borrowed a book.|Before the library, closed we borrowed a book.|The comma goes after the complete opening clause.\nPronoun clarity: Make clear that Ava, not Zoe, returned the book.|Ava returned the book to Zoe.|She returned it to her.|Zoe returned the book to Ava.|Use the names where pronouns would be ambiguous.\nConfused words: The librarian handed the book ___ me.|to|too|two|To indicates the recipient here.\nMeaning: Which sentence addresses someone named Sam?|Read this, Sam.|Read this Sam.|Read, this Sam.|Use a comma to separate direct address.\nBefore the library closed, Ava collected some books.|Before, the library closed Ava collected some books.|Before the library, closed Ava collected some books.|Separate the opening dependent clause.\nShe placed the children's books in a basket.|She placed the childrens' books in a basket.|She placed the childrens books in a basket.|Children is already plural; add apostrophe-s.\nAva returned the basket to the librarian.|She returned it to her.|The librarian returned Ava to the basket.|Use explicit nouns to make the action and recipient clear.\n# The alien palace\nPossessives: One commander owns two helmets.|the commander's helmets|the commanders' helmets|the commanders helmets|A singular owner takes apostrophe-s.\nCommas: Separate items in this list.|Bring a torch, a rope and a map.|Bring a torch a rope and a map.|Bring a torch a, rope and a map.|Commas separate items in a list; no serial comma is needed here.\nPronoun clarity: It was the guard who sounded the alarm. Choose the clearest sentence.|The guard sounded the alarm as the commander approached.|He sounded it as he approached.|The commander sounded the alarm as the guard approached.|Name the person who performs the action.\nConfused words: ___ the warning before opening the gate.|Hear|Here|Hears|Hear means listen to; here refers to location.\nMeaning: Which sentence means the speaker is addressing the commander?|Open the gate, Commander.|Open the gate Commander.|Open, the gate Commander.|Direct address needs a separating comma.\nThe commander checked the palace map.|The commanders checked the palace map.|The commanders' checked the palace map.|One commander is the subject; no possessive mark.\nThe commander's helmet lay on the table.|The commanders' helmet lay on the table.|The commanders helmet lay on the table.|The helmet belongs to one commander.\nWhen the guard sounded the alarm, the commander ran outside.|When, the guard sounded the alarm the commander ran outside.|When the guard, sounded the alarm the commander ran outside.|The comma follows the whole introductory clause.\n# The secret orchard\nPossessives: Several pickers own the baskets.|the pickers' baskets|the picker's baskets|the pickers baskets|The regular plural possessive takes an apostrophe after s.\nCommas: Separate the items in the list.|We picked apples, pears and plums.|We picked apples pears and plums.|We picked apples pears, and plums.|A comma is needed between the first two items.\nPronoun clarity: The apple fell, not the basket. Make that clear.|The apple fell out of the basket and rolled away.|It fell out of it and rolled away.|The basket fell out of the apple and rolled away.|Name the object that moved.\nConfused words: We have ___ baskets left.|two|too|to|Two is the number.\nMeaning: Which sentence includes only the trees that are ripe for picking?|The trees that have ripe fruit are marked.|The trees, which have ripe fruit, are marked.|The trees have ripe fruit and are all marked.|An essential relative clause restricts which trees are marked.\nSeveral pickers carried baskets into the orchard.|Several picker's carried baskets into the orchard.|Several pickers' carried baskets into the orchard.|A plural subject does not need a possessive apostrophe.\nThe pickers' baskets soon overflowed.|The picker's baskets soon overflowed.|The pickers baskets soon overflowed.|The baskets belong to the several pickers.\nAfter they finished, the pickers rested.|After, they finished the pickers rested.|After they, finished the pickers rested.|Separate the introductory after clause.\n# The time machine\nPossessives: Several men own the tools.|the men's tools|the mens' tools|the mens tools|Men is already plural and takes apostrophe-s.\nCommas: Mark the non-essential extra information about the only machine.|The machine, which was built in 1990, still worked.|The machine which was built in 1990, still worked.|The machine, which was built in 1990 still worked.|Use a pair of commas around non-essential information.\nPronoun clarity: The engineer repaired the clock, not the machine. Choose the clearest version.|The engineer repaired the clock beside the machine.|The engineer repaired it beside it.|The engineer repaired the machine beside the clock.|Explicit nouns avoid confusing the two objects.\nConfused words: The engineer didn't know ___ the switch would work.|whether|weather|wether|Whether introduces an uncertainty; weather is atmospheric conditions.\nMeaning: Which sentence means all the engineers were exhausted?|The engineers, who were exhausted, rested.|The engineers who were exhausted rested.|Only the exhausted engineers rested.|Paired commas make the extra description apply to the whole group.\nTwo men worked on the time machine.|Two men's worked on the time machine.|Two mens worked on the time machine.|Men is the irregular plural of man.\nThe men's tools lay beside a clock.|The mens' tools lay beside a clock.|The mens tools lay beside a clock.|Use apostrophe-s after the irregular plural men.\nWhen the clock struck midnight, the machine hummed.|When, the clock struck midnight the machine hummed.|When the clock, struck midnight the machine hummed.|A comma follows the complete introductory clause."
+  },
+  {
+    "title": "Master Editor",
+    "level": 3,
+    "opener": "Edit coherent narrative, persuasive and informative paragraphs",
+    "data": "# The final portal — narrative\nTense: Keep the narrative in the past.|Granny approached the portal and raised her shield.|Granny approached the portal and raises her shield.|Granny approaches the portal and raised her shield.|Both actions belong to the same past narrative.\nCohesion: Choose the connector showing a result: The portal began to close. ___, Granny hurried forward.|Therefore|However|Meanwhile|Therefore signals a consequence.\nReference: Make clear that Granny, not the alien, dropped the key.|Granny dropped the key as the alien approached.|She dropped it when it approached.|The alien dropped the key as Granny approached.|Name the actor explicitly.\nSentence fluency: Combine the two ideas without changing their relationship: The portal glowed. Granny was afraid, yet she entered.|Although Granny was afraid, she entered the glowing portal.|Because Granny was afraid, she entered the glowing portal.|Granny was afraid, so she refused to enter the portal.|Although preserves the contrast and the action.\nPrecision: Keep the uncertainty: \"She may have seen a figure.\"|She might have seen a figure.|She definitely saw a figure.|She saw nothing.|Might preserves the uncertainty.\nGranny reached the portal just as it began to close.|Granny reached the portal just as it begins to close.|Granny reaches the portal just as it began to close.|Keep both events in the past.\nAlthough she was frightened, she stepped through.|Although she was frightened.|Because she was frightened, she stayed behind.|Maintain the contrast and complete the dependent clause.\nOn the other side, she spotted a familiar green glow.|On the other side she spotting a familiar green glow.|On the other side, the glow spotted her.|Use a complete past-tense clause and retain the actor.\n# The floating garden — informative\nTense: Use the present for a general scientific description.|Plants need light to make sugars.|Plants needed light tomorrow to make sugars.|Plants needing light to make sugars.|Use simple present for a general fact.\nCohesion: Choose the connector for an example: Plants need water. ___, seedlings may wilt when soil dries out.|For example|In contrast|Nevertheless|For example introduces an illustration.\nReference: Make clear that the roots absorb water, not the leaves.|The roots absorb water from the soil.|They absorb it from it.|The leaves absorb water from the soil instead of the roots.|Name the structures and retain the intended fact.\nSentence fluency: Join the ideas showing a reason.|Plants need light because it supplies energy for photosynthesis.|Plants need light, it supplies energy for photosynthesis.|Plants need light it supplies energy for photosynthesis.|Because introduces the reason and avoids a comma splice.\nPrecision: Keep the qualification \"most\".|Most plants need light to grow.|All plants need exactly the same amount of light.|No plants need light to grow.|Do not turn a qualified claim into an absolute.\nA floating garden can grow plants without ordinary soil.|A floating garden can grows plants without ordinary soil.|A floating garden growing plants without ordinary soil.|After can, use the base verb grow.\nFor example, hydroponic systems supply water and dissolved nutrients to roots.|For example hydroponic systems supplying water and dissolved nutrients to roots.|However, hydroponic systems never supply nutrients to roots.|The example needs a complete clause and should support the topic.\nThese systems still require suitable light for most crops.|These systems still requires suitable light for most crops.|These systems never require light for crops.|Systems is plural; preserve the qualification most.\n# The glass bridge — persuasive\nTense: Choose a consistent recommendation.|The council should repair the bridge before it becomes unsafe.|The council should repaired the bridge before it becomes unsafe.|The council should repairs the bridge before it becomes unsafe.|After should, use the base form repair.\nCohesion: Show contrast: Repairs cost money. ___, preventing accidents is more important.|However|Therefore|For instance|However introduces the contrasting point.\nReference: Make clear that the damaged railing is the safety concern.|The damaged railing could cause an accident.|It could cause it.|The safe pathway could cause an accident.|Name the specific hazard.\nSentence fluency: Join two reasons without a run-on.|The bridge needs repairs because its railing is loose.|The bridge needs repairs its railing is loose.|The bridge needs repairs, its railing is loose.|Because links the claim and reason.\nPrecision: Preserve \"could reduce the risk\".|Repairs could reduce the risk of injury.|Repairs will eliminate every risk of injury.|Repairs cannot reduce the risk of injury.|Could describes a possibility, not a guarantee.\nThe council should repair the glass bridge.|The council should repairs the glass bridge.|The council should repairing the glass bridge.|Use the base verb after should.\nIts damaged railing could put walkers at risk.|It's damaged railing could put walkers at risk.|Its damaged railing could puts walkers at risk.|Use possessive its without an apostrophe.\nFor this reason, repairs should begin promptly.|For this reason, repairs should began promptly.|For this reason, repairs should beginning promptly.|After should, use the base form begin.\n# The silent town — narrative\nTense: Keep the story in the past.|The messenger knocked twice, but nobody answered.|The messenger knocked twice, but nobody answers.|The messenger knocks twice, but nobody answered.|Keep the events in the same tense.\nCohesion: Show an unexpected contrast: The clock chimed. ___, the streets remained silent.|Nevertheless|Therefore|For example|Nevertheless signals an unexpected contrast.\nReference: Make clear that the messenger, not the shopkeeper, left the note.|The messenger left a note for the shopkeeper.|He left it for him.|The shopkeeper left a note for the messenger.|Name the sender and recipient.\nSentence fluency: Combine the actions without a comma splice.|When the clock struck twelve, the messenger stopped.|When the clock struck twelve.|The clock struck twelve, the messenger stopped.|Use a dependent clause and a complete main clause.\nPrecision: Keep the exact detail \"three knocks\".|The messenger knocked three times.|The messenger knocked once.|The messenger knocked repeatedly for hours.|Do not discard precise details.\nThe messenger entered the silent town at midnight.|The messenger enters the silent town at midnight.|The messenger entering the silent town at midnight.|A past narrative needs a finite past-tense verb.\nAlthough the clock chimed, nobody appeared.|Although the clock chimed.|The clock chimed, nobody appeared.|Use a complete main clause after although.\nThe messenger slipped a note under the shopkeeper's door.|The messenger slipped a note under the shopkeepers door.|The shopkeeper slipped a note under the messenger's door.|Use a possessive apostrophe for one shopkeeper and preserve the actor.\n# The lost signal — informative\nTense: Use the present for a general explanation.|A radio sends signals using electromagnetic waves.|A radio sending signals using electromagnetic waves.|A radio send signals using electromagnetic waves.|The singular subject radio takes sends.\nCohesion: Choose a result connector: The battery was flat. ___, the transmitter stopped working.|As a result|For example|On the other hand|As a result links a cause to its consequence.\nReference: Clarify which device receives the signal.|The receiver detects the signal from the transmitter.|It detects it from it.|The transmitter detects the signal from the receiver.|Use the intended technical nouns.\nSentence fluency: Join the facts using a relative clause.|A receiver is a device that detects signals.|A receiver is a device, it detects signals.|A receiver is a device that detecting signals.|That introduces a relative clause with a finite verb.\nPrecision: Keep the possibility, not a guarantee.|Obstacles can weaken some radio signals.|Obstacles always block every radio signal.|Obstacles never affect any radio signal.|Can and some are important qualifications.\nA radio transmitter sends electromagnetic signals.|A radio transmitter send electromagnetic signals.|A radio transmitter sending electromagnetic signals.|A singular subject takes sends in the present.\nA receiver detects these signals and converts them into usable information.|A receiver detects these signals, it converts them into usable information.|A receiver detecting these signals and converting them into usable information.|A shared subject can take two coordinated verbs.\nHowever, obstacles can weaken some signals.|However, obstacles can weakens some signals.|However, obstacles always block every signal.|Use the base verb after can and retain the qualification.\n# Doompickle's return — persuasive\nTense: Choose a grammatical recommendation.|The town should prepare an emergency plan.|The town should prepares an emergency plan.|The town should prepared an emergency plan.|Use the base form after should.\nCohesion: Add a second reason: A plan helps people leave safely. ___, it helps volunteers coordinate.|Furthermore|Instead|Nevertheless|Furthermore adds supporting information.\nReference: Make clear that volunteers receive instructions from coordinators.|Coordinators give instructions to volunteers.|They give them to them.|Volunteers give instructions to coordinators.|Explicit nouns clarify roles.\nSentence fluency: Combine the claim and reason without a run-on.|The town needs a plan because emergencies can happen unexpectedly.|The town needs a plan, emergencies can happen unexpectedly.|The town needs a plan emergencies can happen unexpectedly.|Because connects the reason to the claim.\nPrecision: Keep the measured claim \"may improve safety\".|Regular drills may improve safety.|Regular drills guarantee everyone's safety.|Regular drills cannot improve safety.|May expresses a possibility rather than certainty.\nThe town should prepare an emergency plan before Doompickle returns.|The town should prepares an emergency plan before Doompickle returns.|The town should preparing an emergency plan before Doompickle returns.|Should takes a base verb.\nFurthermore, clear instructions can help volunteers coordinate their efforts.|Furthermore, clear instructions can helps volunteers coordinate their efforts.|Furthermore, clear instructions guarantees everyone's safety.|Can takes a base verb; avoid changing a measured claim into a guarantee.\nFor these reasons, the council should practise the plan regularly.|For these reasons, the council should practice's the plan regularly.|For these reasons, the council should practises the plan regularly.|In Australian English, practise is the verb; should takes its base form."
+  }
 ];
   const cfg=global.DIALOGUE_BUDGET||{perClear:14,cleanBonus:4,wrongPenalty:6,floor:40,cap:92,paragon:100};
   const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-  const choice=(label,correct,...others)=>({label,options:[correct,...others],correct:0});
-  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  const lower=s=>s.charAt(0).toLowerCase()+s.slice(1);
-  function build(row,k,level,missionIndex){
-    const [title,noun,plural,past,base,place,second,event,adj,name,subject]=row;
-    const singular='The '+noun, pluralSubject='The '+plural;
-    const verbPhrase=(v)=>singular+' '+v+' near '+place+'.';
-    const eventSentence=cap(event)+'.';
-    const present=base.endsWith('sh')||base.endsWith('ch')||base.endsWith('s')||base.endsWith('x')?base+'es':base.endsWith('y')&&!/[aeiou]y$/.test(base)?base.slice(0,-1)+'ies':base+'s';
-    const correctCapital=verbPhrase(past);
-    const wrongCapital=lower(correctCapital);
-    const punct=[choice('Fix the capital letter.',correctCapital,wrongCapital,correctCapital.replace('The ','the ').replace(/\.$/,'!')),
-      choice('Finish the statement with a full stop.',eventSentence,cap(event)+'?',cap(event)+',')];
-    const tense=[choice('Yesterday…',verbPhrase(past),verbPhrase(present),verbPhrase('will '+base)),
-      choice('Every day…',pluralSubject+' '+base+' near '+place+'.',pluralSubject+' '+present+' near '+place+'.',pluralSubject+' '+past+' near '+place+'.')];
-    const sentence=[choice('Fix the run-on sentence.',correctCapital+' '+eventSentence,correctCapital.slice(0,-1)+' '+event+'.',correctCapital.slice(0,-1)+', '+event+'.'),
-      choice('Complete the sentence.',singular+' '+second+'.','Because '+lower(singular)+' '+second+'.','Near '+place+'.')];
-    const grammar=[choice('Yesterday: choose the correct verb.',pluralSubject+' were '+adj+'.',pluralSubject+' was '+adj+'.',pluralSubject+' is '+adj+'.'),
-      choice('One '+noun+' owns the bag.', 'The '+noun+'\'s bag was missing.','The '+plural+'\' bag was missing.','The '+noun+'s bag was missing.')];
-    // irregular plural: wrong possessive is intentionally a different number.
-    if(new Set(grammar[1].options).size!==3)grammar[1].options[2]='The '+noun+' bag were missing.';
-    const clutter=[choice('Remove repeated meaning.',name+' returned to '+place+'.',name+' returned back to '+place+'.',name+' returned back again to '+place+'.'),
-      choice('Keep the meaning without filler words.',name+' was '+adj+'.',name+' was really very '+adj+'.',name+' was just really very '+adj+'.')];
-    const edits=[
-      choice('Fix sentence 1.',correctCapital,wrongCapital,correctCapital.slice(0,-1)+','),
-      choice('Fix sentence 2.',singular+' '+second+'.',singular+' will '+base+'.','Because '+lower(singular)+' '+second+'.'),
-      choice('Fix sentence 3.',name+' was '+adj+'.',name+' were '+adj+'.',name+' was just really very '+adj+'.'),
-      choice('Fix sentence 4.',eventSentence,lower(event)+'.',cap(event)+',')
-    ];
-    const original=[wrongCapital,singular+' will '+base+'.',name+' were '+adj+'.',lower(event)+'.'];
-    // Rotate the first five activities by mission emphasis, keeping paragraph repair last.
-    const blocks=[punct,tense,sentence,grammar,clutter];
-    const titles=['Capitals and punctuation','Keep the tense','Repair the sentence','Grammar and apostrophes','Cut the clutter'];
-    const order=[[0,1,2,3,4],[1,0,2,3,4],[2,0,1,3,4],[4,3,0,1,2],[3,0,1,2,4],[0,1,2,3,4]][missionIndex];
-    return {title,level,groups:order.map(j=>blocks[j]).concat([edits]),titles:order.map((j,i)=>(i+1)+'. '+titles[j]).concat(['6. Paragraph repair']),edits,original,paragraph:a=>a.join(' ')};
+  function build(block,level){
+    const [title,...lines]=block.trim().split('\n');
+    const items=lines.map((line,i)=>{
+      const parts=line.split('|');
+      const label=i<5?parts.shift():'Fix sentence '+(i-4)+'.';
+      const hint=parts.pop();
+      return {label,options:parts,correct:0,hint};
+    });
+    const edits=items.slice(5);
+    return {title,level,groups:items.slice(0,5).map(x=>[x]).concat([edits]),
+      titles:items.slice(0,5).map((x,i)=>(i+1)+'. '+x.label.split(':')[0]).concat(['6. Paragraph repair']),
+      edits,original:edits.map(x=>x.options[1]),paragraph:a=>a.join(' ')};
   }
-  const missions=packs.map((p,i)=>({id:'fixit-mission-'+(i+1),strand:'fixit',strandName:'Fix-It Forge',title:p[0],level:p[1],opener:p[2],reward:'fixit',sets:p[3].map((r,j)=>build(r,i*6+j,p[1],i))}));
+  const missions=packs.map((p,i)=>({id:'fixit-mission-'+(i+1),strand:'fixit',strandName:'Fix-It Forge',title:p.title,level:p.level,opener:p.opener,reward:'fixit',sets:p.data.trim().split(/^# /m).filter(Boolean).map(b=>build(b,p.level))}));
   missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
   const getSet=s=>global.SLICE_MISSIONS[s.missionId].sets[s.screenIndex];
   const blocks=q=>q.groups;
-  function reset(s){const q=getSet(s);s.answers=blocks(q).map((b,i)=>b.map(()=>null));s.orders=blocks(q).map(b=>b.map(c=>shuffle(c.options.map((_,j)=>j))));s.results=Array(6).fill(null);s.screenPassed=false;s.screenHadWrong=false;}
+  function reset(s){const q=getSet(s);s.answers=blocks(q).map((b,i)=>b.map(()=>null));s.orders=blocks(q).map(b=>b.map(c=>shuffle(c.options.map((_,j)=>j))));s.results=Array(6).fill(null);s.hints=blocks(q).map(b=>b.map(()=>false));s.screenPassed=false;s.screenHadWrong=false;}
   function startSession(m=missions[0]){const s={missionId:m.id,rewardId:'fixit',screenIndex:0,cleared:0,bank:0,budget:0,wrongChecks:0,firstTryFail:false,paragon:false,done:false};reset(s);return s;}
   function ready(s,i){return s.answers[i].every(v=>v!==null);}
   function check(s,i){const q=getSet(s),a=s.answers[i];return blocks(q)[i].every((c,j)=>a[j]===c.correct);}
-  function checkSet(s){if(s.screenPassed)return 'passed';if(!s.answers.every((_,i)=>ready(s,i)))return 'incomplete';s.results=s.answers.map((_,i)=>check(s,i));if(!s.results.every(Boolean)){s.wrongChecks++;s.firstTryFail=true;s.screenHadWrong=true;s.bank=Math.max(0,s.bank-cfg.wrongPenalty);return 'retry';}s.screenPassed=true;s.cleared++;s.lastGain=cfg.perClear+(s.screenHadWrong?0:cfg.cleanBonus);s.bank+=s.lastGain;s.paragon=s.cleared===6&&!s.firstTryFail;s.budget=s.cleared===6?(s.paragon?cfg.paragon:Math.max(cfg.floor,Math.min(cfg.cap,s.bank))):s.bank;return 'passed';}
+  function checkSet(s){if(s.screenPassed)return 'passed';if(!s.answers.every((_,i)=>ready(s,i)))return 'incomplete';s.results=s.answers.map((_,i)=>check(s,i));if(!s.results.every(Boolean)){blocks(getSet(s)).forEach((b,i)=>b.forEach((c,j)=>{if(s.answers[i][j]!==c.correct)s.hints[i][j]=true;}));s.wrongChecks++;s.firstTryFail=true;s.screenHadWrong=true;s.bank=Math.max(0,s.bank-cfg.wrongPenalty);return 'retry';}s.screenPassed=true;s.cleared++;s.lastGain=cfg.perClear+(s.screenHadWrong?0:cfg.cleanBonus);s.bank+=s.lastGain;s.paragon=s.cleared===6&&!s.firstTryFail;s.budget=s.cleared===6?(s.paragon?cfg.paragon:Math.max(cfg.floor,Math.min(cfg.cap,s.bank))):s.bank;return 'passed';}
   function nextSet(s){if(!s.screenPassed||s.screenIndex===5)return false;s.screenIndex++;reset(s);return true;}
   function paragraph(s){const q=getSet(s);return q.paragraph(q.edits.map((c,j)=>s.answers[5][j]===null?q.original[j]:c.options[s.answers[5][j]]));}
   function render(root,opts){
@@ -578,11 +84,11 @@
       top.appendChild(hud);header.appendChild(top);header.appendChild(el('h2',{class:'slice-title',style:{paddingRight:'0',minHeight:'0',fontSize:'24px'}},q.title));header.appendChild(el('div',{class:'slice-status'},'Set '+(s.screenIndex+1)+' of 6 · '+s.results.filter(Boolean).length+' / 6 activities correct'));}
     function paint(i){const p=panels[i],a=s.answers[i],locked=s.results[i]===true,wrong=s.results[i]===false;p.innerHTML='';p.style.borderColor=locked?'#4ade80':wrong?'#ff5a7a':'';p.appendChild(el('div',{class:'forge-turn-speaker'},titles[i]+(locked?' ✓':'')));
       const changed=fn=>{fn();s.results[i]=null;paint(i);};
-      const button=(label,selected,correct,fn)=>el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+((locked||wrong)&&selected?(correct?' correct':' wrong'):''),disabled:locked,onclick:()=>changed(fn)},label);
-      if(i===5)p.appendChild(el('p',{style:{color:'#ffb2a8'}},q.original.join(' ')));
-      blocks(q)[i].forEach((c,j)=>{p.appendChild(el('p',{style:{margin:'6px 0 4px'}},c.label));const row=el('div',{class:'forge-opts',style:{marginBottom:'6px'}});s.orders[i][j].forEach(k=>row.appendChild(button(c.options[k],a[j]===k,k===c.correct,()=>a[j]=k)));p.appendChild(row);});
+      const button=(label,selected,correct,fn)=>el('button',{type:'button',class:'forge-opt'+(selected?' selected':'')+((locked||wrong)&&selected?(correct?' correct':' wrong'):''),disabled:locked,'aria-pressed':String(selected),onclick:()=>changed(fn)},label);
+      if(i===5){p.appendChild(el('p',{style:{color:'#ffb2a8'}},'Original paragraph: '+q.original.join(' ')));}
+      blocks(q)[i].forEach((c,j)=>{p.appendChild(el('p',{style:{margin:'6px 0 4px'}},i===5?c.label:c.label.slice(c.label.indexOf(':')+1).trim()));const row=el('div',{class:'forge-opts',style:{marginBottom:'6px'}});s.orders[i][j].forEach(k=>row.appendChild(button(c.options[k],a[j]===k,k===c.correct,()=>a[j]=k)));p.appendChild(row);if(s.hints[i][j])p.appendChild(el('p',{class:'slice-opener',style:{color:'#ffe2a0',margin:'4px 0 10px'},role:'status'},'Granny’s tip: '+c.hint));});
       if(i===5){p.appendChild(el('div',{class:'forge-turn-speaker'},'Your repaired paragraph'));p.appendChild(el('div',{class:'forge-live',style:{minHeight:'45px',lineHeight:'1.5',color:'#fff4e8'},role:'status','aria-live':'polite'},paragraph(s)||'Your paragraph appears here…'));}
-      if(wrong)p.appendChild(el('p',{style:{color:'#ff8fa3',margin:'4px 0'}},'Review the red choices.'));}
+      if(wrong)p.appendChild(el('p',{style:{color:'#ff8fa3',margin:'4px 0'}},'Review the red choices and use Granny’s tips.'));}
     function submit(){if(celebrating)return;if(s.screenPassed){if(nextSet(s)){render(root,opts);root.scrollIntoView({block:'start'});}else{s.done=true;opts.onComplete(s);}return;}
       const result=checkSet(s);if(result==='incomplete'){feedback.textContent='Finish all six activities first.';panels[s.answers.findIndex((_,i)=>!ready(s,i))].scrollIntoView({block:'center',behavior:'smooth'});return;}
       paintHeader();panels.forEach((_,i)=>paint(i));feedback.style.color=result==='passed'?'#9dffc0':'#ff8fa3';feedback.textContent=result==='passed'?'Set cleared! +'+s.lastGain+' coins.':'Correct activities are locked. Fix the red activities.';
