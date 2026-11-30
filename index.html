@@ -4533,6 +4533,10 @@
 @keyframes gb-showcase-hover{0%,100%{transform:translateY(-2%) scale(1)}50%{transform:translateY(-8%) scale(1.018)}}
 .gb-command .gb-hangar-lights{position:absolute;inset:0;pointer-events:none;z-index:1}
 .gb-command .gb-orbit-lamp{position:absolute;left:50%;top:87%;width:0;height:0;animation:gb-lamp-orbit 12s linear infinite;animation-delay:var(--phase);will-change:left,top;--lean:0deg}
+.gb-command .gb-hangar-lights-front{z-index:3;mix-blend-mode:screen}
+.gb-command .gb-hangar-lights-front .gb-orbit-lamp{animation-name:gb-lamp-front-orbit}
+.gb-command .gb-hangar-lights-front .gb-orbit-beam{width:42px;left:-21px;opacity:.65;filter:blur(1px);background:linear-gradient(to top,rgba(235,218,255,.43),rgba(213,181,255,.29) 45%,rgba(188,140,255,.08) 85%,transparent);clip-path:polygon(12% 0,88% 0,58% 100%,42% 100%)}
+@keyframes gb-lamp-front-orbit{0%{left:91.500%;top:87.000%;opacity:0.000}3.125%{left:90.703%;top:88.756%;opacity:0.195}6.25%{left:88.341%;top:90.444%;opacity:0.383}9.375%{left:84.506%;top:92.000%;opacity:0.556}12.5%{left:79.345%;top:93.364%;opacity:0.707}15.625%{left:73.056%;top:94.483%;opacity:0.831}18.75%{left:65.881%;top:95.315%;opacity:0.924}21.875%{left:58.096%;top:95.827%;opacity:0.981}25%{left:50.000%;top:96.000%;opacity:1.000}28.125%{left:41.904%;top:95.827%;opacity:0.981}31.25%{left:34.119%;top:95.315%;opacity:0.924}34.375%{left:26.944%;top:94.483%;opacity:0.831}37.5%{left:20.655%;top:93.364%;opacity:0.707}40.625%{left:15.494%;top:92.000%;opacity:0.556}43.75%{left:11.659%;top:90.444%;opacity:0.383}46.875%{left:9.297%;top:88.756%;opacity:0.195}50%{left:8.500%;top:87.000%;opacity:0.000}53.125%{left:9.297%;top:85.244%;opacity:0.000}56.25%{left:11.659%;top:83.556%;opacity:0.000}59.375%{left:15.494%;top:82.000%;opacity:0.000}62.5%{left:20.655%;top:80.636%;opacity:0.000}65.625%{left:26.944%;top:79.517%;opacity:0.000}68.75%{left:34.119%;top:78.685%;opacity:0.000}71.875%{left:41.904%;top:78.173%;opacity:0.000}75%{left:50.000%;top:78.000%;opacity:0.000}78.125%{left:58.096%;top:78.173%;opacity:0.000}81.25%{left:65.881%;top:78.685%;opacity:0.000}84.375%{left:73.056%;top:79.517%;opacity:0.000}87.5%{left:79.345%;top:80.636%;opacity:0.000}90.625%{left:84.506%;top:82.000%;opacity:0.000}93.75%{left:88.341%;top:83.556%;opacity:0.000}96.875%{left:90.703%;top:85.244%;opacity:0.000}100%{left:91.500%;top:87.000%;opacity:0.000}}
 .gb-command .gb-orbit-bulb{position:absolute;width:9px;height:4px;left:-4.5px;top:-2px;border-radius:50%;background:#fff7ff;box-shadow:0 0 5px 2px #d5baff,0 0 11px 3px #925cff}
 .gb-command .gb-orbit-beam{position:absolute;bottom:0;left:-15px;width:30px;height:clamp(48px,9vh,155px);clip-path:polygon(17% 0,83% 0,61% 100%,39% 100%);background:linear-gradient(to top,rgba(232,208,255,.8),rgba(179,119,255,.30) 55%,transparent 100%);filter:blur(.3px);transform-origin:50% 100%;animation:gb-beam-inward 12s linear infinite;animation-delay:var(--phase)}
 @keyframes gb-beam-inward{0%,100%{transform:rotate(-24deg)}12.5%{transform:rotate(-17deg)}25%{transform:rotate(0deg) scaleY(.92)}37.5%{transform:rotate(17deg)}50%{transform:rotate(24deg)}62.5%{transform:rotate(17deg)}75%{transform:rotate(0deg) scaleY(.88)}87.5%{transform:rotate(-17deg)}}
@@ -4542,7 +4546,7 @@
  .gb-command .gb-living-egg .gb-art-egg{width:100%;height:auto;aspect-ratio:340/145;flex:none;border:0;border-radius:0;box-shadow:none;background-color:transparent;mask-image:radial-gradient(ellipse 68% 72% at 50% 53%,#000 53%,#000b 72%,transparent 100%);animation:gb-living-breath 3s ease-in-out infinite;transform-origin:50% 70%}
 @keyframes gb-living-breath{0%,100%{transform:scale(1)}50%{transform:scale(1.065) translateY(-2%)}}
 @keyframes gb-living-aura{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.25)}}
-@media(prefers-reduced-motion:reduce){.gb-command .gb-hangar-chamber .gb-reward-art,.gb-command .gb-orbit-lamp,.gb-command .gb-orbit-beam,.gb-command .gb-living-egg .gb-art-egg,.gb-command .gb-living-egg:before{animation:none!important}.gb-command .gb-orbit-lamp:not(:first-child){display:none}}
+@media(prefers-reduced-motion:reduce){.gb-command .gb-hangar-lights-front{display:none}.gb-command .gb-hangar-chamber .gb-reward-art,.gb-command .gb-orbit-lamp,.gb-command .gb-orbit-beam,.gb-command .gb-living-egg .gb-art-egg,.gb-command .gb-living-egg:before{animation:none!important}.gb-command .gb-orbit-lamp:not(:first-child){display:none}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
@@ -7576,6 +7580,13 @@ function renderHome(app) {
   }
   chamber.appendChild(lights);
   chamber.appendChild(el('img',{class:'gb-reward-art',src:shipShowcaseArt(ship),alt:cockpitForShip(ship.id).name,draggable:false}));
+  const wash=el('div',{class:'gb-hangar-lights gb-hangar-lights-front','aria-hidden':'true'});
+  for(let i=0;i<8;i++){
+    const lamp=el('span',{class:'gb-orbit-lamp'},el('i',{class:'gb-orbit-beam'}));
+    lamp.style.setProperty('--phase',(-i*1.5)+'s');
+    wash.appendChild(lamp);
+  }
+  chamber.appendChild(wash);
   upgrade.appendChild(chamber);
   upgrade.appendChild(el('h3',{},next?cockpitForShip(ship.id).name:'All XP cockpits unlocked'));
   upgrade.appendChild(meter(next?100*next.xp/next.cost:100));
