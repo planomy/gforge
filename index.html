@@ -6580,7 +6580,7 @@ function initArcadeUpgrades(a, trialLoadout) {
   const isGranny = a.shipDef && a.shipDef.special === 'granny';
   if (!isGranny && a.upgradeId === 'rapid_fire') a.fireCooldown = Math.round(a.fireCooldown * 0.85);
   if (a.upgradeId === 'sturdy_hull') a.lives = 4;
-  if (state.arcadeFireBoost && a.reward) {
+  if (state.arcadeFireBoost && a.reward && a.armoury.special==='reactor') {
     if(a.armoury.special==='reactor') a.paragonOverdrive = true;
     state.arcadeFireBoost = false;
     saveState();
@@ -8137,6 +8137,8 @@ function devSkipToReward() {
 }
 function finishStory() {
   const f = forge;
+  if(!f||f.rewardsGranted)return;
+  f.rewardsGranted=true;
   const story = f.story;
   const lvl = story.level;
   const allPerfect = f.sentencePerfect.every(p => p === true);
@@ -9741,7 +9743,7 @@ function startArcade(opts = {}) {
   // Optional: ?cockpit=neon_rocket (or any ARC_COCKPITS id) for HUD ammo tests
   try {
     const cq = new URLSearchParams(location.search).get('cockpit');
-    if (cq && !training && ARC_COCKPITS.some(c => c.id === cq)) cockpitDef = getCockpitDef(cq);
+    if (cq && DEV_MODE && !training && ARC_COCKPITS.some(c => c.id === cq)) cockpitDef = getCockpitDef(cq);
   } catch (_) {}
   const sidekickTopic = getActiveSidekickTopic();
   const sidekickImg = sidekickTopic ? preloadCritterImg(sidekickTopic, 'critter') : null;
@@ -10625,7 +10627,7 @@ function fireCockpitHeroAmmo(ports, aim, weapon) {
   const r=a.armouryRuntime;
   const doom=off==='doom'&&a.shotCounter%4===0;
   if(doom&&r&&elapsed>=(r.doomBannerAt||0)){r.doomBannerAt=elapsed+2500;flashArcHudBanner('DOOM CANNON','SUPERCHARGED VOLLEY',0,'mega');}
-  if(skewer)flashArcHudBanner('ALIEN SKEWER','PIERCING VOLLEY',0,'mega');
+  if(skewer&&r&&elapsed>=(r.skewerBannerAt||0)){r.skewerBannerAt=elapsed+2500;flashArcHudBanner('ALIEN SKEWER','PIERCING VOLLEY',0,'mega');}
   for(let i=start;i<a.bullets.length;i++){
     const b=a.bullets[i];
     if(skewer){
@@ -10635,8 +10637,8 @@ function fireCockpitHeroAmmo(ports, aim, weapon) {
     }else if(doom){b.armouryFx='doom';b.visualScale=2.5;b.w*=1.6;b.h*=1.6;b.dmg*=5;b.pierce=false;b.explodeR=Math.max(66,(b.explodeR||0)*1.35);if(!b.life)b.life=850;}
     else if(off==='afterburn'){b.armouryFx='afterburn';b.visualScale=1.16;}
     else if(off==='triple'){b.armouryFx='triple';b.dmg*=tripleScale;}
-    else if(special==='turbo'&&elapsed%20000<5000){b.armouryFx='turbo';b.visualScale=1.2;}
-    else if(special==='reactor'&&a.paragonOverdrive){b.armouryFx='reactor';b.visualScale=1.25;}
+    if(special==='turbo'&&elapsed%20000<5000){b.armouryFx ||= 'turbo';b.visualScale=Math.max(b.visualScale||1,1.2);}
+    if(special==='reactor'&&a.paragonOverdrive){b.armouryFx ||= 'reactor';b.visualScale=Math.max(b.visualScale||1,1.25);}
   }
 }
 function fireCockpitBaseAmmo(ports, aim, weapon) {
@@ -11424,7 +11426,7 @@ function configureTrainingScenario(a){
  const z=arcPilotZone();
  a.enemyBullets.push({x:z.x,y:z.y-70,w:5,h:12,vy:.12},{x:z.x-25,y:z.y-110,w:5,h:12,vy:.12});
  }
- if(a.armoury.offensive==='doom'){a.enemies=[];a.bossSpawnedThisGame=true;spawnBoss();a.boss.t=2200;a.boss.y=140;}
+ if(a.armoury.offensive==='doom'&&a.armoury.special!=='blackhole'){a.enemies=[];a.bossSpawnedThisGame=true;spawnBoss();a.boss.t=2200;a.boss.y=140;}
 }
 function armouryTick(a,dt){
  const r=a.armouryRuntime;if(!r)return;
@@ -11486,7 +11488,7 @@ function armouryStatus(a){
  let d='',q='';
  if(def==='bubble')d=r.bubbleCharges?'SHIELD READY':'SHIELD SPENT';
  if(def==='titanium')d='REINFORCED HULL +1 LIFE';
- if(def==='repair')d=r.repairFxUntil>t?'REPAIRING +1 LIFE':r.repairUsed?'REPAIR USED':t<12000&&!a.training?'REPAIR '+secs(12000):'REPAIR READY';
+ if(def==='repair')d=r.repairFxUntil>t?'REPAIRING +1 LIFE':r.repairUsed?'REPAIR USED':t<12000&&(!a.training||a.devRealTiming)?'REPAIR '+secs(12000):'REPAIR READY';
  if(def==='emp')d=t<r.nextEmp?'EMP RECHARGE '+secs(r.nextEmp):'EMP READY';
  if(def==='freeze')d=r.freezeUntil>t?'TIME FROZEN '+secs(r.freezeUntil):t<r.nextFreeze?'FREEZE RECHARGE '+secs(r.nextFreeze):'FREEZE READY';
  if(def==='core')d=r.coreUntil>t?'INVINCIBLE '+secs(r.coreUntil):r.coreUsed?'CORE SPENT':'CORE STANDBY';
@@ -12064,7 +12066,7 @@ function updateArcade(dt) {
   // empty arena for ~2.5s so the player can soak in the explosion chain and
   // the floating bonus text before the hyper-wave drops.
   const postBossActive = a.postBossUntil && performance.now() < a.postBossUntil;
-  if (alive.length === 0 && !a.boss && !postBossActive) {
+  if (a.lives>0 && a.timeRemaining>0 && !a.enemies.some(e=>e.alive) && !a.boss && !a.mother && !postBossActive) {
     // Wave cleared! Award a base bonus, plus a perfect-wave bonus if the
     // player took no hits during this wave. If there's still time on the
     // clock, immediately spawn the next wave so the player can keep racking
@@ -12155,7 +12157,7 @@ function updateArcade(dt) {
   // Mid-boss motherships: first ~8s in, then ~14s apart. Skip during Grand-Daddy.
   const elapsedMs = a.duration - a.timeRemaining;
   const nextSpawnAt = a.motherCount === 0 ? 8000 : a.motherLastSpawnMs + 14000;
-  if (!a.mother && !a.boss && !a.over && !a.deathCinematic && elapsedMs > nextSpawnAt) {
+  if (!a.mother && !a.boss && !a.over && !a.paused && !a.warp && !frozen && !a.deathCinematic && elapsedMs > nextSpawnAt) {
     spawnMother();
     a.motherLastSpawnMs = elapsedMs;
   }
@@ -12969,7 +12971,7 @@ function updateArcHud() {
   if (!a) return;
   const els = arcHudEls();
   const snap = a._hudSnap || (a._hudSnap = {});
-  const status=armouryStatus(a);
+  const status=a.armouryRuntime?armouryStatus(a):['',''];
   if(snap.armouryStatus!==status.join('|')){snap.armouryStatus=status.join('|');['arcDefStatus','arcSpecialStatus'].forEach((id,i)=>{const node=document.getElementById(id);if(node){node.textContent=status[i];node.style.display=status[i]?'':'none';}});}
   // Rolling display during combo fanfares — digits scroll up to the real score
   if (a.scoreDisplay == null) a.scoreDisplay = a.score;

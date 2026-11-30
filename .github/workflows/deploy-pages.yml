@@ -36,6 +36,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4.2.2
 
+      - name: Validate JavaScript and armoury
+        run: |
+          node tests/armoury-v2.test.js
+          node tests/game-smoke.test.js
+
       - name: Configure Pages
         uses: actions/configure-pages@v4.0.0
 
