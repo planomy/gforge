@@ -4550,7 +4550,7 @@
 <div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
-<script src="js/armoury-v2.js"></script>
+<script src="js/armoury-v2.js?v=20261130super"></script>
 <script src="js/stories-data.js"></script>
 <script src="js/stories-extra.js"></script>
 <script src="js/missions-data.js"></script>
@@ -10604,14 +10604,18 @@ function fireCockpitHeroAmmo(ports, aim, weapon) {
   const off=a.armoury?.offensive, special=a.armoury?.special;
   const elapsed=a.duration-a.timeRemaining;
   const skewer=off==='skewer'&&a.shotCounter%4===0;
+  const r=a.armouryRuntime;
+  const doom=off==='doom'&&r&&elapsed>=(r.nextDoom??(a.training&&!a.devRealTiming?400:3500));
+  if(doom){r.nextDoom=elapsed+6500;flashArcHudBanner('DOOM CANNON','SUPERCHARGED VOLLEY',0,'mega');}
+  if(skewer)flashArcHudBanner('ALIEN SKEWER','PIERCING VOLLEY',0,'mega');
   for(let i=start;i<a.bullets.length;i++){
     const b=a.bullets[i];
     if(skewer){
       // Keep the native projectile art and launch position. Explosive rounds
       // retain their normal blast, but this volley also penetrates targets.
-      b.pierce=true; b.pierceLimit=4; b.armouryFx='skewer';
-    }else if(off==='doom')b.armouryFx='doom';
-    else if(off==='afterburn')b.armouryFx='afterburn';
+      b.pierce=true; b.pierceLimit=4; b.armouryFx='skewer';b.visualScale=1.85;b.w*=1.3;b.h*=1.3;
+    }else if(doom){b.armouryFx='doom';b.visualScale=2.5;b.w*=1.6;b.h*=1.6;b.dmg*=2;b.pierce=false;b.explodeR=Math.max(66,(b.explodeR||0)*1.35);if(!b.life)b.life=850;}
+    else if(off==='afterburn'){b.armouryFx='afterburn';b.visualScale=1.16;}
     else if(off==='triple')b.armouryFx='triple';
     else if(special==='turbo'&&elapsed<5000)b.armouryFx='turbo';
     else if(special==='reactor'&&a.paragonOverdrive)b.armouryFx='reactor';
@@ -10737,6 +10741,7 @@ function detonateHeroBlast(b, radius) {
   if (!arcade || !b) return;
   const R = radius || b.explodeR || 48;
   const col = b.color || b.rocketHue || '#ffe066';
+  if(b.armouryFx==='doom'){spawnBigExplosion(b.x,b.y,1.4);arcade.shake=Math.max(arcade.shake,9);}
   // One soft blast sting — per-alien pops stay silent so guns still cut through
   arcSfx(R > 60 ? 'explode_med' : 'explode_small', {
     vol: R > 60 ? 0.22 : 0.16, rate: 1.05 + Math.random() * 0.15, throttleMs: 100
@@ -11410,13 +11415,13 @@ function armouryTick(a,dt){
  const ring=(x,y,color,radius)=>{r.fx.push({kind:'ring',x,y,color,radius,until:t+650});};
  const fire=(kind)=>{const e=target();if(!e)return false;const ports=arcHudGunports();if(!ports.length)return false;const p=ports[(r.portIndex||0)%ports.length];r.portIndex=(r.portIndex||0)+1;noteArcPortFireWorld([p]);
   spawnArcHudBullet(p.x,p.y,e.x,e.y,kind==='cupcake'?{type:'cupcake',w:38,h:60,speed:.34}:{type:kind==='seeker'?'candy_rocket':'rail',w:kind==='seeker'?12:5,h:kind==='seeker'?24:15,speed:kind==='seeker'?.65:1.1,color:kind==='seeker'?'#ffb84c':'#50eaff',dmg:kind==='seeker'?4:1});
-  if(kind==='seeker'){const b=a.bullets[a.bullets.length-1];b.armourySeeker=true;b.armouryFx='seeker';}
+  if(kind==='seeker'){const b=a.bullets[a.bullets.length-1];b.armourySeeker=true;b.armouryFx='seeker';b.visualScale=1.7;b.explodeR=65;b.life=1800;}
   return true;
  };
  if(t>=r.nextOff&&off==='seeker'&&fire('seeker')){r.nextOff=t+8000;announce('SEEKER MISSILE','TARGET LOCKED');}
  if(t>=r.nextOff&&off==='chain'){
   let pool=targets(),last=nearest(a.player.x,a.player.y,pool);
-  if(last){const ports=arcHudGunports();const origin=ports[(r.portIndex||0)%ports.length];if(origin){noteArcPortFireWorld([origin]);r.portIndex=(r.portIndex||0)+1;}const points=[origin||{x:last.x,y:last.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,2,null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+450});r.nextOff=t+10000;announce('CHAIN LIGHTNING','');}
+  if(last){const ports=arcHudGunports();const origin=ports[(r.portIndex||0)%ports.length];if(origin){noteArcPortFireWorld([origin]);r.portIndex=(r.portIndex||0)+1;}const points=[origin||{x:last.x,y:last.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,2,null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+1100});r.nextOff=t+10000;announce('CHAIN LIGHTNING','');}
  }
  if(def==='repair'&&!r.repairUsed&&t>=(a.training&&!a.devRealTiming?350:30000)&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
  if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>{if(Math.hypot(b.x-a.player.x,b.y-a.player.y)>240)return true;spawnParticles(b.x,b.y,'#9beaff');return false;});if(a.enemyBullets.length<before){r.nextEmp=t+10000;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
@@ -11431,19 +11436,19 @@ function armouryTick(a,dt){
 function drawArmouryProjectileAccent(ctx,b){
  const colors={afterburn:'#ff9e42',skewer:'#dcff7b',doom:'#ff4b37',triple:'#ffd88b',turbo:'#ffe969',reactor:'#cc7aff',seeker:'#ffb44f'};
  const col=colors[b.armouryFx];if(!col)return;
- const len=b.armouryFx==='skewer'?52:b.armouryFx==='seeker'?42:24;
+ const len=b.armouryFx==='doom'?105:b.armouryFx==='skewer'?88:b.armouryFx==='seeker'?65:30;
  const v=Math.hypot(b.vx||0,b.vy||-1)||1;
  const dx=(b.vx||0)/v,dy=(b.vy||-1)/v;
- ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=col;ctx.lineWidth=b.armouryFx==='doom'?6:3;ctx.lineCap='round';
+ ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle=col;ctx.lineWidth=b.armouryFx==='doom'?16:b.armouryFx==='skewer'?8:4;ctx.lineCap='round';
  const g=ctx.createLinearGradient(b.x,b.y,b.x-dx*len,b.y-dy*len);g.addColorStop(0,col);g.addColorStop(1,'transparent');ctx.strokeStyle=g;
- ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-dx*len,b.y-dy*len);ctx.stroke();ctx.restore();
+ ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-dx*len,b.y-dy*len);ctx.stroke();if(b.armouryFx==='doom'||b.armouryFx==='skewer'){ctx.globalAlpha=.8;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(b.x,b.y,Math.max(13,b.w),Math.max(19,b.h),Math.atan2(dy,dx)+Math.PI/2,0,Math.PI*2);ctx.stroke();}ctx.restore();
 }
 function drawArmouryFx(ctx,a){
  const r=a.armouryRuntime;if(!r)return;const t=a.duration-a.timeRemaining;
  ctx.save();ctx.lineWidth=3;
  for(const f of r.fx){ctx.globalAlpha=Math.min(1,(f.until-t)/300);ctx.strokeStyle=f.color||'#bd9cff';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.beginPath();
  if(f.kind==='ring'){ctx.arc(f.x,f.y,Math.max(4,f.radius*(1-(f.until-t)/650)),0,Math.PI*2);}
- else if(f.kind==='chain'){ctx.strokeStyle='#8beaff';ctx.lineWidth=5;for(let i=0;i<f.points.length-1;i++){const p=f.points[i],q=f.points[i+1],dx=q.x-p.x,dy=q.y-p.y,n=Math.hypot(dx,dy)||1;ctx.moveTo(p.x,p.y);for(let k=1;k<7;k++){const j=Math.sin(k*7+i*3+t*.05)*9;ctx.lineTo(p.x+dx*k/7-dy/n*j,p.y+dy*k/7+dx/n*j);}ctx.lineTo(q.x,q.y);}ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1;}
+ else if(f.kind==='chain'){ctx.strokeStyle='#8beaff';ctx.lineWidth=12;for(let i=0;i<f.points.length-1;i++){const p=f.points[i],q=f.points[i+1],dx=q.x-p.x,dy=q.y-p.y,n=Math.hypot(dx,dy)||1;ctx.moveTo(p.x,p.y);for(let k=1;k<7;k++){const j=Math.sin(k*7+i*3+t*.05)*9;ctx.lineTo(p.x+dx*k/7-dy/n*j,p.y+dy*k/7+dx/n*j);}ctx.lineTo(q.x,q.y);}ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3;}
  ctx.stroke();}
  ctx.globalAlpha=1;
  if(r.freezeUntil>t){ctx.globalAlpha=.18;ctx.strokeStyle='#8eeaff';ctx.lineWidth=3;for(const e of a.enemies){if(!e.alive||e.y<0)continue;ctx.beginPath();ctx.arc(e.x,e.y,Math.max(e.w,e.h)*.7,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;}
@@ -13772,6 +13777,8 @@ function drawArcade() {
   // Player projectiles — chunky lasers / slugs (thin needle sprites retired in-flight).
   for (const b of arcade.bullets) {
     if(b.armouryFx)drawArmouryProjectileAccent(ctx,b);
+    const visualScale=b.visualScale||1;
+    if(visualScale!==1){ctx.save();ctx.translate(b.x,b.y);ctx.scale(visualScale,visualScale);ctx.translate(-b.x,-b.y);}
     if (b.type === 'cupcake') {
       if (CUPCAKE_IMG.complete && CUPCAKE_IMG.naturalHeight > 0) {
         ctx.save();
@@ -13831,6 +13838,7 @@ function drawArcade() {
         tip: 0.55
       });
     }
+    if(visualScale!==1)ctx.restore();
   }
   for (const b of arcade.enemyBullets) {
     ctx.fillStyle = b.fang ? '#ffae3d'
