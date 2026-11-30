@@ -85,7 +85,7 @@
     if(typeof syncShipUnlocks==='function')syncShipUnlocks(false);
     if(typeof bumpDailyStreak==='function')bumpDailyStreak();
     if(typeof checkStreakUnlocks==='function')checkStreakUnlocks();
-    if(session.paragon&&typeof ownsUpgrade==='function'&&ownsUpgrade('paragon_overdrive'))state.arcadeFireBoost=true;
+    if(session.paragon&&state.armouryV2?.equipped?.special==='reactor')state.arcadeFireBoost=true;
     if(typeof pushHistory==='function')pushHistory({storyId:m.id,title:m.title,topic:m.strand,level:m.level,perfect:session.paragon,xp});
     if(typeof checkBadges==='function')checkBadges();
     saveState();
@@ -333,7 +333,10 @@
     row.appendChild(el('div', { class: 'stat' },
       el('div', { class: 'k' }, 'Best'),
       el('div', { class: 'v' }, String(rec.bestScore | 0))));
+    row.appendChild(el('div',{class:'stat'},el('div',{class:'k'},'Forge coins'),el('div',{class:'v'},'+'+((slice.session&&slice.session.coinsAwarded)||0))));
+    row.appendChild(el('div',{class:'stat'},el('div',{class:'k'},'Battle coins'),el('div',{class:'v'},'+'+((payload.battleCoins|0)+(payload.magnetBonus|0)))));
     wrap.appendChild(row);
+    if(payload.magnetBonus)wrap.appendChild(el('p',{style:{color:'#ffd27a',fontWeight:'700'}},'Coin Magnet bonus +'+payload.magnetBonus+' coins'));
     const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '18px' } });
     btns.appendChild(el('button', {
       type: 'button', class: 'btn warn lg', onclick: () => goHub()
@@ -353,6 +356,8 @@
     showResults({
       score: meta.score | 0,
       xpEarned: meta.xpEarned | 0,
+      battleCoins: meta.battleCoins | 0,
+      magnetBonus: meta.magnetBonus | 0,
       survived: !!meta.survived,
       waves: meta.waves | 0
     });

@@ -4560,7 +4560,7 @@
 <script src="js/forge-sense.js"></script>
 <script src="js/forge-fixit.js"></script>
 <script src="js/loadout-shop.js"></script>
-<script src="js/slice-app.js"></script>
+<script src="js/slice-app.js?v=20261130economy"></script>
 <script>
 /* ============================================================
    Granny Boom — Slay aliens while you sharpen your writing (v1.0)
@@ -8247,7 +8247,7 @@ function finishStory() {
   m.appendChild(row);
 
   const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '16px' } });
-  btns.appendChild(el('button', { class: 'btn warn lg', onclick: () => { closeModal(); forge = null; startArcade({ reward: true, level: lvl }); } }, '🕹️ Play Reward Game'));
+  btns.appendChild(el('button', { class: 'btn warn lg', onclick: () => { closeModal(); forge = null; startArcade({ reward: true, level: lvl, forgeStrand:'sentence', forgeParagon:allPerfect }); } }, '🕹️ Play Reward Game'));
   // Find next unforged story in same topic
   const idx = STORIES.findIndex(s => s.id === story.id);
   let nextStory = null;
@@ -9781,7 +9781,7 @@ function startArcade(opts = {}) {
     wingClip: false,
     cupcakeCharges: 0,
     forgeParagon: training ? trialLoadout.special==='reactor' : !!opts.forgeParagon,
-    forgeTraits: forgeBattleTraits('',fromLevel),
+    forgeTraits: forgeBattleTraits(opts.forgeStrand||'',fromLevel),
     forgePatchUsed:false
   };
   arcade.enemies = createWave();
@@ -14268,7 +14268,11 @@ function showArcadeResult() {
   if(!a||a.rewardsGranted)return;
   a.rewardsGranted=true;
   if(a.training){const lab=a.devLab,summary='Test complete · '+a.score+' score · '+a.lives+' lives · no rewards';if(ArmouryV2.byId(a.trainingFocus))armourySelection=a.trainingFocus;endArcade();render();if(lab){openDevWeaponLab();toast(summary,'🎯');}else{openSkillTree();toast('Five-second trial complete. No rewards recorded.','🎯');}return;}
-  if(a.reward){const base=Math.max(0,a.coins||0),bonus=a.armoury?.special==='magnet'?Math.floor(base*.2):0;state.coins+=base+bonus;if(bonus)toast('Coin Magnet +'+bonus+' bonus coins','🧲');}
+  // Battle rewards supplement literacy; in-run spending remains separate.
+  const battleCoinCap=60+20*Math.max(0,Math.min(2,(a.fromLevel||1)-1));
+  const battleCoins=a.reward?Math.min(battleCoinCap,Math.max(0,Math.floor(a.coins||0))):0;
+  const magnetBonus=a.reward&&a.armoury?.special==='magnet'?Math.floor(battleCoins*.2):0;
+  if(a.reward){state.coins+=battleCoins+magnetBonus;if(magnetBonus)toast('Coin Magnet +'+magnetBonus+' bonus coins','🧲');}
   let score = a.score;
   if (a.upgradeId === 'campaign_ace') score = Math.round(score * 1.25);
   const livesLost = a.livesLostThisGame, waves = a.wavesCleared;
@@ -14292,7 +14296,7 @@ function showArcadeResult() {
   // Dialogue Forge vertical slice — hand off to slice results (no theme-grid modal)
   if (a.sliceMissionId && window.SliceApp && typeof window.SliceApp.onArcadeFinished === 'function') {
     const survived = (a.lives | 0) > 0;
-    const meta = { score, xpEarned, survived, waves, livesLost };
+    const meta = { score, xpEarned, survived, waves, livesLost, battleCoins, magnetBonus };
     endArcade();
     window.SliceApp.onArcadeFinished(a, meta);
     return;
@@ -14360,7 +14364,9 @@ function showArcadeResult() {
   row.appendChild(scrollStat('Max combo', a.maxCombo || 0));
   row.appendChild(scrollStat('Waves', waves));
   row.appendChild(scrollStat('Lives lost', livesLost));
+  if(a.reward)row.appendChild(scrollStat('Coins earned',battleCoins+magnetBonus));
   m.appendChild(row);
+  if(magnetBonus)m.appendChild(el('p',{style:{color:'#ffd27a',fontWeight:'700'}},'Coin Magnet bonus +'+magnetBonus+' coins'));
   if (xpEarned > 0) {
     m.appendChild(el('p', {
       style: {
@@ -14373,9 +14379,9 @@ function showArcadeResult() {
     }, `XP EARNED  +${xpEarned}`));
   }
   const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '16px' } });
-  // Always offer an instant retry — every completed run now pays its displayed XP.
+  // Practice retries never pay persistent coins or XP.
   btns.appendChild(el('button', { class: 'btn warn lg', onclick: () => { closeModal(); endArcade(); startArcade({ reward: false, level: a.fromLevel }); } },
-    newBest ? '↻ Defend Your Record' : '↻ One More Run'));
+    '↻ Practice Again (no rewards)'));
   btns.appendChild(el('button', { class: 'btn primary lg', onclick: () => { closeModal(); endArcade(); render(); } }, 'Back to the Forge →'));
   m.appendChild(btns);
   openModal(m);
