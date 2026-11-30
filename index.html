@@ -4547,6 +4547,14 @@
 @keyframes gb-living-breath{0%,100%{transform:scale(1)}50%{transform:scale(1.065) translateY(-2%)}}
 @keyframes gb-living-aura{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){.gb-command .gb-hangar-lights-front{display:none}.gb-command .gb-hangar-chamber .gb-reward-art,.gb-command .gb-orbit-lamp,.gb-command .gb-orbit-beam,.gb-command .gb-living-egg .gb-art-egg,.gb-command .gb-living-egg:before{animation:none!important}.gb-command .gb-orbit-lamp:not(:first-child){display:none}}
+</style><style>
+/* Anchor the header nests with a contact shadow and reflected blue light. */
+.gb-command .gb-cinematic-header .critter-slot.empty .critter-slot-visual,
+.gb-command .gb-cinematic-header .critter-slot.egg .critter-slot-visual{isolation:isolate;overflow:visible}
+.gb-command .gb-cinematic-header .critter-slot.empty .critter-slot-visual::after,
+.gb-command .gb-cinematic-header .critter-slot.egg .critter-slot-visual::after{content:'';position:absolute;pointer-events:none;z-index:-1;left:3%;right:3%;bottom:-4%;height:28%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,8,.95) 0%,rgba(0,0,12,.72) 37%,rgba(3,15,35,.32) 58%,transparent 76%);box-shadow:0 4px 6px -3px #00aaff66;filter:blur(1px)}
+.gb-command .gb-cinematic-header .critter-slot.empty .critter-slot-base,
+.gb-command .gb-cinematic-header .critter-slot.egg .critter-slot-base{filter:drop-shadow(0 3px 1px #020516d9) drop-shadow(0 5px 4px #0009) drop-shadow(0 1px 5px #087dff77)}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
