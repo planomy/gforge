@@ -4637,7 +4637,7 @@ const HOW_TO_PLAY_SLIDES = [
     id: 'egg-baby',
     title: 'Hatch your squad',
     img: 'assets/promo/egg-baby.png',
-    copy: 'Finish all six stories in a theme to earn an <strong>egg</strong>. Play arcade to hatch a sidekick, collect all eleven category hatchlings, and keep them happy in the <strong>Pet Pantry</strong> (food daily, joy weekly).'
+    copy: 'Complete a whole forge to earn one <strong>egg</strong>. Sentence Forge requires all 36 stories; each other forge requires six missions. Your next reward battle delivers the egg, which hatches in 2–5 days. Collect all six sidekicks and care for them in the <strong>Pet Pantry</strong>.'
   },
   {
     id: 'firepower',
@@ -4785,8 +4785,10 @@ function defaultState() {
     bossSeen: false,
     arcadeFireBoost: false,  // Paragon Overdrive — next arcade only
     pendingShipUnlockId: null,  // set when a tier unlocks; cleared after celebration
-    // Critter eggs: one per completed theme (see CRITTER_DEFS).
-    critters: { sport: null, adventure: null, mystery: null, scifi: null, fantasy: null, horror: null },
+    // One egg per completed forge. Retired Sentence genre pets are preserved separately.
+    critters: { sentence:null, dialogue:null, hook:null, power:null, sense:null, fixit:null },
+    legacySentencePets: [],
+    forgeEggMigrationVersion: 0,
     pendingCritterDeliveries: [],  // [{ topic }] — one birth per arcade run
     themesCritterQueued: [],       // topics that already earned an egg slot
     equippedCritterTopic: null,    // hatched sidekick shown in arcade
@@ -4864,17 +4866,15 @@ function loadState() {
     if (!merged.critters || typeof merged.critters !== 'object') {
       merged.critters = { sport: null, adventure: null, mystery: null, scifi: null, fantasy: null, horror: null };
     }
-    for (const t of TOPICS) {
-      if (!(t.id in merged.critters)) merged.critters[t.id] = null;
+    for (const t of ['sentence','dialogue','hook','power','sense','fixit']) {
+      if (!(t in merged.critters)) merged.critters[t] = null;
     }
     if (!Array.isArray(merged.pendingCritterDeliveries)) merged.pendingCritterDeliveries = [];
     if (!Array.isArray(merged.themesCritterQueued)) merged.themesCritterQueued = [];
     if (merged.equippedCritterTopic === undefined) merged.equippedCritterTopic = null;
     if (!merged.petCare || typeof merged.petCare !== 'object') merged.petCare = {};
-    for (const t of TOPICS) {
-      if (!merged.petCare[t.id] || typeof merged.petCare[t.id] !== 'object') {
-        merged.petCare[t.id] = { lastFedDate: null, lastJoyDate: null };
-      }
+    for (const t of ['sentence','dialogue','hook','power','sense','fixit']) {
+      if (!merged.petCare[t] || typeof merged.petCare[t] !== 'object') merged.petCare[t] = {lastFedDate:null,lastJoyDate:null};
     }
     if (!Array.isArray(merged.badges)) merged.badges = [];
     if (!Array.isArray(merged.paragraphs)) merged.paragraphs = [];
@@ -5475,7 +5475,7 @@ for (const id of state.ships.owned) {
 syncShipUnlocks(true);
 
 /* --------------------- CRITTER EGGS & SIDEKICKS --------------------- */
-// Forge every story in a theme → next arcade run the birth ship
+// Complete one whole forge → next reward arcade run the birth ship
 // delivers an egg. Egg sits in the topbar nest; hatches in 2–5 days.
 const CRITTER_DEFS = {
   sport:     { label: 'Sport',     phEgg: '🥚', phCritter: '🏃', phShip: '🛸' },
@@ -5485,10 +5485,10 @@ const CRITTER_DEFS = {
   fantasy:   { label: 'Fantasy',   phEgg: '🥚', phCritter: '🐉', phShip: '🛸' },
   horror:    { label: 'Horror',    phEgg: '🥚', phCritter: '🦇', phShip: '🛸' }
 };
-// Same order as theme tabs (Sport → Horror) for nest slots + gallery carousel.
-const EXTRA_EGG_TOPICS={dialogue:'sport',hook:'adventure',power:'fantasy',sense:'scifi',fixit:'mystery'};
-for(const [id,base] of Object.entries(EXTRA_EGG_TOPICS))CRITTER_DEFS[id]={...CRITTER_DEFS[base],label:({dialogue:'Dialogue',hook:'Hook',power:'Power Forge',sense:'Sense',fixit:'Fix-It'})[id]};
-const CRITTER_TOPICS = [...TOPICS.map(t => t.id),...Object.keys(EXTRA_EGG_TOPICS)];
+// Exactly six active progression slots, with six distinct existing character designs.
+const EXTRA_EGG_TOPICS={sentence:'horror',dialogue:'sport',hook:'adventure',power:'fantasy',sense:'scifi',fixit:'mystery'};
+for(const [id,base] of Object.entries(EXTRA_EGG_TOPICS))CRITTER_DEFS[id]={...CRITTER_DEFS[base],label:({sentence:'Sentence Forge',dialogue:'Dialogue Forge',hook:'Hook Forge',power:'Power Forge',sense:'Sense Forge',fixit:'Fix-It Forge'})[id]};
+const CRITTER_TOPICS = Object.keys(EXTRA_EGG_TOPICS);
 const CRITTER_IMGS = {};
 const BABY_CARD_DEFS = {
   sport: {
@@ -5541,13 +5541,13 @@ const CRITTER_ART = {
 };
 for(const [id,base] of Object.entries(EXTRA_EGG_TOPICS)){CRITTER_ART[id]=CRITTER_ART[base];BABY_CARD_DEFS[id]={...BABY_CARD_DEFS[base]};}
 function critterCardSlug(topic) {
-  const row = CRITTER_ART[topic];
+  const row = CRITTER_ART[getCritterRecord(topic)?.legacyArtTopic || topic];
   if (row && row.slug) return row.slug;
   const def = BABY_CARD_DEFS[topic];
   return (def && def.title) ? def.title.toLowerCase() : topic;
 }
 function hatchlingSpritePath(topic) {
-  const row = CRITTER_ART[topic];
+  const row = CRITTER_ART[getCritterRecord(topic)?.legacyArtTopic || topic];
   const id = (row && row.sprite) ? row.sprite : 'baby1';
   return `pets/shared/${id}.png?v=${BABY_CARD_ART_V}`;
 }
@@ -5592,9 +5592,41 @@ function campaignAceGate() {
   return Math.ceil(totalForgeMissions() * 0.75);
 }
 function isThemeComplete(topic) {
-  if(EXTRA_EGG_TOPICS[topic]){const all=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===topic);const rec=window.SliceApp?.loadV2().missions||{};return all.length===6&&all.every(m=>rec[m.id]?.complete);}
-  const need = storiesPerTopic(topic);
-  return need > 0 && countTopicForged(topic) >= need;
+  if(topic==='sentence')return STORIES.length===36&&STORIES.every(s=>!!state.completed?.[s.id]);
+  if(!CRITTER_TOPICS.includes(topic))return false;
+  const all=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===topic);
+  const rec=window.SliceApp?.loadV2().missions||{};
+  return all.length===6&&all.every(m=>rec[m.id]?.complete);
+}
+// Existing earned genre pets are grandfathered into the single Sentence slot.
+// Extra delivered pets remain selectable there, without creating additional reward paths.
+function migrateForgeEggs(){
+  if(state.forgeEggMigrationVersion===1)return false;
+  const oldTopics=TOPICS.map(t=>t.id);
+  state.legacySentencePets=Array.isArray(state.legacySentencePets)?state.legacySentencePets:[];
+  const legacy=oldTopics.filter(t=>state.critters?.[t]).map(t=>({topic:t,record:{...state.critters[t],legacyArtTopic:t},care:state.petCare?.[t]||{lastFedDate:null,lastJoyDate:null}}));
+  legacy.sort((a,b)=>Number(b.topic===state.equippedCritterTopic)-Number(a.topic===state.equippedCritterTopic)||Number(b.record.hatched)-Number(a.record.hatched));
+  if(!state.critters.sentence&&legacy.length){const first=legacy.shift();state.critters.sentence=first.record;state.petCare.sentence=first.care;}
+  state.legacySentencePets.push(...legacy);
+  const pending=state.pendingCritterDeliveries||[];
+  const hadPending=pending.some(p=>oldTopics.includes(p.topic));
+  state.pendingCritterDeliveries=Array.from(new Set(pending.filter(p=>CRITTER_TOPICS.includes(p.topic)).map(p=>p.topic))).filter(t=>!state.critters[t]).map(topic=>({topic}));
+  if(hadPending&&!state.critters.sentence&&!state.pendingCritterDeliveries.some(p=>p.topic==='sentence'))state.pendingCritterDeliveries.push({topic:'sentence'});
+  state.themesCritterQueued=CRITTER_TOPICS.filter(t=>state.critters[t]||state.pendingCritterDeliveries.some(p=>p.topic===t));
+  if(oldTopics.includes(state.equippedCritterTopic))state.equippedCritterTopic=state.critters.sentence?.hatched?'sentence':null;
+  for(const t of oldTopics){delete state.critters[t];delete state.petCare[t];}
+  for(const t of CRITTER_TOPICS){if(!(t in state.critters))state.critters[t]=null;if(!state.petCare[t])state.petCare[t]={lastFedDate:null,lastJoyDate:null};}
+  state.forgeEggMigrationVersion=1;
+  return true;
+}
+function selectLegacySentencePet(index){
+  const list=state.legacySentencePets||[],next=list[index],current=state.critters.sentence;
+  if(!next||!current)return false;
+  list[index]={topic:current.legacyArtTopic||'horror',record:current,care:state.petCare.sentence};
+  state.critters.sentence=next.record;state.petCare.sentence=next.care||{lastFedDate:null,lastJoyDate:null};
+  if(state.equippedCritterTopic==='sentence'&&!next.record.hatched)state.equippedCritterTopic=null;
+  for(const k of Object.keys(CRITTER_IMGS))if(k.startsWith('sentence/'))delete CRITTER_IMGS[k];
+  processCritterHatches(false);saveState();return true;
 }
 function daysUntilHatch(c) {
   if (!c || c.hatched || !c.hatchDate) return null;
@@ -5623,7 +5655,7 @@ function receiveCritterEgg(topic) {
   saveState();
 }
 function queueCritterForTheme(topic) {
-  if (!CRITTER_DEFS[topic]) return;
+  if (!CRITTER_TOPICS.includes(topic)) return;
   if (!Array.isArray(state.themesCritterQueued)) state.themesCritterQueued = [];
   if (!Array.isArray(state.pendingCritterDeliveries)) state.pendingCritterDeliveries = [];
   if (state.themesCritterQueued.includes(topic)) return;
@@ -5632,7 +5664,7 @@ function queueCritterForTheme(topic) {
   state.themesCritterQueued.push(topic);
   state.pendingCritterDeliveries.push({ topic });
   saveState();
-  toast(`${CRITTER_DEFS[topic].label} theme complete! An egg arrives on your next arcade run.`, '🥚');
+  toast(`${CRITTER_DEFS[topic].label} complete! An egg arrives on your next arcade run.`, '🥚');
 }
 function retroactiveCritterQueue() {
   for (const topic of CRITTER_TOPICS) {
@@ -5818,7 +5850,7 @@ function getPetShopTargetTopic() {
 }
 function hatchlingDisplayName(topic) {
   const c = getCritterRecord(topic);
-  const card = BABY_CARD_DEFS[topic] || {};
+  const card = BABY_CARD_DEFS[c?.legacyArtTopic || topic] || {};
   const def = CRITTER_DEFS[topic] || {};
   return (c && c.name) || card.title || def.label || 'Hatchling';
 }
@@ -6064,8 +6096,8 @@ function openPetShop(forTopic) {
 }
 
 function buildCritterNest() {
-  // The header has exactly six story-category nests. Extra Forge rewards remain in the pet gallery.
-  const nestTopics = TOPICS.map(t => t.id);
+  // One nest for each of the six writing forges.
+  const nestTopics = CRITTER_TOPICS;
   const slotCount = nestTopics.length;
   const nest = el('div', { class: 'critter-nest', title: 'Critter nest' });
   for (let i = 0; i < slotCount; i++) {
@@ -6204,6 +6236,11 @@ function openCritterNestModal(topic) {
       btns.appendChild(el('button', { class: 'btn', onclick: () => closeModal() }, 'Close'));
       m.appendChild(btns);
     }
+  }
+  if(topic==='sentence'&&state.legacySentencePets?.length){
+    const legacy=el('div',{class:'row-wrap',style:{justifyContent:'center',marginTop:'12px'}},el('p',{},'Your earlier Sentence Forge pets are still here. Choose which one uses this nest.'));
+    state.legacySentencePets.forEach((entry,i)=>legacy.appendChild(el('button',{class:'btn',type:'button',onclick:()=>{if(selectLegacySentencePet(i)){closeModal();render();openCritterNestModal('sentence');}}},entry.record.name||BABY_CARD_DEFS[entry.record.legacyArtTopic||entry.topic]?.title||'Earlier egg')));
+    m.appendChild(legacy);
   }
   openModal(m);
 }
@@ -6873,7 +6910,7 @@ const GRANNY_DAILY_QUOTES = [
   'One cupcake per forged story. I invented that rule. It is still the rule.',
   'Your writing ship runs on sentences. Do not leave the tank on empty.',
   'Even my slowest hatchling knows adverbs sneak in like tiny invaders.',
-  'Finish a whole theme and an egg arrives. Bribery works, dear.',
+  'Finish a whole forge and an egg arrives. Bribery works, dear.',
   'Granny Boom believes in you. The aliens do not. Prove me right.'
 ];
 
@@ -7519,10 +7556,10 @@ function buildCommandCollection(){
     commandCollectionIndex=(commandCollectionIndex+topics.length)%topics.length;
     const topic=topics[commandCollectionIndex],record=getCritterRecord(topic),def=CRITTER_DEFS[topic];
     image.src=record?(record.hatched?babyCardImgSrc(topic):critterPath(topic,'egg')):'pets/cards/card-back.png';
-    image.alt=record?.hatched?(BABY_CARD_DEFS[topic]?.title||def.label):def.label+(record?' egg':' locked card');
+    image.alt=record?.hatched?(BABY_CARD_DEFS[record?.legacyArtTopic||topic]?.title||def.label):def.label+(record?' egg':' locked card');
     art.disabled=!record;art.classList.toggle('locked',!record);
     art.onclick=record?()=>openCritterNestModal(topic):null;
-    label.textContent=(record?.hatched&&record.name?record.name:(BABY_CARD_DEFS[topic]?.title||def.label))+' · '+(commandCollectionIndex+1)+'/'+topics.length+' · '+(record?(record.hatched?'Hatched':(daysUntilHatch(record)===0?'Hatching soon':daysUntilHatch(record)+' days to hatch')):'Locked');
+    label.textContent=(record?.hatched&&record.name?record.name:(BABY_CARD_DEFS[record?.legacyArtTopic||topic]?.title||def.label))+' · '+(commandCollectionIndex+1)+'/'+topics.length+' · '+(record?(record.hatched?'Hatched':(daysUntilHatch(record)===0?'Hatching soon':daysUntilHatch(record)+' days to hatch')):'Locked');
   }
   prev.onclick=()=>{commandCollectionIndex--;refresh();};
   next.onclick=()=>{commandCollectionIndex++;refresh();};
@@ -7551,7 +7588,7 @@ function renderHome(app) {
   const accent=['#ffae24','#20dfff','#ff45c6','#c45cff','#8afa29','#44e7fc'];
   const slice=window.SliceApp ? window.SliceApp.loadV2().missions : {};
   const groups=FORGES.map(f=>{
-    if(f.id==='sentence') return {f,done:TOPICS.map(t=>isThemeComplete(t.id)),count:countStoriesCompleted(),total:totalStoryCount(),units:'themes'};
+    if(f.id==='sentence') return {f,done:TOPICS.map(t=>storiesPerTopic(t.id)>0&&countTopicForged(t.id)===storiesPerTopic(t.id)),count:countStoriesCompleted(),total:totalStoryCount(),units:'themes'};
     const missions=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===f.id);
     return {f,done:missions.map(m=>!!slice[m.id]?.complete),count:missions.filter(m=>slice[m.id]?.complete).length,total:missions.length,units:'missions'};
   });
@@ -7626,11 +7663,11 @@ function renderHome(app) {
   upgrade.appendChild(rewardCta('OPEN HANGAR'));clickablePanel(upgrade,'Open Hangar',openHangar);rewards.appendChild(upgrade);
   const pet=panel();pet.classList.add('gb-pet');pet.appendChild(el('h2',{},'Your next sidekick'));
   const target=CRITTER_TOPICS.filter(t=>!getCritterRecord(t)&&!isThemeComplete(t)).map(t=>{
-    if(EXTRA_EGG_TOPICS[t]){const ms=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===t);return {t,done:ms.map(m=>!!slice[m.id]?.complete)};}
-    return {t,done:STORIES.filter(s=>s.topic===t).map(s=>!!state.completed[s.id])};
+    if(t==='sentence')return {t,done:STORIES.map(s=>!!state.completed[s.id])};
+    const ms=Object.values(window.SLICE_MISSIONS||{}).filter(m=>m.strand===t);return {t,done:ms.map(m=>!!slice[m.id]?.complete)};
   }).sort((a,b)=>b.done.filter(Boolean).length/Math.max(1,b.done.length)-a.done.filter(Boolean).length/Math.max(1,a.done.length))[0];
   pet.appendChild(el('div',{class:'gb-living-egg'},el('div',{class:'gb-art-egg',role:'img','aria-label':'Glowing alien egg in mechanical incubator'})));
-  pet.appendChild(el('h3',{},target?(BABY_CARD_DEFS[target.t]?.title||CRITTER_DEFS[target.t].label):'All egg missions completed'));
+  pet.appendChild(el('h3',{},target?(CRITTER_DEFS[target.t].label+' · '+BABY_CARD_DEFS[target.t].title):'All egg missions completed'));
   if(target){pet.appendChild(dots(target.done));pet.appendChild(el('p',{class:'gb-caption'},target.done.filter(Boolean).length+' / '+target.done.length+' missions complete'));}
   pet.appendChild(rewardCta('PET PANTRY'));clickablePanel(pet,'Open Pet Pantry',()=>openPetShop());rewards.appendChild(pet);main.appendChild(rewards);root.appendChild(main);
   const conquest=el('section',{class:'gb-conquest'},el('div',{},el('h2',{},'Forge Conquest'),el('div',{class:'gb-caption'},groups.filter(completed).length+' / 6 Forges completed · '+countAllForges()+' / '+totalForgeMissions()+' missions')));
@@ -7652,7 +7689,7 @@ function renderHome(app) {
   conquest.appendChild(steps);conquest.appendChild(el('div',{class:'gb-art-realm',role:'img','aria-label':'Alien world artwork'}));conquest.appendChild(btn('VIEW PROGRESS',renderProgress));root.appendChild(conquest);
   const guide=el('section',{class:'panel boom-guide','aria-label':'How Granny Boom works'},el('h2',{},'HOW GRANNY BOOM WORKS'));
   const row=el('div',{class:'boom-guide-grid'});
-  for(const step of [{title:'WRITE',copy:'Complete writing missions.',art:'assets/promo/how-to-forge.png'},{title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Finish missions to earn eggs.',art:'assets/promo/earn-xp.png'},{title:'BATTLE',copy:'Power up and blast the aliens!',art:'assets/promo/firepower.png'}])row.appendChild(el('div',{class:'boom-guide-step'},el('img',{src:step.art,alt:''}),el('div',{},el('h3',{},step.title),el('p',{},step.copy))));
+  for(const step of [{title:'WRITE',copy:'Complete writing missions.',art:'assets/promo/how-to-forge.png'},{title:'EARN',copy:'XP unlocks cockpits. Coins buy gear. Complete a forge to earn its egg.',art:'assets/promo/earn-xp.png'},{title:'BATTLE',copy:'Power up and blast the aliens!',art:'assets/promo/firepower.png'}])row.appendChild(el('div',{class:'boom-guide-step'},el('img',{src:step.art,alt:''}),el('div',{},el('h3',{},step.title),el('p',{},step.copy))));
   guide.appendChild(row);root.appendChild(guide);
   
   app.appendChild(root);
@@ -8268,7 +8305,7 @@ function finishStory() {
     attempts: prevAttempts + 1,
     score: earned,
   };
-  queueCritterForTheme(story.topic);
+  queueCritterForTheme('sentence');
   bumpDailyStreak();
   checkStreakUnlocks();
   if (allPerfect && state.armouryV2?.equipped?.special==='reactor') {
@@ -14593,7 +14630,7 @@ function hideSplash(immediate) {
 }
 function boot() {
   installDevWeaponLab();
-  let migrated = false;
+  let migrated = migrateForgeEggs();
   for (const topic of CRITTER_TOPICS) {
     const c = getCritterRecord(topic);
     if (c && c.babyId) {
