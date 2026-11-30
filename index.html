@@ -4555,6 +4555,21 @@
 .gb-command .gb-cinematic-header .critter-slot.egg .critter-slot-visual::after{content:'';position:absolute;pointer-events:none;z-index:-1;left:3%;right:3%;bottom:-4%;height:28%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,8,.95) 0%,rgba(0,0,12,.72) 37%,rgba(3,15,35,.32) 58%,transparent 76%);box-shadow:0 4px 6px -3px #00aaff66;filter:blur(1px)}
 .gb-command .gb-cinematic-header .critter-slot.empty .critter-slot-base,
 .gb-command .gb-cinematic-header .critter-slot.egg .critter-slot-base{filter:drop-shadow(0 3px 1px #020516d9) drop-shadow(0 5px 4px #0009) drop-shadow(0 1px 5px #087dff77)}
+</style><style>
+/* Living nest pedestals: staggered hover, with the contact shadow staying below. */
+.gb-command .gb-cinematic-header .critter-slot.empty .critter-slot-base,
+.gb-command .gb-cinematic-header .critter-slot.egg .critter-slot-base{animation:gb-nest-hover 3.8s ease-in-out infinite;animation-delay:var(--nest-phase,0s);will-change:transform}
+.gb-command .gb-cinematic-header .critter-slot.slot-0{--nest-phase:0s}
+.gb-command .gb-cinematic-header .critter-slot.slot-1{--nest-phase:-.63s}
+.gb-command .gb-cinematic-header .critter-slot.slot-2{--nest-phase:-1.27s}
+.gb-command .gb-cinematic-header .critter-slot.slot-3{--nest-phase:-1.9s}
+.gb-command .gb-cinematic-header .critter-slot.slot-4{--nest-phase:-2.53s}
+.gb-command .gb-cinematic-header .critter-slot.slot-5{--nest-phase:-3.17s}
+.gb-command .gb-cinematic-header .critter-slot.empty .critter-slot-visual::after,
+.gb-command .gb-cinematic-header .critter-slot.egg .critter-slot-visual::after{animation:gb-nest-shadow 3.8s ease-in-out infinite;animation-delay:var(--nest-phase,0s)}
+@keyframes gb-nest-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes gb-nest-shadow{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(.84);opacity:.58}}
+@media(prefers-reduced-motion:reduce){.gb-command .gb-cinematic-header .critter-slot .critter-slot-base,.gb-command .gb-cinematic-header .critter-slot .critter-slot-visual::after{animation:none!important}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
