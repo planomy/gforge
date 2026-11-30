@@ -4550,7 +4550,7 @@
 <div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
-<script src="js/armoury-v2.js?v=20261130special"></script>
+<script src="js/armoury-v2.js?v=20261130calc"></script>
 <script src="js/stories-data.js"></script>
 <script src="js/stories-extra.js"></script>
 <script src="js/missions-data.js"></script>
@@ -9686,7 +9686,7 @@ function forgeShotInterval(a,base){
   return Math.max(1,Math.round(cd));
 }
 function forgeProjectileDamage(a,base){
-  return base+((a.forgeTraits||{}).charge?1:0);
+  return base*((a.forgeTraits||{}).charge?1.25:1);
 }
 function consumeForgePatch(a){
   const r=a.armouryRuntime;
@@ -10610,16 +10610,16 @@ function fireCockpitHeroAmmo(ports, aim, weapon) {
   const elapsed=a.duration-a.timeRemaining;
   const skewer=off==='skewer'&&a.shotCounter%4===0;
   const r=a.armouryRuntime;
-  const doom=off==='doom'&&r&&elapsed>=(r.nextDoom??(a.training&&!a.devRealTiming?400:1800));
-  if(doom){r.nextDoom=elapsed+3000;flashArcHudBanner('DOOM CANNON','SUPERCHARGED VOLLEY',0,'mega');}
+  const doom=off==='doom'&&a.shotCounter%4===0;
+  if(doom&&r&&elapsed>=(r.doomBannerAt||0)){r.doomBannerAt=elapsed+2500;flashArcHudBanner('DOOM CANNON','SUPERCHARGED VOLLEY',0,'mega');}
   if(skewer)flashArcHudBanner('ALIEN SKEWER','PIERCING VOLLEY',0,'mega');
   for(let i=start;i<a.bullets.length;i++){
     const b=a.bullets[i];
     if(skewer){
       // Keep the native projectile art and launch position. Explosive rounds
       // retain their normal blast, but this volley also penetrates targets.
-      b.pierce=true; b.pierceLimit=4; b.armouryFx='skewer';b.visualScale=1.85;b.w*=1.3;b.h*=1.3;b.dmg*=2.2;
-    }else if(doom){b.armouryFx='doom';b.visualScale=2.5;b.w*=1.6;b.h*=1.6;b.dmg*=3;b.pierce=false;b.explodeR=Math.max(66,(b.explodeR||0)*1.35);if(!b.life)b.life=850;}
+      b.pierce=true; b.pierceLimit=4; b.armouryFx='skewer';b.visualScale=1.85;b.w*=1.3;b.h*=1.3;b.dmg*=3;
+    }else if(doom){b.armouryFx='doom';b.visualScale=2.5;b.w*=1.6;b.h*=1.6;b.dmg*=5;b.pierce=false;b.explodeR=Math.max(66,(b.explodeR||0)*1.35);if(!b.life)b.life=850;}
     else if(off==='afterburn'){b.armouryFx='afterburn';b.visualScale=1.16;}
     else if(off==='triple'){b.armouryFx='triple';b.dmg*=tripleScale;}
     else if(special==='turbo'&&elapsed%20000<5000){b.armouryFx='turbo';b.visualScale=1.2;}
@@ -11423,14 +11423,14 @@ function armouryTick(a,dt){
  const fleetDps=({ion:22.222,rail:25,shotgun:30.769,shell:40,candy_rocket:50,plasma:60,orb:10.526})[arcActiveCockpit().ammo]||22.222;
  const ring=(x,y,color,radius)=>{r.fx.push({kind:'ring',x,y,color,radius,until:t+650});};
  const fire=(kind)=>{const e=target();if(!e)return false;const ports=arcHudGunports();if(!ports.length)return false;const p=ports[(r.portIndex||0)%ports.length];r.portIndex=(r.portIndex||0)+1;noteArcPortFireWorld([p]);
-  spawnArcHudBullet(p.x,p.y,e.x,e.y,kind==='cupcake'?{type:'cupcake',w:38,h:60,speed:.34}:{type:kind==='seeker'?'candy_rocket':'rail',w:kind==='seeker'?12:5,h:kind==='seeker'?24:15,speed:kind==='seeker'?.65:1.1,color:kind==='seeker'?'#ffb84c':'#50eaff',dmg:kind==='seeker'?fleetDps*.7:1});
+  spawnArcHudBullet(p.x,p.y,e.x,e.y,kind==='cupcake'?{type:'cupcake',w:38,h:60,speed:.34}:{type:kind==='seeker'?'candy_rocket':'rail',w:kind==='seeker'?12:5,h:kind==='seeker'?24:15,speed:kind==='seeker'?.65:1.1,color:kind==='seeker'?'#ffb84c':'#50eaff',dmg:kind==='seeker'?fleetDps*1.8:1});
   if(kind==='seeker'){const b=a.bullets[a.bullets.length-1];b.armourySeeker=true;b.armouryFx='seeker';b.visualScale=1.7;b.explodeR=65;b.life=1800;}
   return true;
  };
  if(t>=r.nextOff&&off==='seeker'&&fire('seeker')){r.nextOff=t+3000;announce('SEEKER MISSILE','TARGET LOCKED');}
  if(t>=r.nextOff&&off==='chain'){
   let pool=targets(),last=nearest(a.player.x,a.player.y,pool);
-  if(last){const ports=arcHudGunports();const origin=ports[(r.portIndex||0)%ports.length];if(origin){noteArcPortFireWorld([origin]);r.portIndex=(r.portIndex||0)+1;}const points=[origin||{x:last.x,y:last.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,Math.max(3,fleetDps*.16),null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+1100});r.nextOff=t+2500;announce('CHAIN LIGHTNING','');}
+  if(last){const ports=arcHudGunports();const origin=ports[(r.portIndex||0)%ports.length];if(origin){noteArcPortFireWorld([origin]);r.portIndex=(r.portIndex||0)+1;}const points=[origin||{x:last.x,y:last.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,fleetDps*.375,null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+1100});r.nextOff=t+2500;announce('CHAIN LIGHTNING','');}
  }
  if(def==='repair'&&!r.repairUsed&&t>=(a.training&&!a.devRealTiming?350:12000)&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;r.repairFxUntil=t+1800;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
  if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>{if(Math.hypot(b.x-a.player.x,b.y-a.player.y)>240)return true;spawnParticles(b.x,b.y,'#9beaff');return false;});if(a.enemyBullets.length<before){r.nextEmp=t+6500;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
@@ -11438,13 +11438,13 @@ function armouryTick(a,dt){
  if(def==='freeze'&&t>=r.nextFreeze&&(a.enemyBullets.some(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)<115)||a.enemies.some(e=>e.alive&&e.mode==='dive'&&Math.hypot(e.x-a.player.x,e.y-a.player.y)<140))){r.freezeUsed=true;r.freezeUntil=t+3500;r.nextFreeze=t+14000;ring(a.player.x,a.player.y,'#a9edff',300);announce('TIME FREEZE','3.5 SECONDS');}
  if(sp==='wingman'&&t>=r.nextSpecial){
   const e=target(),p=armouryDronePosition(a,t);
-  if(e){spawnArcHudBullet(p.x,p.y,e.x,e.y,{type:'rail',w:5,h:15,speed:1.1,color:'#63e9ff',dmg:fleetDps*.12,armouryFx:'wingman'});r.nextSpecial=t+800;r.droneFlash=t+180;}
+  if(e){spawnArcHudBullet(p.x,p.y,e.x,e.y,{type:'rail',w:5,h:15,speed:1.1,color:'#63e9ff',dmg:fleetDps*.28,armouryFx:'wingman'});r.nextSpecial=t+800;r.droneFlash=t+180;}
  }
  if(sp==='recipe'&&t>=r.nextSpecial&&fire('cupcake')){const b=a.bullets[a.bullets.length-1];b.visualScale=1.35;r.nextSpecial=t+10000;announce('SECRET RECIPE','CUPCAKE AWAY');}
  if(sp==='turbo'){const cycle=Math.floor(t/20000);if(t%20000<5000&&r.turboCycle!==cycle){r.turboCycle=cycle;announce('TURBO BLAST','DOUBLE FIRE RATE');ring(a.player.x,a.player.y,'#ffde67',90);}}
  if(sp==='reactor'&&a.paragonOverdrive&&!r.reactorAnnounced){r.reactorAnnounced=true;announce('PARAGON REACTOR','PERFECT WRITING POWER');ring(a.player.x,a.player.y,'#c987ff',110);}
  if(sp==='magnet'&&!r.magnetAnnounced){r.magnetAnnounced=true;announce('COIN MAGNET','+20% BATTLE COINS');}
- if(sp==='blackhole'&&!r.blackholeUsed&&t>=(a.training&&!a.devRealTiming?350:12000)&&targets().length>=4){const pool=targets().slice(0,8);r.blackholeUsed=true;r.blackhole={x:pool.reduce((n,e)=>n+e.x,0)/pool.length,y:pool.reduce((n,e)=>n+e.y,0)/pool.length,end:t+2200};announce('BLACK HOLE','GRAVITY WELL');}
+ if(sp==='blackhole'&&!r.blackhole&&t>=(r.nextBlackhole??(a.training&&!a.devRealTiming?350:12000))&&targets().length>=4){const pool=targets().slice(0,8);r.blackholeUsed=true;r.nextBlackhole=t+24000;r.blackhole={x:pool.reduce((n,e)=>n+e.x,0)/pool.length,y:pool.reduce((n,e)=>n+e.y,0)/pool.length,end:t+2200};announce('BLACK HOLE','GRAVITY WELL');}
  if(r.blackhole){const h=r.blackhole;for(const e of targets()){if(Math.hypot(e.x-h.x,e.y-h.y)<280){const k=Math.min(.12,dt*.003);e.x+=(h.x-e.x)*k;e.y+=(h.y-e.y)*k;e.homeX=e.x;e.homeY=e.y;if(e.mode==='dive'||e.mode==='swoop'){e.mode='form';e.diveStyle=null;}}}if(t>=h.end){for(const e of targets())if(Math.hypot(e.x-h.x,e.y-h.y)<160)hurtArcadeAlien(e,Math.max(8,fleetDps*.3),null);spawnBigExplosion(h.x,h.y,1.5);ring(h.x,h.y,'#cf8dff',140);r.blackhole=null;}}
  r.fx=r.fx.filter(f=>f.until>t);
 }
@@ -11482,7 +11482,7 @@ function armouryStatus(a){
  if(sp==='wingman')q='WINGMAN ONLINE';
  if(sp==='recipe')q=t<r.nextSpecial?'CUPCAKE '+secs(r.nextSpecial):'CUPCAKE READY';
  if(sp==='reactor')q=a.paragonOverdrive?'REACTOR ACTIVE':'REACTOR · PERFECT FORGE REQUIRED';
- if(sp==='blackhole')q=r.blackhole?'BLACK HOLE ACTIVE':r.blackholeUsed?'BLACK HOLE SPENT':t<12000&&!a.training?'BLACK HOLE '+secs(12000):'BLACK HOLE READY';
+ if(sp==='blackhole')q=r.blackhole?'BLACK HOLE ACTIVE':t<(r.nextBlackhole??(a.training&&!a.devRealTiming?350:12000))?'BLACK HOLE '+secs(r.nextBlackhole??(a.training&&!a.devRealTiming?350:12000)):'BLACK HOLE READY';
  return [d,q];
 }
 function drawArmouryFx(ctx,a){
