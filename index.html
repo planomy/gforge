@@ -4570,6 +4570,12 @@
 @keyframes gb-nest-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes gb-nest-shadow{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(.84);opacity:.58}}
 @media(prefers-reduced-motion:reduce){.gb-command .gb-cinematic-header .critter-slot .critter-slot-base,.gb-command .gb-cinematic-header .critter-slot .critter-slot-visual::after{animation:none!important}}
+</style><style>
+/* Leave headroom for the taller occupied nest artwork without moving the header. */
+.gb-command .gb-cinematic-header .critter-slot-visual{top:7px}
+.gb-command .gb-cinematic-header .critter-slot.egg .critter-slot-base{object-position:center bottom}
+.gb-command .gb-cinematic-header .critter-slot.empty .critter-slot-base{object-position:center bottom}
+@media(max-width:1100px){.gb-command .gb-cinematic-header .critter-slot-visual{top:5px}}
 </style></head>
 <body>
 <div class="splash" id="splash" role="dialog" aria-label="Granny Boom intro">
