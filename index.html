@@ -10642,7 +10642,7 @@ function fireCockpitBaseAmmo(ports, aim, weapon) {
           type: 'pellet', w: 5, h: 5, speed: 0.78 + Math.random() * 0.12,
           aimOx: ox + (Math.random() - 0.5) * 18,
           aimOy: (Math.random() - 0.5) * 24,
-          color: col, life: 420 + Math.random() * 120, explodeR: 52, dmg: 1
+          color: col, life: 420 + Math.random() * 120, explodeR: 28, dmg: 0.4
         });
       }
     }
@@ -10656,15 +10656,15 @@ function fireCockpitBaseAmmo(ports, aim, weapon) {
         spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
           type: 'shell', w: 12, h: 20, speed: 0.68,
           aimOx: (i - (n - 1) / 2) * 28 + (extraFan ? (i ? 40 : -40) : 0),
-          color: col, life: 900, explodeR: 58, dmg: 2
+          color: col, life: 900, explodeR: 58, dmg: 3.4
         });
       }
       if (extraFan && !twin) {
         spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
-          type: 'shell', w: 10, h: 18, speed: 0.62, aimOx: -48, color: col, explodeR: 50, dmg: 2
+          type: 'shell', w: 10, h: 18, speed: 0.62, aimOx: -48, color: col, explodeR: 50, dmg: 3.4
         });
         spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
-          type: 'shell', w: 10, h: 18, speed: 0.62, aimOx: 48, color: col, explodeR: 50, dmg: 2
+          type: 'shell', w: 10, h: 18, speed: 0.62, aimOx: 48, color: col, explodeR: 50, dmg: 3.4
         });
       }
     }
@@ -10680,7 +10680,7 @@ function fireCockpitBaseAmmo(ports, aim, weapon) {
           type: 'candy_rocket', w: 10, h: 22, speed: 0.55,
           aimOx: (i - (n - 1) / 2) * 36 + (Math.random() - 0.5) * 20,
           color: hue, rocketHue: hue, rocketVariant: variant,
-          life: 1600, explodeR: 78, dmg: 2
+          life: 1600, explodeR: 78, dmg: 8
         });
       }
     }
@@ -10690,11 +10690,11 @@ function fireCockpitBaseAmmo(ports, aim, weapon) {
     for (const p of ports) {
       spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
         type: 'rail', w: 3, h: 18, speed: 1.35 / boost, pierce: true,
-        color: col, dmg: 1
+        color: col, dmg: 1.125
       });
       if (extraFan) {
-        spawnArcHudBullet(p.x, p.y, aim.x, aim.y, { type: 'rail', w: 3, h: 16, speed: 1.2, pierce: true, aimOx: -50, color: col });
-        spawnArcHudBullet(p.x, p.y, aim.x, aim.y, { type: 'rail', w: 3, h: 16, speed: 1.2, pierce: true, aimOx: 50, color: col });
+        spawnArcHudBullet(p.x, p.y, aim.x, aim.y, { type: 'rail', w: 3, h: 16, speed: 1.2, pierce: true, aimOx: -50, color: col, dmg: 1.125 });
+        spawnArcHudBullet(p.x, p.y, aim.x, aim.y, { type: 'rail', w: 3, h: 16, speed: 1.2, pierce: true, aimOx: 50, color: col, dmg: 1.125 });
       }
     }
     return;
@@ -10703,14 +10703,14 @@ function fireCockpitBaseAmmo(ports, aim, weapon) {
     for (const p of ports) {
       spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
         type: 'plasma', w: 12, h: 12, speed: 0.62, color: col,
-        life: 900, explodeR: 44, dmg: 1
+        life: 900, explodeR: 44, dmg: 1.8
       });
       if (twin || extraFan) {
         spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
-          type: 'plasma', w: 10, h: 10, speed: 0.58, aimOx: twin ? -28 : -55, color: col, explodeR: 40
+          type: 'plasma', w: 10, h: 10, speed: 0.58, aimOx: twin ? -28 : -55, color: col, explodeR: 40, dmg: 1.8
         });
         spawnArcHudBullet(p.x, p.y, aim.x, aim.y, {
-          type: 'plasma', w: 10, h: 10, speed: 0.58, aimOx: twin ? 28 : 55, color: col, explodeR: 40
+          type: 'plasma', w: 10, h: 10, speed: 0.58, aimOx: twin ? 28 : 55, color: col, explodeR: 40, dmg: 1.8
         });
       }
     }
