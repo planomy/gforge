@@ -1,23 +1,112 @@
-/** Dialogue Forge — 6 conversation screens, Check → green/red → Next → reward. */
+/** Dialogue Forge: six progressive missions, six sets each, six decisions per set.
+ * Double speech marks are used consistently for this course; single marks are also a valid convention.
+ * Each turn has a complete dialogue selection and a separate, contextual craft check. */
 (function (global) {
-  const SLOT_ORDER = ['line', 'tag'];
-  const original=global.SLICE_MISSIONS['dialogue-first-contact-quips'];
-  original.title='First Contact';original.opener='Speech marks and dialogue tags';
-  const packs=[["Garden Patrol",1,"Speech marks and full stops",[["Missing rake","Where is my rake?","I borrowed it for the antenna.","Bring it back immediately!"],["Duck pond","Keep away from the ducks!","I am only counting them.","How many have you counted?"],["Letterbox","Who sent this parcel?","The label says Doompickle.","Open it carefully!"],["The lawn","Stop digging up my roses!","I thought they were radio towers.","Do radio towers have petals?"],["Greenhouse","Did you water the tomatoes with rocket fuel?","That may explain the smoke.","Turn off the pump!"],["Back gate","Close the gate before the ducks escape!","The latch is broken.","Where is the spanner?"]]],["Alien Interviews",2,"Questions, exclamations and dialogue tags",[["First interview","Where did you come from?","I travelled from the moon.","You landed in my compost heap!"],["The disguise","Why are you wearing my hat?","It helps me blend in.","Your antenna is sticking out."],["Strange language","Do you speak Martian?","I speak fluent cupcake.","That is not a language."],["The souvenir","May I take a souvenir?","Leave my garden gnome alone!","I will take a photograph instead."],["Space map","Which planet is that?","That is my home planet.","Mark it on the map."],["Farewell","Will you visit us one day?","Only if you have a decent oven.","Safe travels!"]]],["Emergency Channel",2,"Punctuation in urgent exchanges",[["The alarm","Which sector is under attack?","The northern fence has fallen.","Sound the alarm!"],["Overheating","Is the engine overheating?","The temperature gauge is flashing.","Switch off the power!"],["Airlock","Can you reach the emergency lever?","The door is stuck.","Stand back!"],["Rescue","Where is the missing cadet?","I can hear a radio signal.","Follow that sound!"],["Storm","Are the windows secure?","The wind has loosened the latch.","Hold on tightly!"],["Landing","Can we land on that field?","The ground looks clear.","Lower the landing gear!"]]],["Secret Signals",3,"Speech punctuation and reporting clauses",[["Codebook","What does this symbol mean?","It marks the hidden entrance.","Keep the codebook safe."],["Invisible scout","Can anyone see the scout?","I can see its footprints.","Watch the doorway!"],["Locked room","Who has the spare key?","I left it on the bench.","Check under the radio."],["Disappearing map","Did the map just vanish?","The screen has turned blank.","Try the backup switch."],["Strange recording","Is that Granny's voice?","It sounds like a recording.","Play it again."],["Secret password","What is the password?","The clue is on the cupcake.","Do not eat the clue!"]]],["Final Negotiations",3,"Dialogue in a sustained exchange",[["Palace gate","Who guards the palace?","Commander Doompickle is inside.","Tell him Granny has arrived!"],["The treaty","Will you stop invading the garden?","I need somewhere to park.","Use the empty paddock."],["Cupcake bargain","How many cupcakes do you want?","Six would be sufficient.","You can have three."],["Peace talks","Will your fleet leave Earth?","We will return to the moon.","Then we have a deal."],["The apology","Who broke the greenhouse?","My robot misread the instructions.","Please repair the glass."],["Return home","Are we ready to go home?","The engines are charged.","Next stop, Granny's garden!"]]]];
-  function makeTurn(speaker,text){
-    const punctuation=text.slice(-1), stem=text.slice(0,-1);
-    const correctLine='"'+stem+(punctuation==='.'?',':punctuation)+'"';
-    const wrongLine='"'+stem+'"'+(punctuation==='.'?',':punctuation);
-    const noQuotes=stem+(punctuation==='.'?',':punctuation);
-    const who=speaker==='Granny'?'Granny':speaker==='Alien'?'the alien':'the cadet';
-    const verb=punctuation==='?'?'asked':punctuation==='!'?'called':'said';
-    const tag=who+' '+verb;
-    return {speaker,line:{correct:0,options:[{text:correctLine},{text:wrongLine,why:'Keep punctuation inside the speech marks.'},{text:noQuotes,why:'Add speech marks.'}]},tag:{correct:0,options:[{text:tag+'.'},{text:tag,why:'Finish the tag with a full stop.'},{text:tag+',',why:'A completed tag needs a full stop.'}]}};
+  const SLOT_ORDER=['line','tag'];
+  const packs=[
+  [
+    "First Contact",
+    1,
+    "Speech marks, statements and reporting clauses after speech",
+    "# First contact\nafter|Granny|Put that ray gun away|Granny snapped\nafter|Alien|We come in peace|the alien replied\nafter|Cadet|The scanner is clear|the cadet reported\n# Sticky fingers\nafter|Granny|Leave my cupcakes alone|Granny warned\nafter|Alien|I only wanted one|the alien admitted\nafter|Cadet|The tray is missing|the cadet whispered\n# Treaty muffins\nafter|Alien|We would like a treaty|the alien explained\nafter|Granny|You can have muffins after the treaty|Granny said\nafter|Cadet|I will write that down|the cadet promised\n# Who blinks first\nafter|Cadet|The lasers are still charged|the cadet reported\nafter|Granny|Then we will wait|Granny replied\nafter|Alien|I have switched them off|the alien muttered\n# Cupcake diplomacy\nafter|Granny|Pass the tray slowly|Granny instructed\nafter|Alien|The pink one looks delicious|the alien remarked\nafter|Cadet|It tastes like strawberries|the cadet explained\n# Deal sealed\nafter|Cadet|The treaty is signed|the cadet announced\nafter|Granny|Now you can leave my lawn|Granny said\nafter|Alien|We will return next year|the alien promised"
+  ],
+  [
+    "Garden Patrol",
+    1,
+    "Questions, exclamations and reporting clauses before speech",
+    "# Missing rake\nquestion|Granny|Where is my rake|Granny asked\nbefore|Alien|I borrowed it for the antenna|The alien explained\nexclaim|Granny|Bring it back immediately|Granny shouted\n# Duck pond\nbeforeQuestion|Granny|Why are the ducks following you|Granny asked\nafter|Alien|I have a pocket full of crumbs|the alien confessed\nbeforeExclaim|Granny|Stop feeding them cupcakes|Granny cried\n# Letterbox\nquestion|Cadet|Who sent this parcel|the cadet asked\nbefore|Alien|The label says Doompickle|The alien replied\nbeforeExclaim|Granny|Open it carefully|Granny called\n# The lawn\nexclaim|Granny|Stop digging up my roses|Granny yelled\nbefore|Alien|I thought they were radio towers|The alien admitted\nquestion|Granny|Do radio towers have petals|Granny asked\n# Greenhouse\nbeforeQuestion|Granny|Did you water the tomatoes with rocket fuel|Granny asked\nafter|Alien|That may explain the smoke|the alien muttered\nexclaim|Cadet|Turn off the pump|the cadet shouted\n# Back gate\nbeforeExclaim|Granny|Close the gate before the ducks escape|Granny cried\nbefore|Alien|The latch is broken|The alien explained\nquestion|Cadet|Where is the spanner|the cadet asked"
+  ],
+  [
+    "Alien Interviews",
+    2,
+    "Split dialogue: interruptions within a sentence and between sentences",
+    "# First interview\nsplit|Granny|If you came from the Moon|why did you land in my compost heap|Granny asked|?\nbetween|Alien|The steering failed|I could not avoid the garden|the alien admitted|.\nsplit|Cadet|When we repair your ship|you can try again|the cadet explained|.\n# The disguise\nsplit|Granny|If you want to blend in|you need to hide that antenna|Granny advised|.\nbetween|Alien|I borrowed your hat|It almost fits|the alien explained|.\nsplit|Cadet|Although the hat is enormous|the antenna still sticks out|the cadet observed|.\n# Strange language\nbetween|Granny|I cannot understand you|Do you speak English|Granny said|?\nsplit|Alien|If you speak slowly|I can translate your words|the alien replied|.\nbetween|Cadet|The translator is working|Try a simple question|the cadet suggested|.\n# The souvenir\nsplit|Alien|Before I leave|may I take a souvenir|the alien asked|?\nsplit|Granny|If you touch my garden gnome|you will regret it|Granny warned|.\nbetween|Alien|I understand|I will take a photograph instead|the alien replied|.\n# Space map\nbetween|Cadet|Here is the map|Which planet is yours|the cadet said|?\nsplit|Alien|If you look beside the red star|you will see my home|the alien explained|.\nsplit|Granny|When you mark the route|avoid the asteroid belt|Granny advised|.\n# Farewell\nsplit|Granny|If you return next year|will you bring your friends|Granny asked|?\nbetween|Alien|Perhaps|They love your cooking|the alien replied|.\nbetween|Cadet|The engines are ready|Have a safe journey|the cadet announced|!"
+  ],
+  [
+    "Emergency Channel",
+    2,
+    "Distinguish action beats from speech tags; vary their position",
+    "# The alarm\nbeatAfter|Cadet|The northern fence has fallen|The cadet pointed at the monitor|.\nbeatBefore|Granny|Sound the alarm|Granny grabbed her helmet|!\ntagBeat|Alien|I can repair the fence|the alien promised|The alien lifted a toolbox|.\n# Overheating\nbeatBefore|Granny|Is the engine overheating|Granny studied the gauge|?\nbeatAfter|Cadet|The temperature is rising|The cadet wiped his forehead|.\ntagBeat|Alien|Switch off the power|the alien shouted|The alien reached for the switch|!\n# Airlock\nbeatAfter|Granny|Can you reach the emergency lever|Granny pressed her face to the window|?\nbeatBefore|Cadet|The door is stuck|The cadet tugged the handle|.\ntagBeat|Alien|Stand back|the alien called|The alien raised a shield|!\n# Rescue\nbeatBefore|Granny|Where is the missing pilot|Granny scanned the horizon|?\nbeatAfter|Alien|I can hear a radio signal|The alien adjusted his headset|.\ntagBeat|Cadet|Follow that sound|the cadet urged|The cadet ran towards the hangar|!\n# Storm\nbeatAfter|Granny|Are the windows secure|Granny glanced at the clouds|?\ntagBeat|Alien|The latch is loose|the alien explained|The alien gripped the window frame|.\nbeatBefore|Cadet|Hold on tightly|The cadet pulled the safety strap across his chest|!\n# Landing\nbeatBefore|Granny|Can we land on that field|Granny pointed through the windscreen|?\nbeatAfter|Alien|The ground looks clear|The alien lowered the scanner|.\ntagBeat|Cadet|Lower the landing gear|the cadet ordered|The cadet moved the lever|!"
+  ],
+  [
+    "Secret Signals",
+    3,
+    "Speaker changes, paragraph breaks, clear attribution and purposeful dialogue",
+    "# Codebook\nGranny|Choose the sentence with correctly punctuated speech.|\"What does this symbol mean?\" Granny asked.|\"What does this symbol mean?\", Granny asked.|\"What does this symbol mean\"? Granny asked.|Keep the question mark inside the speech marks; do not add a comma.|The alien replies. Where should its reply begin?|In a new paragraph|In the middle of Granny's speech|Inside Granny's speech marks|A change of speaker normally starts a new paragraph.\nAlien|Choose the clear reply.|\"It marks the hidden entrance,\" the alien explained.|\"It marks the hidden entrance.\" the alien explained.|\"It marks the hidden entrance,\" The alien explained.|Use a comma before a following speech tag and lowercase the common noun.|What useful information does the alien's reply supply?|The symbol identifies an entrance.|The alien has lost the book.|The entrance is already open.|Dialogue can give readers information needed for the next event.\nCadet|Choose the correctly punctuated action beat.|The cadet closed the book. \"Keep this safe.\"|The cadet closed the book, \"Keep this safe.\"|The cadet closed the book \"Keep this safe.\"|Closing a book is an action; finish that sentence before the speech.|Only the cadet is holding the book. Which detail shows who is speaking without a tag?|The cadet closed the book.|Someone made a sound.|A light flashed outside.|A nearby action by a named character can identify the speaker.\n# Invisible scout\nGranny|Choose Granny's complete question.|\"Can anyone see the scout?\" Granny asked.|\"Can anyone see the scout,\" Granny asked?|\"Can anyone see the scout?\" granny asked.|A direct spoken question takes a question mark, and a proper name keeps its capital.|Which reply advances the search rather than changing the subject?|I can see fresh footprints.|I enjoy eating cake.|My radio is blue.|Useful dialogue contributes to the current problem.\nAlien|Choose the correctly written reply.|\"I can see its footprints,\" the alien said.|\"I can see its footprints.\" the alien said.|\"I can see its footprints,\" the alien said,|A comma joins statement speech to its tag; finish the tag with a full stop.|In this two-person exchange, Granny asks and the alien answers in a new paragraph. When could the tag be omitted?|When the alternating speakers are unmistakable|Whenever the reply has a comma|Only when the character is shouting|Tags can be omitted when the reader can confidently identify the speaker.\nCadet|Choose the cadet's warning.|\"Watch the doorway!\" the cadet called.|\"Watch the doorway!\", the cadet called.|\"Watch the doorway\"! the cadet called.|Keep the exclamation mark inside the speech marks with no extra comma.|A third speaker joins the exchange. What helps avoid confusion?|Identify the cadet in the new paragraph.|Remove all speaker names.|Put the warning in the alien's paragraph.|When another speaker joins, clear attribution matters.\n# Locked room\nGranny|Choose the correct tag before speech.|Granny asked, \"Who has the spare key?\"|Granny asked. \"Who has the spare key,\"|Granny asked \"Who has the spare key?\"|A tag before speech takes a comma; the question mark closes the spoken question.|Which reply gives a useful clue about the missing key?|I left it on the bench.|I have three cousins.|The floor is made of wood.|Dialogue should contribute relevant information.\nAlien|Choose the reply with an action beat after it.|\"I left it on the bench.\" The alien checked his pockets.|\"I left it on the bench,\" the alien checked his pockets.|\"I left it on the bench.\" the alien checked his pockets.|Checking pockets is an action, not a reporting clause.|What does checking his pockets suggest, without proving it?|He may be unsure where the key is.|He has definitely destroyed the key.|He has never seen a key.|An action can hint at a character's uncertainty.\nCadet|Choose a correctly punctuated direction.|\"Check under the radio,\" the cadet suggested.|\"Check under the radio\". the cadet suggested.|\"Check under the radio,\" The cadet suggested.|Use a comma inside the speech marks and lowercase the common noun in the tag.|The alien finds the key after this direction. Which reply moves the story forward?|Found it! Let's open the door.|I wonder what a radio is.|I used to own a bench.|The next reply should respond to the discovery and move the plot along.\n# Disappearing map\nGranny|Choose the correctly punctuated question.|\"Did the map just vanish?\" Granny asked.|\"Did the map just vanish\"? Granny asked.|\"Did the map just vanish?\" Granny asked,|The question mark belongs inside; the reporting clause ends with a full stop.|Which reply provides evidence of the problem?|The screen has turned blank.|The map is my favourite colour.|I like your boots.|A relevant response makes an exchange coherent.\nAlien|Choose the line with an action before the speech.|The alien tapped the screen. \"It has turned blank.\"|The alien tapped the screen, \"It has turned blank.\"|The alien tapped the screen. \"it has turned blank.\"|A separate action ends with a full stop and the new spoken sentence starts with a capital.|What is the effect of the tapping action?|It shows the alien attempting to investigate.|It proves the map was stolen.|It identifies Granny as the speaker.|An action can reveal an attempt or reaction without explaining it.\nCadet|Choose the correct reply with a split tag.|\"If the main screen has failed,\" the cadet suggested, \"try the backup switch.\"|\"If the main screen has failed,\" the cadet suggested. \"try the backup switch.\"|\"If the main screen has failed\", the cadet suggested, \"Try the backup switch.\"|Commas surround the tag inside one interrupted sentence; continue with lowercase try.|Why is this reply useful?|It proposes a solution to the problem.|It repeats the problem without adding anything.|It tells the reader the cadet's age.|Dialogue can introduce the next action.\n# Strange recording\nGranny|Choose the properly punctuated question.|\"Is that my voice?\" Granny asked.|\"Is that my voice,\" Granny asked.|\"Is that my voice?\" Granny asked?|A direct question keeps its question mark in speech; the tag ends with a full stop.|The alien answers after Granny. Choose the standard layout.|Start the alien's reply in a new paragraph.|Continue inside Granny's quotation.|Write the reply before Granny's question.|Give a new speaker a new paragraph.\nAlien|Choose the reply with a speech tag before it.|The alien replied, \"It sounds like a recording.\"|The alien replied \"It sounds like a recording.\"|The alien replied, \"it sounds like a recording.\"|Use a comma after the introductory tag and capitalise the spoken sentence.|Which replacement for said explicitly shows that this line responds to a question?|replied|shouted|sang|Replied describes a response; the other verbs describe manner of delivery.\nCadet|Choose the correctly written command and action.|\"Play it again.\" The cadet reached for the controls.|\"Play it again,\" the cadet reached for the controls.|\"Play it again.\" the cadet reached for the controls.|The cadet's movement is a new sentence, not a speech tag.|What does the command and movement together reveal?|The cadet intends to investigate further.|The cadet has solved the mystery.|The cadet cannot hear.|Speech and action can show a character's intention.\n# Secret password\nGranny|Choose the properly punctuated question.|Granny asked, \"What is the password?\"|Granny asked \"What is the password?\"|Granny asked, \"What is the password\"?|Put a comma after the opening tag and the question mark inside speech.|Which answer creates a useful mystery?|The clue is on the cupcake.|I had breakfast at seven.|There are five chairs in the room.|A relevant clue creates a question the reader wants answered.\nAlien|Choose the clear reply with a following tag.|\"The clue is on the cupcake,\" the alien whispered.|\"The clue is on the cupcake.\" the alien whispered.|\"The clue is on the cupcake\", the alien whispered.|A statement before a following tag takes a comma inside the speech marks.|The clue is a secret. Which reporting verb best conveys a quiet voice?|whispered|bellowed|announced|Whispered explicitly describes quiet speech.\nCadet|Choose the correct warning.|\"Do not eat the clue!\" the cadet cried.|\"Do not eat the clue!\", the cadet cried.|\"Do not eat the clue!\" The cadet cried.|Keep the exclamation inside and the common-noun reporting clause lowercase.|Which continuation preserves the humour and progresses the search?|The alien froze with the cupcake halfway to his mouth.|The cadet explained the history of spoons.|Granny began describing the weather.|A relevant action can deliver humour while advancing the scene."
+  ],
+  [
+    "Final Negotiations",
+    3,
+    "Edit narrative dialogue for punctuation, tension, character and plot",
+    "# Palace gate\nGranny|Choose the opening that combines action and dialogue correctly.|Granny gripped the gate. \"Who guards the palace?\"|Granny gripped the gate, \"Who guards the palace?\"|Granny gripped the gate. \"Who guards the palace\"?|A physical action is its own sentence; put the question mark inside speech.|Which detail best suggests Granny is tense without naming the emotion?|Her knuckles whitened around the bars.|The gate was made of metal.|She had visited last Tuesday.|A physical reaction can show tension indirectly.\nAlien|Choose the answer with a split reporting clause.|\"Although the gate is locked,\" the alien explained, \"Doompickle is waiting inside.\"|\"Although the gate is locked,\" the alien explained. \"Doompickle is waiting inside.\"|\"Although the gate is locked\", the alien explained, \"Doompickle is waiting inside.\"|A single interrupted sentence needs commas around its reporting clause.|What does this answer establish for the reader?|Doompickle is present, but access is blocked.|Doompickle has left the palace.|The gate is already open.|The exchange sets up an obstacle and the next goal.\nCadet|Choose the line that correctly combines speech and a following action.|\"Tell him Granny has arrived!\" The cadet knocked on the gate.|\"Tell him Granny has arrived!\", the cadet knocked on the gate.|\"Tell him Granny has arrived!\" the cadet knocked on the gate.|Knocking is a separate action and starts with a capital.|Which response would increase suspense while the visitors wait?|A bolt slid back somewhere in the darkness.|The cadet listed his favourite school subjects.|Granny explained how to make toast.|An unseen movement creates anticipation at the gate.\n# The treaty\nGranny|Choose the correctly written opening question.|\"Will you stop invading my garden?\" Granny asked.|\"Will you stop invading my garden\", Granny asked?|\"Will you stop invading my garden?\" Granny asked,|A question mark belongs inside the speech marks, and the tag ends with a full stop.|Which action would best suggest Granny refuses to be intimidated?|She planted both feet and met his gaze.|She counted three flowerpots.|She looked up the word garden.|Purposeful body language can suggest confidence.\nDoompickle|Choose the correctly punctuated statement and action.|\"I need somewhere to park.\" Doompickle folded his arms.|\"I need somewhere to park,\" Doompickle folded his arms.|\"I need somewhere to park.\" doompickle folded his arms.|Folding arms is an action, not a speaking verb.|Which detail would reveal a practical motive rather than pure malice?|My fleet has nowhere to refuel.|I enjoy destroying everything.|I never need fuel.|Dialogue can reveal the reason behind a character's behaviour.\nGranny|Choose the offer with the tag in the middle.|\"If you leave my garden alone,\" Granny proposed, \"you can use the empty paddock.\"|\"If you leave my garden alone,\" Granny proposed. \"you can use the empty paddock.\"|\"If you leave my garden alone\", Granny proposed, \"you can use the empty paddock.\"|Commas separate an interruption in one conditional sentence.|How does Granny's offer advance the plot?|It gives Doompickle a reason to agree to peace.|It introduces a completely unrelated problem.|It makes the conflict worse without offering anything.|A conditional offer can move a negotiation towards resolution.\n# Cupcake bargain\nDoompickle|Choose the correctly punctuated question.|Doompickle asked, \"How many cupcakes can I have?\"|Doompickle asked \"How many cupcakes can I have?\"|Doompickle asked, \"How many cupcakes can I have\"?|A tag before speech takes a comma and the question mark goes inside.|Which detail would show that Doompickle is eager?|He eyed the tray and licked his lips.|He turned his back on the tray.|He complained about the weather.|A small action can reveal desire.\nGranny|Choose the correct exchange with an action between sentences.|\"Three.\" Granny pulled the tray closer. \"Not six.\"|\"Three,\" Granny pulled the tray closer, \"Not six.\"|\"Three.\" granny pulled the tray closer. \"Not six.\"|The action is a complete sentence between two separately punctuated spoken sentences.|What do Granny's short replies suggest?|She is firm about the limit.|She has forgotten the number.|She is asking for more cupcakes.|Short, decisive speech can reveal a character's attitude.\nDoompickle|Choose the line with correct punctuation.|\"Three will do,\" Doompickle conceded.|\"Three will do.\" Doompickle conceded.|\"Three will do\", Doompickle conceded.|Conceded is a reporting verb; place the comma inside the speech marks.|Which verb most precisely suggests that he has given up his original demand?|conceded|whispered|asked|Conceded indicates reluctant agreement or acceptance.\n# Peace talks\nGranny|Choose the correctly punctuated interrupted question.|\"If we sign this treaty,\" Granny asked, \"will your fleet leave Earth?\"|\"If we sign this treaty,\" Granny asked. \"Will your fleet leave Earth?\"|\"If we sign this treaty\", Granny asked, \"will your fleet leave Earth?\"|A split conditional question remains one sentence with commas around the tag.|Which statement would most clearly establish Granny's goal?|I want your fleet to leave Earth peacefully.|I want a different colour of pen.|I wonder how tall the palace is.|A clear goal helps readers understand the stakes.\nDoompickle|Choose the correct reply with an action beat.|Doompickle studied the treaty. \"We will return to the Moon.\"|Doompickle studied the treaty, \"We will return to the Moon.\"|Doompickle studied the treaty. \"we will return to the Moon.\"|Separate the physical action and capitalise the spoken sentence.|Which action most strongly signals he accepts the agreement?|He signed his name beneath Granny's.|He folded the unsigned treaty and walked away.|He hid the pen under his chair.|An action can confirm a decision without more explanatory dialogue.\nCadet|Choose the correctly written report.|\"The treaty is signed,\" the cadet announced.|\"The treaty is signed.\" the cadet announced.|\"The treaty is signed,\" The cadet announced.|Use a comma before the lowercase reporting clause.|What does the report contribute to the scene?|It confirms the agreement is complete.|It introduces a new enemy.|It explains the treaty has failed.|A brief report can mark a turning point in the plot.\n# The apology\nGranny|Choose the correct line.|\"Who broke the greenhouse?\" Granny asked.|\"Who broke the greenhouse?\", Granny asked.|\"Who broke the greenhouse?\" Granny asked?|A spoken question takes its own question mark; the tag ends with a full stop.|Which reply directly accepts responsibility?|My robot did it. I gave the wrong instructions.|Greenhouses are made of glass.|I like your tomatoes.|A response that acknowledges responsibility develops the conflict.\nDoompickle|Choose the line with a tag between two spoken sentences.|\"My robot broke it,\" Doompickle admitted. \"I am sorry.\"|\"My robot broke it,\" Doompickle admitted, \"I am sorry.\"|\"My robot broke it\", Doompickle admitted. \"I am sorry.\"|The tag ends the first sentence; the next spoken sentence begins with a capital.|Which action reinforces the apology without telling readers he is sorry again?|He collected the broken glass and fetched a repair kit.|He kicked another pane of glass.|He laughed and walked away.|An action consistent with an apology can demonstrate sincerity.\nGranny|Choose the correct speech and action.|\"Please repair the glass.\" Granny handed him a broom.|\"Please repair the glass,\" Granny handed him a broom.|\"Please repair the glass.\" granny handed him a broom.|Handing over a broom is an action, not a speech tag.|Which continuation resolves the greenhouse problem?|Doompickle replaced the broken panes before sunset.|The broken glass remained scattered across the garden.|Granny forgot that the greenhouse existed.|A resolution addresses the problem raised earlier.\n# Return home\nCadet|Choose the correctly written opening question.|\"Are we ready to go home?\" the cadet asked.|\"Are we ready to go home?\" The cadet asked.|\"Are we ready to go home,\" the cadet asked?|The common noun in a following tag stays lowercase, even after a question mark.|Which detail connects this ending to the earlier emergency?|The repaired engines hummed steadily.|A strange new castle appeared.|The cadet began a lesson on fractions.|A reference to a resolved problem can give the ending cohesion.\nAlien|Choose the correct response with an action before speech.|The alien checked the gauges. \"The engines are charged.\"|The alien checked the gauges, \"The engines are charged.\"|The alien checked the gauges. \"the engines are charged.\"|Separate the action and begin the spoken sentence with a capital.|What does the gauge check add to the dialogue?|It gives a reason to trust the alien's report.|It proves a new invasion has begun.|It changes who is speaking.|An action can support the credibility of a spoken claim.\nGranny|Choose the correct final line.|\"Next stop, my garden!\" Granny announced.|\"Next stop, my garden!\", Granny announced.|\"Next stop, my garden\"! Granny announced.|Keep the exclamation mark inside the quotation marks, without an extra comma.|Which ending echoes Granny's original concern and closes the story?|She smiled. \"And nobody touches my cupcakes.\"|She began an unrelated lecture on trains.|A new villain appeared without explanation.|Echoing an earlier concern can provide a satisfying narrative ending."
+  ]
+];
+  const slot=(prompt,correct,wrong1,wrong2,hint)=>({prompt,correct:0,hint,options:[{text:correct},{text:wrong1,why:hint},{text:wrong2,why:hint}]});
+  const quote=s=>'"'+s+'"';
+  const upper=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  function foundational(parts){
+    const [type,speaker,spoken,tag]=parts;
+    const before=type.startsWith('before');
+    const punct=/question/i.test(type)?'?':/exclaim/i.test(type)?'!':'.';
+    const end=before?punct:punct==='.'?',':punct;
+    const line=before?tag+', '+quote(spoken+end):quote(spoken+end)+' '+tag+'.';
+    const bad1=before?tag+' '+quote(spoken+end):quote(spoken)+end+' '+tag+'.';
+    const bad2=before?tag+', '+quote(spoken)+end:spoken+end+' '+tag+'.';
+    const hint=before?'Use a comma after the introductory speech tag, then enclose the spoken sentence and its punctuation in speech marks.':'Enclose spoken words in speech marks. '+(punct==='.'?'Use a comma inside the closing speech mark before a following tag.':'Keep the '+(punct==='?'?'question mark':'exclamation mark')+' inside the speech marks; do not add a comma.')+' Finish the tag with a full stop.';
+    const craft=before?slot('Which part is the reporting clause?',tag,spoken,spoken.split(' ').slice(-1)[0],'The reporting clause identifies who speaks and may describe how they speak. Here it comes before the quotation.'):
+      punct==='?'?slot('Which punctuation belongs inside the speech marks at the end of this question?','Question mark (?)','Full stop (.)','Comma (,)','A direct spoken question ends with a question mark even when a reporting clause follows.'):
+      punct==='!'?slot('Which mark preserves the force of this exclamation?','Exclamation mark (!)','Question mark (?)','Comma (,)','An exclamation mark can show forceful speech; keep it inside the speech marks.'):
+      slot('Which is the correctly finished reporting clause?',tag+'.',tag,tag+',','Finish the reporting clause with a full stop. The words spoken aloud are inside the speech marks.');
+    return {speaker,line:slot('Choose the correctly punctuated dialogue.',line,bad1,bad2,hint),tag:craft};
   }
-  const missions=[original,...packs.map((p,i)=>({id:'dialogue-mission-'+(i+2),strand:'dialogue',strandName:'Dialogue Forge',title:p[0],level:p[1],opener:p[2],reward:'dialogue',screens:p[3].map((s,j)=>({id:'s'+(j+1),title:s[0],turns:s.slice(1).map((line,k)=>makeTurn(['Granny','Alien','Cadet'][k],line))}))}))];
+  function splitTurn(parts){
+    const [type,speaker,a,b,tag,end]=parts;
+    const between=type==='between';
+    const correct=quote(a+',')+' '+tag+(between?'. ':', ')+quote(b+end);
+    const wrong1=quote(a)+', '+tag+(between?'. ':', ')+quote(b+end);
+    const wrong2=quote(a+',')+' '+tag+(between?', ':'. ')+quote(b+end);
+    const hint=between?'The reporting clause ends the first spoken sentence. Use a full stop after the tag and begin the next spoken sentence with a capital.':'This is one interrupted sentence. Put a comma inside the first speech marks and another after the tag, then continue the sentence with lowercase.';
+    return {speaker,line:slot('Choose the correct split dialogue.',correct,wrong1,wrong2,hint),tag:slot('What happens immediately after the reporting clause?',between?'A full stop, then a new spoken sentence':'A comma, then the continuation of the same sentence',between?'A comma, then the continuation of the same sentence':'A full stop, then a new spoken sentence','A question mark outside the speech marks',hint)};
+  }
+  function actionTurn(parts){
+    const [type,speaker,spoken,tagOrBeat,beatOrEnd,maybeEnd]=parts;
+    const both=type==='tagBeat', before=type==='beatBefore', end=both?maybeEnd:beatOrEnd;
+    const beat=both?beatOrEnd:tagOrBeat;
+    let correct,wrong1,wrong2;
+    if(both){
+      correct=quote(spoken+(end==='.'?',':end))+' '+tagOrBeat+'. '+beat+'.';
+      wrong1=quote(spoken+(end==='.'?',':end))+' '+tagOrBeat+', '+beat+'.';
+      wrong2=quote(spoken+(end==='.'?',':end))+', '+tagOrBeat+'. '+beat+'.';
+    }else if(before){
+      correct=beat+'. '+quote(spoken+end);
+      wrong1=beat+', '+quote(spoken+end);
+      wrong2=beat+' '+quote(spoken+end);
+    }else{
+      correct=quote(spoken+end)+' '+beat+'.';
+      wrong1=quote(spoken+(end==='.'?',':end))+', '+beat+'.';
+      wrong2=quote(spoken+(end==='.'?',':end))+' '+beat.charAt(0).toLowerCase()+beat.slice(1)+'.';
+      // Proper names stay capitalised even in erroneous variants; ensure distinct, unambiguously broken option.
+      if(end!=='.')wrong2=quote(spoken)+end+' '+beat+'.';
+      else if(wrong2===correct)wrong2=quote(spoken)+'. '+beat+'.';
+    }
+    const hint='An action beat describes what a character does, not how they speak. Give the action its own complete sentence. '+(both?'The speech tag connects to the quotation; the action follows as a separate sentence.':'Do not connect the action to speech with a reporting-clause comma.');
+    return {speaker,line:slot('Choose the dialogue with the action beat correctly punctuated.',correct,wrong1,wrong2,hint),tag:both?slot('Which part is the action beat?',beat,tagOrBeat,spoken,'The action beat describes physical movement; the reporting clause identifies the act of speaking.'):slot('Which sentence describes an action rather than speech?',beat,spoken,'The character said something','An action beat describes what the character does, not what they say.')};
+  }
+  function authored(parts){
+    const [speaker,p,c,a,b,h,p2,c2,a2,b2,h2]=parts;
+    return {speaker,line:slot(p,c,a,b,h),tag:slot(p2,c2,a2,b2,h2)};
+  }
+  const missions=packs.map(([title,level,opener,data],i)=>({
+    id:i===0?'dialogue-first-contact-quips':'dialogue-mission-'+(i+1),strand:'dialogue',strandName:'Dialogue Forge',title,level,opener,reward:'dialogue',
+    screens:data.trim().split(/^# /m).filter(Boolean).map((block,j)=>{
+      const [title,...rows]=block.trim().split('\n');
+      return {id:'s'+(j+1),title,turns:rows.map(row=>{
+        const p=row.split('|');
+        return i<2?foundational(p):i===2?splitTurn(p):i===3?actionTurn(p):authored(p);
+      })};
+    })
+  }));
   missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
-
-
   function screensOf(mission) {
     return (mission && mission.screens) || [];
   }
@@ -97,11 +186,7 @@
   function assembledTurn(turn, picks) {
     if (!turn || !picks) return null;
     const ln = picks.line != null ? turn.line.options[picks.line] : null;
-    const tg = picks.tag != null ? turn.tag.options[picks.tag] : null;
-    if (!ln && !tg) return null;
-    if (ln && tg) return `${ln.text} ${tg.text}`;
-    if (ln) return `${ln.text} …`;
-    return `… ${tg.text}`;
+    return ln ? ln.text : null;
   }
 
   function renderForge(root, opts) {
@@ -291,6 +376,7 @@
       for (const slotKey of SLOT_ORDER) {
         const slot = turn[slotKey];
         const row = el('div', { class: 'forge-slot' });
+        row.appendChild(el('p', {class:'slice-opener',style:{margin:'6px 0 4px'}},slot.prompt));
         const optsRow = el('div', { class: 'forge-opts' });
         const showReveal = revealed && picks._reveal && picks._reveal[slotKey];
         slot.options.forEach((opt, oi) => {
@@ -304,12 +390,14 @@
           const btn = el('button', {
             type: 'button',
             class: cls,
+            'aria-pressed': String(selected),
             disabled: !!session.screenPassed || !!(showReveal && picks[slotKey]===slot.correct),
             onclick: () => pickOption(turnIdx, slotKey, oi)
           }, opt.text);
           optsRow.appendChild(btn);
         });
         row.appendChild(optsRow);
+        if(picks._hints && picks._hints[slotKey]) row.appendChild(el('p',{class:'slice-opener',style:{color:'#ffe2a0',margin:'6px 0'},role:'status'},'Granny’s tip: '+slot.hint));
         section.appendChild(row);
       }
       return section;
@@ -341,7 +429,7 @@
       });
       if (!anyLine) {
         liveBody.appendChild(el('div', { class: 'forge-live-empty' },
-          'Choose each speaker’s line and tag — the chat builds here.'));
+          'Choose each dialogue line and answer the craft question. The conversation builds here.'));
       }
 
       const last = screenIdx() >= screens.length - 1;
@@ -510,7 +598,7 @@
       const picksArr = currentPicks();
       const missing = picksArr.some(p => p.line == null || p.tag == null);
       if (missing) {
-        showTip('Pick what they say and the tag — then Check.');
+        showTip('Choose a dialogue line and answer each craft question before checking.');
         return;
       }
 
@@ -525,7 +613,9 @@
           if (picks[k] !== turn[k].correct) {
             ok = false;
             wrong[k] = picks[k];
-            const why = turn[k].options[picks[k]] && turn[k].options[picks[k]].why;
+            picks._hints = picks._hints || {};
+            picks._hints[k] = true;
+            const why = turn[k].hint;
             if (why && !tip) tip = why;
           }
         }
@@ -557,7 +647,7 @@
     }
 
     function goNext() {
-      if (!session.screenPassed || celebrating) return;
+      if (session.done || !session.screenPassed || celebrating) return;
       nextBtn.classList.remove('forge-btn-pulse');
       clearBurst();
       const last = screenIdx() >= screens.length - 1;
@@ -575,6 +665,7 @@
     }
 
     function finishForge() {
+      if(session.done)return;
       session.paragon = !session.firstTryFail && (session.wrongChecks | 0) === 0;
       session.done = true;
       session.budget = calcBudget(session);
