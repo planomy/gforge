@@ -4550,7 +4550,7 @@
 <div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
-<script src="js/armoury-v2.js?v=20261130balance"></script>
+<script src="js/armoury-v2.js?v=20261130defence"></script>
 <script src="js/stories-data.js"></script>
 <script src="js/stories-extra.js"></script>
 <script src="js/missions-data.js"></script>
@@ -6572,10 +6572,10 @@ function initArcadeUpgrades(a, trialLoadout) {
   a.focusBurstUntil = 0;
   a.slowMoUntil = 0;
   a.armoury = a.training ? {...trialLoadout} : ArmouryV2.normalize(state.armouryV2).equipped;
-  a.armouryRuntime={nextOff:3000,nextSpecial:a.armoury.special==='wingman'?2200:15000,nextEmp:10000,repairUsed:false,coreUsed:false,freezeUsed:false,freezeUntil:0,blackholeUsed:false,blackhole:null,fx:[]};
+  a.armouryRuntime={nextOff:3000,nextSpecial:a.armoury.special==='wingman'?2200:15000,nextEmp:5000,repairUsed:false,coreUsed:false,coreUntil:0,freezeUsed:false,freezeUntil:0,nextFreeze:0,bubbleCharges:a.armoury.defensive==='bubble'?1:0,blackholeUsed:false,blackhole:null,fx:[]};
   a.upgradeId = null;
   if(a.armoury.defensive==='titanium') a.lives += 1;
-  if(a.armoury.defensive==='bubble') a.forgeTraits.patch = true;
+  // Bubble armour has its own charge, independent of writing and streak shields.
   if(a.armoury.special==='reactor' && a.forgeParagon) a.paragonOverdrive=true;
   const isGranny = a.shipDef && a.shipDef.special === 'granny';
   if (!isGranny && a.upgradeId === 'rapid_fire') a.fireCooldown = Math.round(a.fireCooldown * 0.85);
@@ -9689,6 +9689,8 @@ function forgeProjectileDamage(a,base){
   return base+((a.forgeTraits||{}).charge?1:0);
 }
 function consumeForgePatch(a){
+  const r=a.armouryRuntime;
+  if(r?.bubbleCharges>0){r.bubbleCharges--;a.player.invuln=1200;return true;}
   if(!a.forgeTraits||!a.forgeTraits.patch||a.forgePatchUsed)return false;
   a.forgePatchUsed=true;a.player.invuln=1200;return true;
 }
@@ -11427,10 +11429,10 @@ function armouryTick(a,dt){
   let pool=targets(),last=nearest(a.player.x,a.player.y,pool);
   if(last){const ports=arcHudGunports();const origin=ports[(r.portIndex||0)%ports.length];if(origin){noteArcPortFireWorld([origin]);r.portIndex=(r.portIndex||0)+1;}const points=[origin||{x:last.x,y:last.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,Math.max(3,fleetDps*.16),null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+1100});r.nextOff=t+2500;announce('CHAIN LIGHTNING','');}
  }
- if(def==='repair'&&!r.repairUsed&&t>=(a.training&&!a.devRealTiming?350:30000)&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
- if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>{if(Math.hypot(b.x-a.player.x,b.y-a.player.y)>240)return true;spawnParticles(b.x,b.y,'#9beaff');return false;});if(a.enemyBullets.length<before){r.nextEmp=t+10000;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
- if(def==='core'&&!r.coreUsed&&a.lives===1){r.coreUsed=true;a.player.invuln=Math.max(a.player.invuln||0,5000);ring(a.player.x,a.player.y,'#ffe66d',100);announce('INVINCIBILITY CORE','5 SECONDS');}
- if(def==='freeze'&&!r.freezeUsed&&(a.boss||a.enemyBullets.some(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)<85))){r.freezeUsed=true;r.freezeUntil=t+3000;ring(a.player.x,a.player.y,'#a9edff',300);announce('TIME FREEZE','3 SECONDS');}
+ if(def==='repair'&&!r.repairUsed&&t>=(a.training&&!a.devRealTiming?350:12000)&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;r.repairFxUntil=t+1800;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
+ if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>{if(Math.hypot(b.x-a.player.x,b.y-a.player.y)>240)return true;spawnParticles(b.x,b.y,'#9beaff');return false;});if(a.enemyBullets.length<before){r.nextEmp=t+6500;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
+ if(def==='core'&&!r.coreUsed&&a.lives===1){r.coreUsed=true;r.coreUntil=t+8000;a.player.invuln=Math.max(a.player.invuln||0,8000);ring(a.player.x,a.player.y,'#ffe66d',100);announce('INVINCIBILITY CORE','8 SECONDS');}
+ if(def==='freeze'&&t>=r.nextFreeze&&(a.enemyBullets.some(b=>Math.hypot(b.x-a.player.x,b.y-a.player.y)<115)||a.enemies.some(e=>e.alive&&e.mode==='dive'&&Math.hypot(e.x-a.player.x,e.y-a.player.y)<140))){r.freezeUsed=true;r.freezeUntil=t+3500;r.nextFreeze=t+14000;ring(a.player.x,a.player.y,'#a9edff',300);announce('TIME FREEZE','3.5 SECONDS');}
  if(sp==='wingman'&&t>=r.nextSpecial&&fire('wingman')){r.nextSpecial=t+2200;ring(a.player.x+45,a.player.y,'#63e9ff',30);}
  if(sp==='recipe'&&t>=r.nextSpecial&&fire('cupcake')){r.nextSpecial=t+15000;announce('SECRET RECIPE','CUPCAKE AWAY');}
  if(sp==='blackhole'&&!r.blackholeUsed&&t>=(a.training&&!a.devRealTiming?350:18000)&&targets().length>=4){const pool=targets().slice(0,8);r.blackholeUsed=true;r.blackhole={x:pool.reduce((n,e)=>n+e.x,0)/pool.length,y:pool.reduce((n,e)=>n+e.y,0)/pool.length,end:t+1400};announce('BLACK HOLE','GRAVITY WELL');}
@@ -11455,8 +11457,10 @@ function drawArmouryFx(ctx,a){
  else if(f.kind==='chain'){ctx.strokeStyle='#8beaff';ctx.lineWidth=12;for(let i=0;i<f.points.length-1;i++){const p=f.points[i],q=f.points[i+1],dx=q.x-p.x,dy=q.y-p.y,n=Math.hypot(dx,dy)||1;ctx.moveTo(p.x,p.y);for(let k=1;k<7;k++){const j=Math.sin(k*7+i*3+t*.05)*9;ctx.lineTo(p.x+dx*k/7-dy/n*j,p.y+dy*k/7+dx/n*j);}ctx.lineTo(q.x,q.y);}ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3;}
  ctx.stroke();}
  ctx.globalAlpha=1;
+ if(r.bubbleCharges>0){ctx.strokeStyle='#75faff';ctx.globalAlpha=.45;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(a.player.x,a.player.y,51,32,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+ if(r.repairFxUntil>t){const x=a.player.x+48,y=a.player.y-38;ctx.fillStyle='#143e35';ctx.strokeStyle='#6aff93';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-13,y-9,26,18,5);ctx.fill();ctx.stroke();ctx.fillStyle='#6aff93';ctx.fillRect(x-2,y-6,4,12);ctx.fillRect(x-6,y-2,12,4);ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a.player.x,a.player.y);ctx.stroke();ctx.setLineDash([]);}
  if(r.freezeUntil>t){ctx.globalAlpha=.18;ctx.strokeStyle='#8eeaff';ctx.lineWidth=3;for(const e of a.enemies){if(!e.alive||e.y<0)continue;ctx.beginPath();ctx.arc(e.x,e.y,Math.max(e.w,e.h)*.7,0,Math.PI*2);ctx.stroke();}ctx.globalAlpha=1;}
- if(a.armoury.defensive==='core'&&r.coreUsed&&a.player.invuln>0){ctx.strokeStyle='#ffe66d';ctx.shadowColor='#ffe66d';ctx.shadowBlur=12;ctx.globalAlpha=.5+.25*Math.sin(t*.012);ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(a.player.x,a.player.y,54,34,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+ if(a.armoury.defensive==='core'&&r.coreUntil>t){ctx.strokeStyle='#ffe66d';ctx.shadowColor='#ffe66d';ctx.shadowBlur=12;ctx.globalAlpha=.5+.25*Math.sin(t*.012);ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(a.player.x,a.player.y,54,34,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
  if(r.blackhole){const h=r.blackhole;ctx.fillStyle='#10031e';ctx.strokeStyle='#b763ff';ctx.shadowColor='#9a42ff';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(h.x,h.y,34,0,Math.PI*2);ctx.fill();ctx.stroke();for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(h.x,h.y,48+k*16,16+k*5,t*.003+k*.8,0,Math.PI*1.65);ctx.stroke();}ctx.shadowBlur=0;}
  ctx.restore();
 }
@@ -11929,7 +11933,7 @@ function updateArcade(dt) {
       }
     }
     a.enemyBullets = a.enemyBullets.filter(b => b.y < ARC_H + 20);
-  } else if (a.player.invuln <= 0) {
+  } else if (!frozen && a.player.invuln <= 0) {
     for (const b of a.enemyBullets) {
       // Only the green HIT ZONE counts — bullets that miss it sail past
       if (!arcHitsPilotZone(b.x, b.y, b.w, b.h)) continue;
@@ -11963,9 +11967,11 @@ function updateArcade(dt) {
       break;
     }
     a.enemyBullets = a.enemyBullets.filter(b => b.y < ARC_H + 20);
-  } else a.player.invuln -= dt;
+  }
+  // Invulnerability counts down even behind cover, and cannot become negative.
+  a.player.invuln=Math.max(0,(a.player.invuln||0)-dt);
   // Divers only kamikaze if they strike the green hit zone
-  if (a.player.invuln <= 0) {
+  if (!frozen && a.player.invuln <= 0) {
     for (const e of alive) {
       if (e.mode !== 'dive') continue;
       if (!arcHitsPilotZone(e.x, e.y, e.w * 0.5, e.h * 0.5)) continue;
@@ -11978,6 +11984,8 @@ function updateArcade(dt) {
         a.player.invuln = 400;
         break;
       }
+      if(a.bubbleShield>0){a.bubbleShield=0;a.player.invuln=900;flashArcHudBanner('SHIELD HIT','DIVE BLOCKED',0,'mega');break;}
+      if(!a.streakShieldUsed&&hasStreakUnlock('streak_shield')){a.streakShieldUsed=true;a.player.invuln=1400;toast('Streak Shield saved you!','🛡️');break;}
       if(showForgePatch(a))break;
       a.lives--; a.livesLostThisGame++; a.livesLostInWave++;
       a.player.invuln = 1200;
