@@ -4550,7 +4550,7 @@
 <div class="modal-back" id="modalBack"><div class="modal" id="modal"></div></div>
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
-<script src="js/armoury-v2.js?v=20261130super"></script>
+<script src="js/armoury-v2.js?v=20261130balance"></script>
 <script src="js/stories-data.js"></script>
 <script src="js/stories-extra.js"></script>
 <script src="js/missions-data.js"></script>
@@ -6572,7 +6572,7 @@ function initArcadeUpgrades(a, trialLoadout) {
   a.focusBurstUntil = 0;
   a.slowMoUntil = 0;
   a.armoury = a.training ? {...trialLoadout} : ArmouryV2.normalize(state.armouryV2).equipped;
-  a.armouryRuntime={nextOff:8000,nextSpecial:a.armoury.special==='wingman'?2200:15000,nextEmp:10000,repairUsed:false,coreUsed:false,freezeUsed:false,freezeUntil:0,blackholeUsed:false,blackhole:null,fx:[]};
+  a.armouryRuntime={nextOff:3000,nextSpecial:a.armoury.special==='wingman'?2200:15000,nextEmp:10000,repairUsed:false,coreUsed:false,freezeUsed:false,freezeUntil:0,blackholeUsed:false,blackhole:null,fx:[]};
   a.upgradeId = null;
   if(a.armoury.defensive==='titanium') a.lives += 1;
   if(a.armoury.defensive==='bubble') a.forgeTraits.patch = true;
@@ -10602,21 +10602,24 @@ function fireCockpitHeroAmmo(ports, aim, weapon) {
   const a=arcade, start=a.bullets.length;
   fireCockpitBaseAmmo(ports,aim,weapon);
   const off=a.armoury?.offensive, special=a.armoury?.special;
+  const family=arcActiveCockpit().ammo;
+  const baseCount=family==='shotgun'?5+(weapon==='spread'?2:0)+(weapon==='twin'?1:0):family==='shell'?(weapon==='twin'?2:weapon==='spread'?3:1):family==='candy_rocket'?1+(weapon==='twin'?1:0)+(weapon==='spread'?2:0):family==='rail'?(weapon==='spread'?3:1):((weapon==='twin'||weapon==='spread')?3:1);
+  const tripleScale=off==='triple'?1.4*baseCount*ports.length/Math.max(1,a.bullets.length-start):1;
   const elapsed=a.duration-a.timeRemaining;
   const skewer=off==='skewer'&&a.shotCounter%4===0;
   const r=a.armouryRuntime;
-  const doom=off==='doom'&&r&&elapsed>=(r.nextDoom??(a.training&&!a.devRealTiming?400:3500));
-  if(doom){r.nextDoom=elapsed+6500;flashArcHudBanner('DOOM CANNON','SUPERCHARGED VOLLEY',0,'mega');}
+  const doom=off==='doom'&&r&&elapsed>=(r.nextDoom??(a.training&&!a.devRealTiming?400:1800));
+  if(doom){r.nextDoom=elapsed+3000;flashArcHudBanner('DOOM CANNON','SUPERCHARGED VOLLEY',0,'mega');}
   if(skewer)flashArcHudBanner('ALIEN SKEWER','PIERCING VOLLEY',0,'mega');
   for(let i=start;i<a.bullets.length;i++){
     const b=a.bullets[i];
     if(skewer){
       // Keep the native projectile art and launch position. Explosive rounds
       // retain their normal blast, but this volley also penetrates targets.
-      b.pierce=true; b.pierceLimit=4; b.armouryFx='skewer';b.visualScale=1.85;b.w*=1.3;b.h*=1.3;
-    }else if(doom){b.armouryFx='doom';b.visualScale=2.5;b.w*=1.6;b.h*=1.6;b.dmg*=2;b.pierce=false;b.explodeR=Math.max(66,(b.explodeR||0)*1.35);if(!b.life)b.life=850;}
+      b.pierce=true; b.pierceLimit=4; b.armouryFx='skewer';b.visualScale=1.85;b.w*=1.3;b.h*=1.3;b.dmg*=2.2;
+    }else if(doom){b.armouryFx='doom';b.visualScale=2.5;b.w*=1.6;b.h*=1.6;b.dmg*=3;b.pierce=false;b.explodeR=Math.max(66,(b.explodeR||0)*1.35);if(!b.life)b.life=850;}
     else if(off==='afterburn'){b.armouryFx='afterburn';b.visualScale=1.16;}
-    else if(off==='triple')b.armouryFx='triple';
+    else if(off==='triple'){b.armouryFx='triple';b.dmg*=tripleScale;}
     else if(special==='turbo'&&elapsed<5000)b.armouryFx='turbo';
     else if(special==='reactor'&&a.paragonOverdrive)b.armouryFx='reactor';
   }
@@ -10774,7 +10777,7 @@ function detonateHeroBlast(b, radius) {
     const dx = bs.x - b.x, dy = bs.y - b.y;
     const reach = R + bs.hitW * 0.35;
     if (dx * dx + dy * dy <= reach * reach) {
-      const dmg = Math.max(2, Math.round((b.dmg || 1) * 3)) + (arcade.armoury?.offensive==='doom'?1:0);
+      const dmg = Math.max(.1,(b.dmg || 1) * 3) + (arcade.armoury?.offensive==='doom'?1:0);
       bs.hp -= dmg;
       arcade.score += 10;
       spawnParticles(b.x, b.y, col);
@@ -11412,16 +11415,17 @@ function armouryTick(a,dt){
  const nearest=(x,y,list)=>list.reduce((best,e)=>!best||Math.hypot(e.x-x,e.y-y)<Math.hypot(best.x-x,best.y-y)?e:best,null);
  const target=()=>nearest(a.player.x,a.player.y,[...targets(),...(a.mother?.t>200?[a.mother]:[]),...(a.boss?.t>1800?[a.boss]:[])]);
  const announce=(title,sub)=>flashArcHudBanner(title,sub,0,'mega');
+ const fleetDps=({ion:22.222,rail:25,shotgun:30.769,shell:40,candy_rocket:50,plasma:60,orb:10.526})[arcActiveCockpit().ammo]||22.222;
  const ring=(x,y,color,radius)=>{r.fx.push({kind:'ring',x,y,color,radius,until:t+650});};
  const fire=(kind)=>{const e=target();if(!e)return false;const ports=arcHudGunports();if(!ports.length)return false;const p=ports[(r.portIndex||0)%ports.length];r.portIndex=(r.portIndex||0)+1;noteArcPortFireWorld([p]);
-  spawnArcHudBullet(p.x,p.y,e.x,e.y,kind==='cupcake'?{type:'cupcake',w:38,h:60,speed:.34}:{type:kind==='seeker'?'candy_rocket':'rail',w:kind==='seeker'?12:5,h:kind==='seeker'?24:15,speed:kind==='seeker'?.65:1.1,color:kind==='seeker'?'#ffb84c':'#50eaff',dmg:kind==='seeker'?4:1});
+  spawnArcHudBullet(p.x,p.y,e.x,e.y,kind==='cupcake'?{type:'cupcake',w:38,h:60,speed:.34}:{type:kind==='seeker'?'candy_rocket':'rail',w:kind==='seeker'?12:5,h:kind==='seeker'?24:15,speed:kind==='seeker'?.65:1.1,color:kind==='seeker'?'#ffb84c':'#50eaff',dmg:kind==='seeker'?fleetDps*.7:1});
   if(kind==='seeker'){const b=a.bullets[a.bullets.length-1];b.armourySeeker=true;b.armouryFx='seeker';b.visualScale=1.7;b.explodeR=65;b.life=1800;}
   return true;
  };
- if(t>=r.nextOff&&off==='seeker'&&fire('seeker')){r.nextOff=t+8000;announce('SEEKER MISSILE','TARGET LOCKED');}
+ if(t>=r.nextOff&&off==='seeker'&&fire('seeker')){r.nextOff=t+3000;announce('SEEKER MISSILE','TARGET LOCKED');}
  if(t>=r.nextOff&&off==='chain'){
   let pool=targets(),last=nearest(a.player.x,a.player.y,pool);
-  if(last){const ports=arcHudGunports();const origin=ports[(r.portIndex||0)%ports.length];if(origin){noteArcPortFireWorld([origin]);r.portIndex=(r.portIndex||0)+1;}const points=[origin||{x:last.x,y:last.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,2,null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+1100});r.nextOff=t+10000;announce('CHAIN LIGHTNING','');}
+  if(last){const ports=arcHudGunports();const origin=ports[(r.portIndex||0)%ports.length];if(origin){noteArcPortFireWorld([origin]);r.portIndex=(r.portIndex||0)+1;}const points=[origin||{x:last.x,y:last.y}];for(let i=0;i<5&&last;i++){points.push({x:last.x,y:last.y});pool=pool.filter(e=>e!==last);hurtArcadeAlien(last,Math.max(3,fleetDps*.16),null);last=nearest(last.x,last.y,pool.filter(e=>Math.hypot(e.x-last.x,e.y-last.y)<180));}r.fx.push({kind:'chain',points,until:t+1100});r.nextOff=t+2500;announce('CHAIN LIGHTNING','');}
  }
  if(def==='repair'&&!r.repairUsed&&t>=(a.training&&!a.devRealTiming?350:30000)&&a.lives>0&&a.livesLostThisGame>0&&a.lives<(r.startLives||3)){a.lives++;r.repairUsed=true;ring(a.player.x,a.player.y,'#6aff93',85);announce('REPAIR BOT','LIFE RESTORED');}
  if(def==='emp'&&t>=r.nextEmp&&a.enemyBullets.length){const before=a.enemyBullets.length;a.enemyBullets=a.enemyBullets.filter(b=>{if(Math.hypot(b.x-a.player.x,b.y-a.player.y)>240)return true;spawnParticles(b.x,b.y,'#9beaff');return false;});if(a.enemyBullets.length<before){r.nextEmp=t+10000;ring(a.player.x,a.player.y,'#9beaff',240);announce('EMP','PROJECTILES CLEARED');}}
