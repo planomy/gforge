@@ -9942,9 +9942,14 @@ function sectorSkinPool(waveN) {
   const pool = set && ARC_SECTOR_SKINS[set.id];
   return (pool && pool.length) ? pool : MONSTER_SRC.map((_, i) => i);
 }
+// Fixed campaign tiers, not loadout-dependent rubber banding. Strong ships retain their advantage.
+function arcEnemyDifficulty(a=arcade){
+ const wave=Math.max(0,a?.wavesCleared||0),level=Math.max(1,Math.min(3,a?.fromLevel||1));
+ return {wave,level,hp:Math.min(2.5,1+(level-1)*.15+wave*.12+(a?.bossDefeated?.2:0)),pressure:Math.max(.65,1-wave*.045-(level-1)*.04),speed:Math.min(1.55,1+wave*.065+(level-1)*.06)};
+}
 function makeAlien(x, y, c, r, kindId, extra = {}) {
   const k = ARC_KINDS[kindId] || ARC_KINDS.grunt;
-  const hp = k.hp + (arcade && arcade.bossDefeated ? 1 : 0);
+  const hp = Math.round(k.hp*arcEnemyDifficulty().hp*10)/10;
   const waveN = (arcade && arcade.wavesCleared) || 0;
   const pool = sectorSkinPool(waveN);
   // Prefer kind→family lean, then remix inside the sector pool
@@ -10067,6 +10072,14 @@ function createWave() {
     addFormation('gridlite');
   }
 
+  // Give every recipe a progressively larger, bounded formation budget.
+  // Evenly sample the sorted home slots to preserve each silhouette.
+  const budget=Math.min(100,36+waveN*10+(arcEnemyDifficulty().level-1)*4);
+  if(enemies.length>budget){
+    enemies.sort((a,b)=>(a.homeX-b.homeX)||(a.homeY-b.homeY));
+    const sampled=Array.from({length:budget},(_,i)=>enemies[Math.floor((i+.5)*enemies.length/budget)]);
+    enemies.splice(0,enemies.length,...sampled);
+  }
   // Re-order left→right by home X so the swoop fans across the whole HUD top
   enemies.sort((a, b) => (a.homeX - b.homeX) || (a.homeY - b.homeY));
   enemies.forEach((e, i) => armAlienSwoop(e, i, enemies.length));
@@ -10779,7 +10792,7 @@ function detonateHeroBlast(b, radius) {
     const dx = bs.x - b.x, dy = bs.y - b.y;
     const reach = R + bs.hitW * 0.35;
     if (dx * dx + dy * dy <= reach * reach) {
-      const dmg = Math.max(.1,(b.dmg || 1) * 3) + (arcade.armoury?.offensive==='doom'?1:0);
+      const dmg = Math.max(.1,b.dmg || 1) + (arcade.armoury?.offensive==='doom'?1:0);
       bs.hp -= dmg;
       arcade.score += 10;
       spawnParticles(b.x, b.y, col);
@@ -11774,11 +11787,12 @@ function updateArcade(dt) {
   // overdrive — half the step interval, half the fire interval, double the
   // bullet speed, double the on-screen cap, and a 2-shot volley each fire.
   const slowMo = a.slowMoUntil && performance.now() < a.slowMoUntil;
-  const hyperMul = a.bossDefeated ? 0.5 : 1;
+  const difficulty=arcEnemyDifficulty(a);
+  const hyperMul = a.bossDefeated ? 0.75 : 1;
   const slowMul = slowMo ? 2 : 1;
   // Bigger racks need a slower march — long base interval, gentle kill accel,
   // and a floor so late-wave leftovers can't dive-bomb the formation pace.
-  a.enemyStepEvery = Math.max(280, 980 - killCount * 7 - (a.wavesCleared || 0) * 10) * hyperMul * slowMul;
+  a.enemyStepEvery = Math.max(340, 980 - killCount * 5) * difficulty.pressure * hyperMul * slowMul;
   if (a.enemyStepTimer >= a.enemyStepEvery && formAlive.length > 0) {
     a.enemyStepTimer = 0;
     if (a.enemyDropPending) {
@@ -11793,7 +11807,7 @@ function updateArcade(dt) {
     }
   }
   // Peel divers — prefer arc-rank aliens breaking into curved dives
-  a.diveEvery = Math.max(900, 1800 - (a.wavesCleared || 0) * 90) * hyperMul * a.forgeTraits.pressure;
+  a.diveEvery = Math.max(900, 1900 - (a.wavesCleared || 0) * 75) * hyperMul * a.forgeTraits.pressure;
   a.diveTimer = (a.diveTimer || 0) + dt;
   const peelPool = holdAlive.length ? holdAlive : formAlive.filter(e => (e.diveBias || 1) > 0.2);
   if (a.diveTimer >= a.diveEvery && peelPool.length > 0) {
@@ -11806,7 +11820,7 @@ function updateArcade(dt) {
     const n = Math.min(
       weighted.length,
       holdAlive.length ? Math.min(2, 1 + Math.floor((a.wavesCleared || 0) / 3))
-        : 1 + Math.floor((a.wavesCleared || 0) / 2) + (a.bossDefeated ? 1 : 0)
+        : Math.min(4,1 + Math.floor((a.wavesCleared || 0) / 2) + (a.bossDefeated ? 1 : 0))
     );
     for (let i = 0; i < n; i++) {
       const pick = weighted[Math.floor(Math.random() * weighted.length)];
@@ -11847,9 +11861,9 @@ function updateArcade(dt) {
     }
   }
   a.enemyFireTimer += dt;
-  a.enemyFireEvery = Math.max(180, 700 - killCount * 12) * hyperMul * slowMul * a.forgeTraits.pressure * (a.forgeTraits.radio?1.25:1);
-  const bulletCap = a.bossDefeated ? 8 : 4;
-  let bulletVy = a.bossDefeated ? 0.64 : 0.32;
+  a.enemyFireEvery = Math.max(330, 950 - killCount * 6) * difficulty.pressure * hyperMul * slowMul * a.forgeTraits.pressure * (a.forgeTraits.radio?1.25:1);
+  const bulletCap = Math.min(10,4+Math.floor(difficulty.wave/2)+(a.bossDefeated?2:0));
+  let bulletVy = (a.bossDefeated ? 0.46 : 0.32)*difficulty.speed;
   // First wave — 30% slower inbound fire so the cockpit learn-in isn't brutal
   if ((a.wavesCleared || 0) === 0 && !a.bossDefeated) bulletVy *= 0.7;
   const shotsPerVolley = a.bossDefeated ? 2 : 1;
@@ -12154,6 +12168,7 @@ function spawnMother() {
   const sector = arcActiveSpaceSet();
   const spec = pickMidBoss(arcade.motherCount || 0, sector && sector.id);
   const dw = spec.w, dh = spec.h;
+  const difficulty=arcEnemyDifficulty(),hp=Math.round(spec.hp*1.5*difficulty.hp*(1+Math.min(.45,(arcade.motherCount||0)*.1)));
   arcade.mother = {
     x: fromLeft ? -Math.max(90, dw) : ARC_W + Math.max(90, dw),
     y: 50,
@@ -12162,9 +12177,9 @@ function spawnMother() {
     src: spec.src,
     name: spec.name,
     id: spec.id,
-    hp: spec.hp, maxHp: spec.hp,
+    hp, maxHp: hp,
     t: 0, lifetime: 16000,
-    fireTimer: 0, fireEvery: 580,
+    fireTimer: 0, fireEvery: Math.round(750*difficulty.pressure),
     fromLeft,
     hitFlash: 0,
   };
@@ -12224,8 +12239,9 @@ function updateMother(dt) {
   // Hit detection vs player bullets — chip HP; mother_buster doubles damage.
   if (m.t > 200) {
     for (const b of arcade.bullets) {
-      if (b.type === 'cupcake') continue; // AOE handled in updateArcade
+      if (b.type === 'cupcake'||b.y<-50) continue; // AOE handled in updateArcade
       if (Math.abs(b.x - m.x) < m.w / 2 + b.w / 2 && Math.abs(b.y - m.y) < m.h / 2 + b.h / 2) {
+        if(b.explodeR){detonateHeroBlast(b,b.explodeR);b.y=-100;if(arcade.mother!==m)return;continue;}
         b.y = -100;
         const dmg = (b.dmg || 1) * (arcade.armoury?.offensive === 'doom' ? 2 : 1);
         m.hp -= dmg;
@@ -12247,15 +12263,16 @@ function spawnBoss() {
     arcade.slowMoUsed = true;
     toast('Slow-Mo Bubble!', '🫧');
   }
+  const difficulty=arcEnemyDifficulty(),hp=Math.round(180*(1+(difficulty.level-1)*.3+Math.max(0,difficulty.wave-3)*.1));
   arcade.boss = {
     x: ARC_W / 2, y: -110,
     w: GRANDDADDY_W, h: GRANDDADDY_H,          // sprite dimensions
     hitW: 300, hitH: 130,                       // tighter hitbox than the wing-span
-    hp: 180, maxHp: 180,
+    hp, maxHp: hp,
     t: 0,
-    eyeTimer: 0, eyeEvery: 720,
-    mouthTimer: 0, mouthEvery: 950,
-    clawTimer: 0, clawEvery: 1500,
+    eyeTimer: 0, eyeEvery: Math.round(850*difficulty.pressure),
+    mouthTimer: 0, mouthEvery: Math.round(1150*difficulty.pressure),
+    clawTimer: 0, clawEvery: Math.round(1900*difficulty.pressure),
     swayPhase: Math.random() * Math.PI * 2,
   };
 }
@@ -12322,6 +12339,7 @@ function updateBoss(dt) {
     if (bul.y < -50) continue;
     if (bul.type === 'cupcake') continue; // AOE pass in updateArcade handles boss damage
     if (Math.abs(bul.x - b.x) < b.hitW / 2 + bul.w / 2 && Math.abs(bul.y - b.y) < b.hitH / 2 + bul.h / 2) {
+      if(bul.explodeR){detonateHeroBlast(bul,bul.explodeR);bul.y=-100;if(arcade.boss!==b)return;continue;}
       bul.y = -100;
       const bossDmg = (bul.dmg || 1) + (arcade.armoury?.offensive === 'doom' ? 1 : 0);
       b.hp -= bossDmg;
