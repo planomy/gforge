@@ -4600,8 +4600,8 @@
 <div class="confetti" id="confetti" aria-hidden="true"></div>
 
 <script src="js/armoury-v2.js?v=20261130calc"></script>
-<script src="js/stories-data.js"></script>
-<script src="js/stories-extra.js"></script>
+<script src="js/stories-data.js?v=20261201sentence"></script>
+<script src="js/stories-extra.js?v=20261201sentence"></script>
 <script src="js/missions-data.js?v=20261201dialogue"></script>
 <script src="js/forge-dialogue.js?v=20261201dialogue"></script>
 <script src="js/forge-hook.js?v=20261201hook"></script>
@@ -6994,7 +6994,7 @@ function buildDailyQuestTile(opts) {
       const stemsCol = el('div', { class: 'dq-stems-col' });
       const stems = el('ul', { class: 'dq-stems' });
       for (let i = 0; i < story.sentences.length; i++) {
-        const opener = (story.sentences[i] && story.sentences[i].opener) || '';
+        const opener = (story.sentences[i] && (story.sentences[i].opener || story.sentences[i].slots[0]?.role)) || '';
         if (!opener) continue;
         const clean = opener.replace(/,\s*$/, '').trim();
         const li = el('li', { class: 'dq-stem' });
@@ -7043,7 +7043,7 @@ function buildDailyQuestTile(opts) {
     const stemsCol = el('div', { class: 'dq-stems-col' });
     const stems = el('ul', { class: 'dq-stems' });
     for (let i = 0; i < story.sentences.length; i++) {
-      const opener = (story.sentences[i] && story.sentences[i].opener) || '';
+      const opener = (story.sentences[i] && (story.sentences[i].opener || story.sentences[i].slots[0]?.role)) || '';
       if (!opener) continue;
       const clean = opener.replace(/,\s*$/, '').trim();
       const li = el('li', { class: 'dq-stem' });
@@ -7315,10 +7315,10 @@ function confetti(durationMs = 2200, count = 80) {
 /* --------------------- SENTENCE ASSEMBLY --------------------- */
 function assembleSentence(sentence, picks) {
   // picks: array of option indexes (one per slot). If pick missing, returns null.
-  const parts = [sentence.opener];
+  const parts = [sentence.opener || ''].filter(Boolean);
   for (let i = 0; i < sentence.slots.length; i++) {
     const idx = picks[i];
-    if (idx == null) return null;
+    if (idx == null || !sentence.slots[i].options[idx]) return null;
     parts.push(sentence.slots[i].options[idx].text);
   }
   // Smart join: trim leading whitespace on each part, no space before close-punctuation.
@@ -7435,7 +7435,7 @@ function start(name) {
 }
 /** Writing-strand forges — home selector banners (art in forges/). */
 const FORGES = [
-  { id: 'sentence', name: 'Sentence Forge', blurb: 'Precise paragraphs — pick the best words, then type them out.', art: 'forges/sentence.png', mode: 'full' },
+  { id: 'sentence', name: 'Sentence Forge', blurb: 'Build coherent paragraphs — choose, learn and type each sentence.', art: 'forges/sentence.png', mode: 'full' },
   { id: 'dialogue', name: 'Dialogue Forge', blurb: 'Speech marks, tags, and who-said-what — then load the guns.', art: 'forges/dialogue.png', mode: 'full' },
   { id: 'hook', name: 'Hook Forge', blurb: 'Openings that grab — tension, curiosity, in media res.', art: 'forges/hook.png', mode: 'full',
     tips: ['Start mid-action or mid-trouble — skip the alarm-clock wake-up.', 'Ask a question the reader needs answered.', 'Drop one concrete detail that feels wrong or dangerous.'] },
@@ -7727,7 +7727,7 @@ function renderSentenceForge(app) {
   wrap.appendChild(forgeHomeRow(()=>render()));
   wrap.appendChild(el('div',{class:'slice-kicker'},'Writing Forge'));
   wrap.appendChild(el('h2',{class:'slice-title'},'Sentence Forge'));
-  wrap.appendChild(el('p',{class:'slice-opener'},'Choose a theme and a story. Build five sentences to earn a reward battle.'));
+  wrap.appendChild(el('p',{class:'slice-opener'},'Choose a theme and a story. Build and type five connected sentences to earn a reward battle.'));
   wrap.appendChild(el('p',{class:'slice-status'},countStoriesCompleted()+' / '+totalStoryCount()+' stories completed'));
   const tabs=el('div',{class:'topic-tabs',style:{marginBottom:'14px'}});
   for(const t of TOPICS){
@@ -7878,6 +7878,8 @@ function startForge(storyId) {
     index: 0,
     picks: sentencesState.map(s => s.slots.map(() => null)),
     sentenceChecked: sentencesState.map(() => false),
+    slotReveals: sentencesState.map(s=>s.slots.map(()=>false)),
+    slotHints: sentencesState.map(s=>s.slots.map(()=>null)),
     sentenceCorrect: sentencesState.map(() => false),
     sentenceWrongChecks: sentencesState.map(() => 0),
     typed: sentencesState.map(() => ''),
@@ -7956,10 +7958,10 @@ function renderForge() {
 
   // Build display: shows opener + slots (blank or filled)
   const buildEl = el('div', { class: 'build-display', style: { marginTop: '12px' } });
-  buildEl.appendChild(el('span', { class: 'opener' }, sentState.opener));
+  if(sentState.opener)buildEl.appendChild(el('span', { class: 'opener' }, sentState.opener));
   sentState.slots.forEach((slot, sIdx) => {
     const pick = f.picks[i][sIdx];
-    const wasChecked = f.sentenceChecked[i];
+    const wasChecked = f.slotReveals[i][sIdx];
     const isCorrectPick = pick != null && pick === slot.correctIndex;
     let cls = pick == null ? 'slot-blank' : 'slot-filled';
     if (wasChecked && pick != null) cls += isCorrectPick ? ' slot-correct' : ' slot-wrong';
@@ -7968,18 +7970,19 @@ function renderForge() {
     if (/^[,.;:!?]/.test(text)) {
       buildEl.appendChild(el('span', { class: cls }, text));
     } else {
-      buildEl.appendChild(document.createTextNode(' '));
+      if(sentState.opener || sIdx>0)buildEl.appendChild(document.createTextNode(' '));
       buildEl.appendChild(el('span', { class: cls }, text));
     }
   });
   head.appendChild(buildEl);
 
+  if(i>0){const prev=f.story.sentences.slice(0,i).map(correctSentenceText).join(' ');head.appendChild(el('div',{class:'forge-live',style:{marginTop:'10px',lineHeight:'1.5'}},el('div',{class:'forge-live-label'},'Your paragraph so far'),el('div',{},prev)));}
   // If sentence not yet correct, show containers; if correct, show typing step
   if (!f.sentenceCorrect[i]) {
     const containers = el('div', { class: 'containers' });
     sentState.slots.forEach((slot, sIdx) => {
       const pick = f.picks[i][sIdx];
-      const checked = f.sentenceChecked[i];
+      const checked = f.slotReveals[i][sIdx];
       const isCorrectPick = pick != null && pick === slot.correctIndex;
       let cardCls = 'container-card';
       if (checked && pick != null) cardCls += isCorrectPick ? ' correct' : ' wrong';
@@ -7988,19 +7991,23 @@ function renderForge() {
       const opts = el('div', { class: 'options' });
       slot.options.forEach((opt, oIdx) => {
         const isPicked = pick === oIdx;
-        const locked = checked && isPicked && isCorrectPick;
+        const locked = checked && isCorrectPick;
         const cls = 'opt' + (isPicked ? ' selected' : '') + (locked ? ' locked' : '');
         opts.appendChild(el('button', {
           class: cls,
+          disabled: locked,
+          'aria-pressed': String(isPicked),
           onclick: () => {
             if (locked) return;
             f.picks[i][sIdx] = oIdx;
+            f.slotReveals[i][sIdx]=false;
             // If user changes a previously-wrong slot, clear the global "checked" wrong-state for THIS slot via re-render
             renderForge();
           }
         }, opt.text));
       });
       card.appendChild(opts);
+      if(f.slotHints[i][sIdx])card.appendChild(el('p',{class:'slice-opener',style:{color:'#ffe2a0',margin:'8px 0 0'},role:'status'},'Granny’s tip: '+f.slotHints[i][sIdx]));
       containers.appendChild(card);
     });
     head.appendChild(containers);
@@ -8047,7 +8054,7 @@ function renderForge() {
         return;
       }
       const t = ta.value;
-      if (t.length - prevValue.length > 8) {
+      if (e && !e.isComposing && e.inputType === 'insertText' && t.length - prevValue.length > 8) {
         ta.value = prevValue;
         rejectPaste();
         return;
@@ -8127,18 +8134,21 @@ function computeTypeMatchPct(a, b) {
   const m = Math.min(na.length, nb.length);
   let same = 0;
   for (let i = 0; i < m; i++) if (na[i] === nb[i]) same++;
-  return Math.round((same / Math.max(nb.length, 1)) * 100);
+  return Math.min(99,Math.round((same / Math.max(na.length,nb.length,1)) * 100));
 }
 
 function checkSentence() {
   const f = forge;
+  if(!f||f.rewardsGranted)return;
   const i = f.index;
+  if(f.sentenceCorrect[i])return;
   const sentState = f.sentencesState[i];
   if (!f.picks[i].every(p => p != null)) {
     toast('Pick from every container first ✏️');
     return;
   }
   f.sentenceChecked[i] = true;
+  sentState.slots.forEach((slot,j)=>{f.slotReveals[i][j]=true;const picked=slot.options[f.picks[i][j]];if(f.picks[i][j]!==slot.correctIndex)f.slotHints[i][j]=picked.why||'Read the writing goal again and choose the sentence that meets it.';});
   const allRight = f.picks[i].every((p, idx) => p === sentState.slots[idx].correctIndex);
   if (allRight) {
     if (f.sentencePerfect[i] === null) f.sentencePerfect[i] = (f.sentenceWrongChecks[i] === 0);
@@ -8160,16 +8170,14 @@ function checkSentence() {
 
 function lockTyping() {
   const f = forge;
+  if(!f||f.rewardsGranted)return;
   const i = f.index;
+  if(!f.sentenceCorrect[i]||f.typedComplete[i])return;
   const correct = correctSentenceText(f.story.sentences[i]);
   const typed = f.typed[i] || '';
   if (normalizeTypingText(typed) !== normalizeTypingText(correct)) {
-    // strict but helpful: tell them where it differs
-    const pct = computeTypeMatchPct(typed, correct);
-    if (pct < 100) {
-      toast('Not exact yet — match the reference letter for letter.', '✏️');
-      return;
-    }
+    toast('Not exact yet — match the reference letter for letter.', '✏️');
+    return;
   }
   f.typedComplete[i] = true;
   if (i + 1 < f.sentencesState.length) {
@@ -8189,7 +8197,7 @@ function devSkipToReward() {
   const f = forge;
   for (let i = 0; i < f.sentencesState.length; i++) {
     const sent = f.story.sentences[i];
-    f.picks[i] = sent.slots.map(slot => slot.options.findIndex(o => o.correct));
+    f.picks[i] = f.sentencesState[i].slots.map(slot => slot.correctIndex);
     f.sentenceChecked[i] = true;
     f.sentenceCorrect[i] = true;
     f.sentenceWrongChecks[i] = 0;
@@ -8202,7 +8210,7 @@ function devSkipToReward() {
 }
 function finishStory() {
   const f = forge;
-  if(!f||f.rewardsGranted)return;
+  if(!f||f.rewardsGranted||!f.typedComplete.every(Boolean)||!f.sentenceCorrect.every(Boolean))return;
   f.rewardsGranted=true;
   const story = f.story;
   const lvl = story.level;
@@ -8266,7 +8274,7 @@ function finishStory() {
   }
 
   // Save the forged paragraph
-  const paragraphText = correctParagraph(story);
+  const paragraphText = f.typed.map(t=>t.trim()).join(' ');
   state.paragraphs.unshift({
     storyId: story.id, title: story.title, topic: story.topic,
     level: lvl, text: paragraphText, ts: Date.now(), perfect: allPerfect, xp: earned

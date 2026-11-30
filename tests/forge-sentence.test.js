@@ -1,0 +1,12 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const html=fs.readFileSync('index.html','utf8');
+const grab=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
+const source=fs.readFileSync('js/stories-data.js','utf8')+'\n'+fs.readFileSync('js/stories-extra.js','utf8')+'\n'+grab('function assembleSentence(','/* --------------------- VIEWS')+grab('function startForge(','function renderForge()')+grab('function normalizeTypingText(','function checkSentence()')+grab('function checkSentence()','// DEV: stub')+`
+let forge=null,finishCount=0;
+const shuffle=a=>a.slice().reverse(),toast=()=>{},awardBadge=()=>{},renderForge=()=>{},finishStory=()=>{finishCount++;forge.rewardsGranted=true},setTimeout=()=>{},$$=()=>[];
+return {STORIES,correctSentenceText,assembleSentence,computeTypeMatchPct,startForge,checkSentence,lockTyping,getForge:()=>forge,getFinish:()=>finishCount};`;
+const t=new Function(source)();let count=0,paths=0;
+assert.equal(t.STORIES.length,36);
+for(const story of t.STORIES){assert.equal(story.sentences.length,5);for(const sent of story.sentences){const slot=sent.slots[0];assert(slot.role);assert.equal(new Set(slot.options.map(o=>o.text)).size,3);assert.equal(slot.options.filter(o=>o.correct).length,1);assert(slot.options.filter(o=>!o.correct).every(o=>o.why));assert.equal(t.correctSentenceText(sent),slot.options.find(o=>o.correct).text);assert.equal(t.assembleSentence(sent,[null]),null);count++;}
+for(const retry of [false,true]){const before=t.getFinish();t.startForge(story.id);const f=t.getForge();for(let i=0;i<5;i++){const idx=f.sentencesState[i].slots[0].correctIndex;t.checkSentence();assert.equal(f.sentenceWrongChecks[i],0);t.lockTyping();assert(!f.typedComplete[i]);if(retry){f.picks[i][0]=(idx+1)%3;t.checkSentence();assert.equal(f.sentenceWrongChecks[i],1);assert(f.slotHints[i][0]);}f.picks[i][0]=idx;t.checkSentence();assert(f.sentenceCorrect[i]);assert.equal(f.sentencePerfect[i],!retry);const answer=t.correctSentenceText(story.sentences[i]);f.typed[i]=answer+' extra';t.lockTyping();assert(!f.typedComplete[i]);assert(t.computeTypeMatchPct(f.typed[i],answer)<100);f.typed[i]=answer.replace(/[“”]/g,'"').replace(/’/g,"'");t.lockTyping();assert(f.typedComplete[i]);}assert.equal(t.getFinish(),before+1);t.lockTyping();assert.equal(t.getFinish(),before+1);paths++;}}
+assert.equal(count,180);assert.equal(paths,72);console.log('PASS: Sentence Forge 36 stories, 180 sentences, 72 clean/retry paths, exact typing and completion guard');
