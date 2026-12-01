@@ -100,5 +100,105 @@ window.SENSE_WORKSHOP_RAW=[
       "Detail|Show the reeds near her.|The plants were close.|Reeds bent beside the water.|Tall reed stems swayed just beyond her hand.|A specific object provides continuity.",
       "Response|Show her regaining her balance.|She was worried.|Granny reached for a reed.|Granny caught a thick reed and steadied herself.|The action follows from the slippery mud."
     ]
+  ],
+  [
+    [
+      "Sight|Establish unease in the attic.|Granny looked around the dim attic.|Dust drifted through the beam of Granny's torch.|The beam of Granny's torch picked out deep shadows between the rafters.|Dark gaps suggest what cannot yet be seen.",
+      "Sound|Introduce an unexplained noise.|She heard a faint sound.|A floorboard creaked behind her.|A slow scrape travelled along the timber above her.|An unexplained sound directs attention beyond the light.",
+      "Pause|Use the quiet after the noise.|The attic was quiet again.|She waited for the noise to return.|The noise stopped. Granny held her breath.|Silence can make the reader wait.",
+      "Touch|Choose a physical sensation that sustains unease.|The room felt uncomfortable.|A draught brushed her neck.|A cold draught touched the back of her neck.|Unexpected contact can unsettle a character.",
+      "Smell|Add a restrained environmental clue.|The air smelled old.|The air smelled of damp cardboard.|The stale scent of damp cardboard hung beneath the rafters.|A familiar scent grounds the unfamiliar experience.",
+      "Response|Sustain uncertainty without revealing a monster.|Granny was scared.|She raised her torch towards the roof.|Granny slowly lifted the torch towards the space above the beams.|A small action preserves suspense."
+    ],
+    [
+      "Sight|Reveal the cave's beauty rather than its danger.|Granny saw a large cave.|Pale crystals covered the ceiling.|Her torch revealed a ceiling scattered with pale crystals.|Light reveals the hidden beauty.",
+      "Light|Show the crystals responding to her torch.|They looked pretty.|Points of light sparkled above her.|Tiny points of silver light winked as she moved the torch.|A precise movement makes the discovery feel alive.",
+      "Sound|Choose a quiet sound that supports wonder.|The cave made noises.|Water dripped into a pool.|Each drop rang softly against the still pool.|Gentle sound supports the intended mood.",
+      "Reflection|Connect the water to what she sees.|The water looked nice.|Ripples reflected light on the walls.|Rings of reflected light trembled across the stone walls.|Connect one sensory detail to the next.",
+      "Touch|Ground the discovery in Granny's experience.|She felt the cave.|Cool air brushed her arms.|Cool, damp air touched her bare wrists.|A small tactile detail locates the observer.",
+      "Response|Show her fascination without piling on adjectives.|Granny liked the cave.|She stopped to watch the reflections.|Granny stood still and followed the rings of light with her eyes.|Let a reaction suggest wonder."
+    ],
+    [
+      "Sight|Show signs of former activity in an empty arcade.|The arcade looked old.|A faded prize sign hung above the machines.|A faded sign promising prizes hung over rows of dark machines.|A trace of past excitement can deepen loneliness.",
+      "Detail|Choose an object left behind.|Things were on the floor.|A token lay on the dusty carpet.|A single arcade token lay half-buried in the carpet's dust.|One object can suggest absent visitors.",
+      "Sound|Introduce an isolated sound.|There was a little noise.|A loose panel rattled.|A loose panel rattled once in the empty room.|An isolated sound emphasises emptiness.",
+      "Pause|Let the sound disappear.|The room got quiet.|Silence returned.|The rattle died away; no voices answered it.|Contrast the sound with the lack of people.",
+      "Touch|Add a detail Granny can experience.|She felt something unpleasant.|The machine's controls felt cold.|Cold dust coated the joystick beneath her fingers.|A physical trace suggests disuse.",
+      "Response|Finish on a quiet image of absence.|She felt lonely.|She took her hand off the machine.|Granny withdrew her hand, leaving a clean patch in the dust.|A small change can emphasise neglect."
+    ],
+    [
+      "Sight|Establish dusk on a forest path.|The forest was getting dark.|Dark trunks stood against the evening sky.|Black trunks cut across the last strip of violet sky.|Contrast light and shadow to create uncertainty.",
+      "Sound|Draw attention beyond the path.|She heard something.|A twig snapped among the trees.|A twig snapped somewhere beyond the path.|An uncertain source encourages the reader to listen.",
+      "Pause|Show Granny listening.|She wondered what it was.|She stopped and listened.|Granny stopped mid-step and listened.|Stillness makes the next sound important.",
+      "Smell|Add a grounded detail of the woods.|The air smelled strange.|Damp leaves scented the air.|The damp scent of crushed leaves rose around her boots.|A plausible scent locates the character.",
+      "Touch|Show the fading warmth.|She felt cold.|A cool breeze touched her arms.|The evening breeze slipped through her thin sleeves.|A small sensation reinforces the time and place.",
+      "Response|Leave the source uncertain.|She was frightened.|She peered between the trees.|Granny tilted her torch towards the gap between two trunks.|The response focuses uncertainty without explaining it."
+    ],
+    [
+      "Sight|Establish the frozen platform.|The station looked cold.|Frost covered the windows.|Blue-white frost traced the window frames beside the empty platform.|Colour and texture establish a harsh setting.",
+      "Sound|Choose a sound that suggests the weather.|It sounded unpleasant.|Wind whistled along the platform.|Wind whistled through a gap in the shelter.|A particular source gives the sound shape.",
+      "Touch|Show Granny touching the rail.|The rail felt bad.|The rail was icy beneath her hand.|The icy rail stung her bare palm.|The body's response shows the severity of the cold.",
+      "Reaction|Show what she does next.|Granny felt very cold.|She tucked her hands into her pockets.|Granny snatched her hand away and buried both fists in her pockets.|Action follows the physical sensation.",
+      "Detail|Show another effect of the freezing air.|The air was cold too.|Her breath formed a white cloud.|Each breath hung briefly in a white cloud before her face.|A visible consequence reinforces the atmosphere.",
+      "Restraint|Finish without another cold adjective.|She hated the weather.|She stamped her feet and waited.|Granny stamped her boots on the platform and watched the empty tracks.|One meaningful action avoids repetitive labels."
+    ],
+    [
+      "Sight|Establish an abandoned palace.|The palace looked old.|Moonlight lit the cracked mosaics.|Moonlight picked out gold tiles among the cracked mosaics.|Beauty and decay support a solemn mood.",
+      "Detail|Choose a sign of the palace's past.|There were old things.|A torn banner hung from a pillar.|A faded royal banner hung in tatters from a marble pillar.|A remnant suggests what has been lost.",
+      "Sound|Describe Granny's footsteps.|She made a noise.|Her footsteps echoed.|Each footstep echoed through the deserted chamber.|Space and echo convey emptiness.",
+      "Pause|Use silence to emphasise the absence of people.|Nobody was around.|No voices broke the silence.|When Granny stopped, the chamber fell silent.|Contrast the echo with silence.",
+      "Touch|Show a physical trace of neglect.|The floor felt strange.|Dust coated a carved rail.|Fine dust gathered on her fingers as she touched the carved rail.|A tactile trace supports the setting.",
+      "Response|End with a restrained reaction.|Granny was sad.|She lowered her head and walked on.|Granny paused beneath the torn banner before walking on.|Let the reader infer the solemn response."
+    ]
+  ],
+  [
+    [
+      "Event|Show the moment Granny discovers the surprise.|Something surprised Granny.|The room lit up and her friends shouted.|Friends shouted “Surprise!” as the room burst into light.|The event gives the reaction context.",
+      "Face|Show her immediate expression.|She looked surprised.|Granny's eyes widened.|Granny blinked twice, her mouth falling open.|A specific facial response suggests surprise.",
+      "Voice|Let her reaction change into delight.|She was happy.|She laughed aloud.|A laugh escaped her before she could answer.|The reaction shows the change in feeling.",
+      "Gesture|Show affection for her friends.|She liked her friends.|She hugged the nearest friend.|Granny opened both arms and pulled her friends close.|A meaningful gesture shows affection.",
+      "Body|Show that her initial shock is fading.|She felt better.|Her shoulders relaxed.|Her shoulders dropped as she laughed again.|Body language gains meaning from context.",
+      "Close|End on a small, joyful action.|She had a wonderful time.|She smiled at the cake.|Granny reached for a candle and grinned at her friends.|A restrained action can show joy."
+    ],
+    [
+      "Event|Establish why Granny is frightened.|Something went wrong with the scooter.|The brake lever stopped working.|The brake lever went slack as the scooter raced towards the bend.|A concrete failure explains the fear.",
+      "Sight|Show Granny seeing the approaching obstacle.|The road looked dangerous.|The bend grew closer.|The bend rushed towards her, its fence filling her view.|Perceived movement shows urgency.",
+      "Grip|Show a physical reaction.|She was terrified.|She gripped the handlebars tightly.|Her knuckles whitened around the grips.|A physical response suggests fear in context.",
+      "Breath|Describe a bodily change.|She felt bad.|Her breath caught.|Her breath caught as the fence drew closer.|Connect the body to the danger.",
+      "Action|Show Granny trying to respond.|She wanted to stop.|She searched the verge for a way to slow down.|Granny scanned the grassy verge for a safe place to leave the road.|Purposeful action shows the stakes.",
+      "Close|Show a decision rather than repeat the emotion.|She was still worried.|She turned towards the verge.|Granny steered towards the open patch of grass.|A decision shows determination under pressure."
+    ],
+    [
+      "Event|Show the first sign of the missing kitten.|Granny noticed something.|A kitten meowed from the cupboard.|A faint meow came from behind the cupboard door.|A specific clue creates context for relief.",
+      "Action|Show Granny investigating.|She looked for it.|Granny opened the cupboard.|Granny dropped to her knees and eased open the door.|Purposeful movement shows concern.",
+      "Sight|Reveal the kitten.|The kitten was there.|A little kitten crouched behind a box.|Two bright eyes peered from behind a cardboard box.|A concrete image makes the discovery vivid.",
+      "Breath|Show her relief.|She felt relieved.|She let out a long breath.|Granny breathed out slowly and lowered her shoulders.|The release of tension implies relief.",
+      "Touch|Show the reunion physically.|She liked holding it.|The kitten felt warm in her hands.|Warm fur brushed her palms as she lifted the kitten.|Contact makes the reunion tangible.",
+      "Close|Show affection through a simple gesture.|Granny was very happy.|She held the kitten close.|Granny tucked the kitten against her chest and stroked its head.|The gesture shows affection."
+    ],
+    [
+      "Event|Show the moment the trophy breaks.|The trophy got broken.|A piece of the trophy hit the tiles.|A fragment of the trophy clinked onto the tiles beside Granny's shoes.|The sharp sound marks the loss.",
+      "Sight|Show a detail of the damage.|It looked ruined.|A crack split the plaque.|A jagged crack ran through Granny's engraved name.|The personal detail makes the damage matter.",
+      "Pause|Show her immediate reaction.|She was very upset.|Granny stared at the fragments.|Granny stood motionless, staring at the broken plaque.|Stillness can convey shock.",
+      "Gesture|Show her attachment to the trophy.|She cared about it.|She lifted the plaque carefully.|Granny knelt and lifted the plaque with both hands.|Careful movement reveals attachment.",
+      "Touch|Show her body responding to the loss.|She felt sad.|Her finger trembled as she touched the plaque.|Her fingertip trembled as she traced the letters of her name.|A specific physical reaction implies sadness.",
+      "Close|End on an action rather than a repeated feeling.|She was heartbroken.|She gathered the fragments.|Granny gathered the fragments into her apron and carried them inside.|A restrained action communicates loss."
+    ],
+    [
+      "Event|Establish Granny's victory.|Granny won the race.|She crossed the finish line first.|The chequered flag dropped as Granny crossed the line ahead of the others.|Context makes the next reactions meaningful.",
+      "Sound|Show the crowd responding.|Everyone was loud.|The crowd cheered.|Cheers rose from the grandstand as she rolled to a stop.|A specific sound reinforces achievement.",
+      "Gesture|Show Granny celebrating.|She felt pleased.|She lifted a fist in celebration.|Granny punched the air with both fists.|A physical action conveys triumph.",
+      "Breath|Show the effort of the race.|She was tired.|She struggled to catch her breath.|Granny laughed between quick, ragged breaths.|The bodily detail suggests effort and joy.",
+      "Face|Show her response to the other racers.|She was happy.|She grinned at the other riders.|Granny beamed as the other riders pulled up beside her.|A facial expression in context conveys pleasure.",
+      "Close|Let a gesture complete the celebration.|She was proud of winning.|She waved towards the crowd.|Granny raised one hand towards the cheering grandstand.|A simple gesture can close the moment."
+    ],
+    [
+      "Clue|Show a sign of someone hiding beneath the table.|Something seemed suspicious.|A red light blinked beneath the table.|A red light blinked through a gap in the hanging tablecloth.|A partial clue makes the suspicion plausible.",
+      "Sound|Add a second clue without identifying the culprit.|She heard a noise.|A faint mechanical hum came from below.|A low mechanical hum vibrated beneath the tabletop.|Sound gives new evidence.",
+      "Face|Show Granny becoming suspicious.|She felt suspicious.|Granny narrowed her eyes.|Granny's eyes narrowed as she studied the gap.|A facial response reflects the clues.",
+      "Action|Show her investigating carefully.|She went closer.|She crept towards the table.|Granny placed each foot carefully as she approached the table.|The movement conveys caution.",
+      "Gesture|Show her preparing to reveal the source.|She wanted to know.|She reached for the tablecloth.|Granny pinched the corner of the tablecloth between two fingers.|A deliberate action keeps the scene grounded.",
+      "Close|Show her suspicion being confirmed.|She had been right.|She lifted the cloth and saw a robot.|Granny lifted the cloth. Two red lenses blinked back at her.|A sensory image resolves the suspicion."
+    ]
   ]
 ];
