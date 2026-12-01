@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const paths=["js/missions-data.js","js/sense-workshop-data.js","js/forge-sense.js","js/slice-app.js","index.html","js/sense-workshop.css"];
+const paths=["js/forge-typing.js","js/missions-data.js","js/sense-workshop-data.js","js/forge-sense.js","js/slice-app.js","index.html","js/sense-workshop.css"];
 const files=Object.fromEntries(paths.map(p=>[p,fs.readFileSync(path.join(root,p),'utf8')]));
 function runTests(files){
  const report={scenes:0,decisions:0,alternatives:0,combinations:0,repetitionCases:0,uiScenes:0,missionRuns:0,replays:0,assertions:0};
@@ -22,11 +22,12 @@ function runTests(files){
  const storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},state={name:'Test Cadet',coins:0,points:0,totalXpEarned:0},eggs=[],hist=[],battles=[],shops=[];
  const window={document:doc,SLICE_MISSIONS:{},LoadoutShop:{ITEMS:[{id:'cadet',cost:0}],emptyLoadout:()=>({items:['cadet'],spent:0}),toArcadeFlags:()=>({test:true}),render:(root,opts)=>shops.push(opts)}};
  const args={window,document:doc,location:{search:''},URLSearchParams:class {has(){return false;}get(){return null;}},localStorage,state,el,forgeHomeRow:fn=>el('button',{onclick:fn},'Home'),render:()=>app.replaceChildren(),topbar:()=>el('div',{},'topbar'),saveState:()=>{},queueCritterForTheme:id=>eggs.push(id),syncShipUnlocks:()=>{},bumpDailyStreak:()=>{},checkStreakUnlocks:()=>{},pushHistory:h=>hist.push(h),checkBadges:()=>{},hasStreakUnlock:()=>false,startArcade:opts=>battles.push(opts),toast:()=>{}};
- new Function(...Object.keys(args),['js/missions-data.js','js/sense-workshop-data.js','js/forge-sense.js','js/slice-app.js'].map(p=>files[p]).join('\n'))(...Object.values(args));
+ new Function(...Object.keys(args),['js/forge-typing.js','js/missions-data.js','js/sense-workshop-data.js','js/forge-sense.js','js/slice-app.js'].map(p=>files[p]).join('\n'))(...Object.values(args));
  const A=window.ForgeSense,R=window.SliceApp;
  const all=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>all(c,p))];
  const byClass=c=>all(app,n=>n.className.split(' ').includes(c));
  const first=c=>{const n=byClass(c)[0];check(n,'missing '+c);return n;};
+ const typeIt=()=>{const ta=byClass('gt-input')[0];if(!ta)return;const ref=first('gt-reference').textContent.replace(/␣/g,' ');const before=ta.value;ta.value=before+'#';ta.listeners.input({inputType:'insertText'});check(first('gt-feedback').textContent.includes('Expected'),'immediate mismatch');ta.value=before;ta.listeners.input({inputType:'deleteContentBackward'});for(const c of ref.slice(before.length)){ta.value+=c;ta.listeners.input({inputType:'insertText'});}eq(byClass('gt-input').length,0,'exact typing commits');};
 
  eq(A.missions.length,6,'six missions');eq(A.missions.map(m=>m.id).join(','),Array.from({length:6},(_,i)=>'sense-mission-'+(i+1)).join(','),'mission IDs');
  for(const m of A.missions){eq(m.sets.length,6,'six scenes');for(const sc of m.sets){
@@ -38,14 +39,14 @@ function runTests(files){
  }}
  check(report.repetitionCases>0,'repetition affects scoring');
  const attic=A.missions[2].sets[0],a=[2,null,null,0,null,null];check(A.evaluate(attic,a).issues.length===1,'repeated shadow penalty');a[3]=2;eq(A.evaluate(attic,a).issues.length,0,'revision resolves repetition');
- const ix=files['index.html'];check(ix.indexOf('js/sense-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-sense.js?v=20261201workshop')&&ix.includes('js/sense-workshop.css?v=20261201workshop'),'assets');
+ const ix=files['index.html'];check(ix.indexOf('js/sense-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-sense.js?v=20261201strict')&&ix.includes('js/sense-workshop.css?v=20261201workshop'),'assets');
  function open(m){R.enter('sense');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
  function runMission(m,quality,expectedXp,expectedCoins){
   const xp=state.points,coins=state.coins,eg=eggs.length,history=hist.length,s=open(m);eq(s.missionId,A.missions[m].id,'router mission');
   for(let k=0;k<6;k++){
    eq(first('sw-meter').getAttribute('aria-valuenow'),'0','zero meter');eq(byClass('sw-grey').length,6,'grey dots');eq(byClass('sw-picked').length,0,'no preselection');eq(first('sw-paragraph').textContent,'','empty paragraph');eq(first('sw-finish').disabled,true,'initial lock');
    const sc=A.missions[m].sets[k],bank=s.bank;
-   for(let j=0;j<6;j++){byClass('sw-tab')[j].click();eq(s.active,j,'active tab');const clickChoice=x=>byClass('sw-choice')[s.orders[j].indexOf(x)].click();clickChoice(0);eq(s.answers[j],0,'weak selected');const before=A.evaluate(sc,s.answers).score;clickChoice(quality);eq(s.delta,A.evaluate(sc,s.answers).score-before,'delta');check(s.delta>0,'revision improves');eq(first('sw-paragraph').textContent,A.reviewText(s),'live scene');eq(s.bank,bank,'revision no cost');eq(s.wrongChecks,0,'no wrong check');}
+   for(let j=0;j<6;j++){byClass('sw-tab')[j].click();eq(s.active,j,'active tab');const clickChoice=x=>{byClass('sw-choice')[s.orders[j].indexOf(x)].click();typeIt();};clickChoice(0);eq(s.answers[j],0,'weak selected');const before=A.evaluate(sc,s.answers).score;clickChoice(quality);eq(s.delta,A.evaluate(sc,s.answers).score-before,'delta');check(s.delta>0,'revision improves');eq(first('sw-paragraph').textContent,A.reviewText(s),'live scene');eq(s.bank,bank,'revision no cost');eq(s.wrongChecks,0,'no wrong check');}
    eq(first('sw-finish').disabled,false,'can forge');first('sw-finish').click();eq(s.cleared,k+1,'clear');const accepted=s.bank;eq(A.checkSet(s),'passed','duplicate check');eq(s.bank,accepted,'no duplicate payout');first('sw-finish').click();report.uiScenes++;
   }
   eq(R.getState().screen,'shop','shop');eq(state.points-xp,expectedXp,'XP payout');eq(state.coins-coins,expectedCoins,'coin payout');eq(eggs.length-eg,1,'egg queue');eq(eggs.at(-1),'sense','egg strand');eq(hist.length-history,1,'history');
@@ -53,7 +54,7 @@ function runTests(files){
  }
  for(let i=0;i<6;i++){const lvl=A.missions[i].level;runMission(i,2,1000*(lvl===3?2:lvl===2?1.5:1),100);}
  runMission(0,1,150,21);report.replays++;
- const xp=state.points,coins=state.coins,eg=eggs.length,s=open(0);byClass('sw-tab')[5].click();byClass('sw-choice').find(b=>b.textContent===A.missions[0].sets[0].rows[5].choices[2]).click();eq(first('sw-paragraph').textContent,A.missions[0].sets[0].rows[5].choices[2],'out-of-order selection only');byClass('sw-tab')[0].click();byClass('sw-choice')[0].click();eq(first('sw-paragraph').textContent,A.reviewText(s),'ordered scene');first('sw-back').click();eq(R.getState().screen,'hub','abandoned');eq(state.points,xp,'no XP');eq(state.coins,coins,'no coins');eq(eggs.length,eg,'no egg');
+ const xp=state.points,coins=state.coins,eg=eggs.length,s=open(0);byClass('sw-tab')[5].click();byClass('sw-choice').find(b=>b.textContent===A.missions[0].sets[0].rows[5].choices[2]).click();typeIt();eq(first('sw-paragraph').textContent,A.missions[0].sets[0].rows[5].choices[2],'out-of-order selection only');byClass('sw-tab')[0].click();byClass('sw-choice')[0].click();typeIt();eq(first('sw-paragraph').textContent,A.reviewText(s),'ordered scene');first('sw-back').click();eq(R.getState().screen,'hub','abandoned');eq(state.points,xp,'no XP');eq(state.coins,coins,'no coins');eq(eggs.length,eg,'no egg');
  return report;
 }
 console.log(runTests(files));
