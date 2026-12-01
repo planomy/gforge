@@ -200,5 +200,105 @@ window.SENSE_WORKSHOP_RAW=[
       "Gesture|Show her preparing to reveal the source.|She wanted to know.|She reached for the tablecloth.|Granny pinched the corner of the tablecloth between two fingers.|A deliberate action keeps the scene grounded.",
       "Close|Show her suspicion being confirmed.|She had been right.|She lifted the cloth and saw a robot.|Granny lifted the cloth. Two red lenses blinked back at her.|A sensory image resolves the suspicion."
     ]
+  ],
+  [
+    [
+      "Viewpoint|Establish Granny's position above the reef.|Granny looked at the reef.|Granny leaned over the rail to look into the water.|Granny leaned over the boat's rail, searching the clear shallows.|Keep the viewpoint on the boat.",
+      "Sight|Describe fish visible from the surface.|There were colourful fish.|Turquoise fish flashed beneath the boat.|Turquoise fish flickered between the coral like quick blue sparks.|The simile connects colour and movement.",
+      "Sound|Add a sound belonging to the boat.|She heard water.|Water lapped against the hull.|Small waves slapped softly against the wooden hull.|Choose a sound Granny can actually hear.",
+      "Motion|Show the boat moving.|The boat moved a little.|The boat rocked gently.|The deck tilted gently beneath her feet.|Motion anchors the observer in the scene.",
+      "Touch|Show a specific physical contact.|She held something.|The damp rope felt rough.|The damp rope rasped against her palms.|Precise tactile language avoids exaggeration.",
+      "Restraint|Finish with a detail worth noticing.|The reef was really wonderful.|Granny watched the fish disappear beneath the boat.|Granny followed a last flash of blue until it vanished under the hull.|End with one observable image rather than a summary."
+    ],
+    [
+      "Viewpoint|Establish Granny's sheltered position.|Granny was watching a storm.|Granny stood beneath the porch roof.|From beneath the porch, Granny watched the clouds gather above the rooftops.|The sheltered position controls what she experiences.",
+      "Sight|Make the lightning visible.|There was a bright flash.|A fork of lightning lit the clouds.|A white fork of lightning briefly outlined the rooftops.|A brief change of light gives the image precision.",
+      "Sound|Show the thunder following the flash.|It was loud.|Thunder rolled over the houses.|A low rumble grew into a rolling crash above the roofs.|Sound develops over time.",
+      "Touch|Describe rain reaching her at the porch edge.|She got a bit wet.|Wind blew cold rain against her cheeks.|A gust drove needles of cold rain against her cheeks.|The metaphor describes the sharp sensation.",
+      "Smell|Choose a scent close to the observer.|The air smelled strange.|She smelled wet earth.|The scent of rain-soaked earth rose from the flower beds.|Keep the source within her surroundings.",
+      "Restraint|End without exaggerating the storm.|It was a terrible storm.|Granny stepped further under the roof.|Granny stepped back as water spilled over the gutter.|One purposeful action can communicate the storm's force."
+    ],
+    [
+      "Viewpoint|Establish Granny crossing dunes at midday.|Granny walked through the desert.|Granny climbed a dune in the midday heat.|Granny climbed towards the crest of a dune beneath the midday sun.|Limit description to the traveller's experience.",
+      "Sight|Describe the effect of heat on the landscape.|The dunes looked odd.|Heat shimmered over the distant dunes.|Rippling heat blurred the edges of the distant dunes.|A physical effect makes heat visible.",
+      "Touch|Show heat through her clothing.|She felt hot.|Heat pressed through her boots.|The hot sand warmed the soles of her boots with each step.|Choose a plausible bodily sensation.",
+      "Sound|Describe a quiet sound nearby.|There was a noise.|Sand whispered across the dune.|Dry grains hissed across the slope in the wind.|A precise quiet sound suits the open landscape.",
+      "Body|Show the effect of thirst.|Granny wanted a drink.|Her throat felt dry.|Her parched throat tightened when she tried to swallow.|Physical sensations communicate thirst.",
+      "Restraint|End with a grounded response.|She was extremely uncomfortable.|Granny stopped to sip from her bottle.|Granny sheltered the bottle beneath her scarf and took a small sip.|An ordinary action can complete the experience."
+    ],
+    [
+      "Viewpoint|Establish the sealed observation room.|Granny was on the Moon.|Granny stood at the observation window.|Granny pressed close to the window of the sealed observation room.|The observer is indoors, not in the vacuum outside.",
+      "Sight|Choose a view of Earth from the Moon.|Earth looked nice.|Earth hung blue above the horizon.|Earth hung like a blue marble above the grey lunar horizon.|A simile links familiar shape and colour.",
+      "Contrast|Describe the empty lunar landscape.|The ground looked strange.|Grey craters stretched beyond the base.|Sharp shadows cut across the grey crater rims beyond the window.|Light and shadow convey the landscape without inventing sounds.",
+      "Sound|Describe a sound inside the room.|Granny heard something.|Ventilation fans hummed behind her.|The steady hum of the ventilation fans filled the sealed room.|Sound can travel through the air inside.",
+      "Touch|Choose a sensation within reach.|She felt something cold.|The window felt cool against her fingers.|The smooth window felt cool beneath her fingertips.|Physical contact must be possible from the viewpoint.",
+      "Restraint|End with a small reaction to the view.|Granny was amazed.|Granny stood quietly watching Earth.|Granny rested her hand on the window and kept watching the blue disc.|An observable gesture lets wonder emerge."
+    ],
+    [
+      "Viewpoint|Establish Granny examining a book.|Granny found an old book.|Granny opened a book on the reading desk.|Granny placed the old book carefully on the library's reading desk.|A close viewpoint permits intimate sensory detail.",
+      "Sight|Show the worn cover.|The cover looked old.|Faded gold lettering marked the leather.|Faded gilt lettering glimmered on the worn leather cover.|Specific visual detail indicates age.",
+      "Touch|Describe the page's fragility.|The paper felt different.|The paper felt thin and brittle.|The brittle edge rasped lightly against her fingertip.|Texture suggests careful handling.",
+      "Sound|Show the sound of turning the page.|The book made a noise.|A page crinkled as she turned it.|The page gave a dry, delicate crackle as she turned it.|Small sounds fit the quiet library.",
+      "Smell|Add a nearby scent.|The library smelled old.|She smelled old paper.|A faint scent of aged paper rose from the open book.|A local source keeps description believable.",
+      "Restraint|Show care for the object without excessive detail.|She really liked the book.|Granny held the page carefully.|Granny slid a clean support beneath the fragile page.|A purposeful action conveys respect."
+    ],
+    [
+      "Viewpoint|Establish what Granny can perceive before seeing the dragon.|Granny went into a cave.|Granny stopped behind a stone pillar.|Granny paused behind a broad stone pillar near the cavern entrance.|Her position limits the view.",
+      "Sound|Introduce evidence of the dragon.|She heard a strange noise.|A low growl came from beyond the pillar.|A low growl reverberated through the cavern beyond the pillar.|Sound can reveal what is not yet visible.",
+      "Touch|Show the warmth reaching her.|The cave felt hot.|Warm air brushed her face.|A wave of warm air rolled past her cheeks.|A physical sensation adds evidence without explaining the source.",
+      "Sight|Reveal only what she can see when she moves.|She saw the dragon.|She peered around the pillar at its amber scales.|Granny peered around the stone and saw amber scales glowing in the firelight.|The movement makes the new viewpoint plausible.",
+      "Detail|Choose a restrained image of scale.|The dragon was enormous.|One claw rested on the cavern floor.|A single curved claw rested beside a boulder.|An object of comparison suggests size.",
+      "Response|Show Granny reacting without overexplaining.|She felt nervous.|Granny stepped back behind the pillar.|Granny drew her head back behind the stone and kept still.|The reaction fits the discovery."
+    ]
+  ],
+  [
+    [
+      "Setting|Begin with the familiar garden in an extraordinary location.|The garden started moving.|Granny gripped the fence as the lawn rose.|Granny gripped the fence as her lawn lifted above the rooftops.|The ordinary object anchors the impossible event.",
+      "Motion|Show what changes as the garden rises.|Things got smaller below.|Rooftops shrank below the lawn.|Chimneys slipped below the edge of the lawn.|A visible change establishes motion.",
+      "Touch|Ground the impossible event in physical experience.|She felt the garden moving.|The fence vibrated beneath her hands.|A faint tremor travelled through the fence into her palms.|Contact makes the impossible scene tangible.",
+      "Sound|Select a quiet sound close to Granny.|The garden made a sound.|The tomato stakes rattled softly.|The tomato stakes tapped gently against their ties.|A familiar sound contrasts with the extraordinary location.",
+      "Image|Combine the garden and the stars.|The sky was beautiful.|Stars glittered beyond the tomato vines.|Stars appeared between the leaves of her tomato plants.|One impossible image creates wonder without adjectives.",
+      "Close|Show her wonder through a meaningful reaction.|Granny was very amazed.|Granny stared at the stars.|Granny loosened her grip on the fence and reached towards a leaf silhouetted against the stars.|A restrained action connects the familiar and extraordinary."
+    ],
+    [
+      "Setting|Establish the machine beginning to activate.|The machine started working.|Blue coils lit up on the machine.|Blue light pulsed along the machine's copper coils.|A visible change begins the escalation.",
+      "Sound|Make the machine's rhythm quicken.|It made a sound.|The ticking became faster.|The steady ticking quickened into a frantic rattle.|A changing sound creates increasing tension.",
+      "Touch|Show the machine affecting its surroundings.|Granny felt something.|The floor trembled beneath her feet.|A tremor ran through the tiles beneath Granny's boots.|The machine's effect becomes physical.",
+      "Detail|Introduce a specific sign of instability.|The machine looked wrong.|The dial began to flicker.|The dial needle jerked between two numbers.|A concrete change raises uncertainty.",
+      "Contrast|Interrupt the mounting sensory activity.|The sound changed again.|The ticking stopped abruptly.|The ticking stopped. The room fell silent.|The contrast between noise and silence intensifies tension.",
+      "Close|Show Granny responding to the silence.|Granny was nervous.|She held her breath and watched the dial.|Granny held her breath as the needle froze between the numbers.|One focused reaction keeps tension alive."
+    ],
+    [
+      "Setting|Create beauty as Granny enters the glass city.|The city looked pretty.|Light scattered across the glass towers.|Rainbow reflections scattered across the glass towers as Granny entered the street.|Specific light creates beauty.",
+      "Detail|Show the street reflecting the surroundings.|The street looked interesting.|The glass reflected the towers.|The towers' reflections stretched across the transparent paving.|A connected image sustains the setting.",
+      "Touch|Ground the beauty in contact.|She felt the glass.|The paving felt smooth beneath her boots.|Her boots slid slightly on the polished paving.|The sensation introduces a hint of instability.",
+      "Sound|Introduce a restrained warning.|She heard something odd.|A faint click came from below her.|A small, sharp click sounded beneath her boot.|A quiet, specific sound can suggest danger.",
+      "Sight|Reveal what the sound means.|The glass looked broken.|A thin crack appeared in the paving.|A hairline crack spread across the glass beneath her boot.|Connect the sound to a visible consequence.",
+      "Close|Show Granny responding without excessive drama.|She was scared.|Granny stepped towards the stone arch.|Granny eased her weight onto the solid stone beside the arch.|A practical response completes the sensory sequence."
+    ],
+    [
+      "Scale|Establish the size of the space hangar.|The hangar was very big.|Rows of spacecraft stood beneath high lamps.|Rows of spacecraft gleamed beneath white lamps high above the hangar floor.|Repeated objects and height suggest scale.",
+      "Sight|Choose a close detail suggesting preparation.|There were lights on things.|Small lights blinked on the spacecraft.|Amber readiness lights blinked along the nearest spacecraft's hull.|Specific details establish departure preparations.",
+      "Sound|Add the engines coming to life.|The engines were loud.|Engines rumbled behind the blast doors.|A deep engine rumble rolled from behind the blast doors.|A source makes the sound meaningful.",
+      "Touch|Show that power through Granny's contact.|Granny felt it.|The rail vibrated in her hands.|A tremor travelled along the rail beneath Granny's palms.|Sound and touch reinforce one another.",
+      "Motion|Show a final preparation nearby.|People moved around.|A ground crew rolled a ladder away.|A ground crew wheeled the last access ladder away from the ship.|Relevant action contributes to readiness.",
+      "Close|Finish with Granny's focused response.|Granny was excited.|Granny watched the doors begin to open.|Granny released the rail as a line of light appeared between the opening blast doors.|A concrete image completes the moment."
+    ],
+    [
+      "Setting|Establish the orchard at dusk.|The orchard looked nice.|Oranges glowed in the fading sunlight.|Ripe oranges glowed among dark leaves in the last of the sunlight.|Warm colour supports a welcoming mood.",
+      "Sound|Choose a gentle sound.|There was a quiet noise.|Leaves rustled in the evening breeze.|Leaves whispered softly as the breeze moved through the trees.|A restrained sound supports peace.",
+      "Smell|Describe a nearby scent.|It smelled lovely.|Granny smelled orange blossom.|The delicate scent of orange blossoms drifted between the trees.|A named scent contributes to the atmosphere.",
+      "Touch|Show a comfortable physical sensation.|She felt good.|Cool grass brushed her ankles.|Cool grass brushed her bare ankles as she stopped beneath a tree.|Physical contact locates the character.",
+      "Taste|Granny peels a ripe orange. Describe the flavour.|It tasted nice.|The orange tasted sweet.|Sweet orange juice filled her mouth with a hint of tang.|The tasting is motivated by the scene.",
+      "Close|End with a peaceful response.|Granny felt very relaxed.|Granny sat beneath the trees.|Granny settled against the trunk and watched the last light fade.|A quiet gesture sustains the mood."
+    ],
+    [
+      "Setting|Establish the intimidating palace.|The palace was big and scary.|Green flames lit the marble floor.|Emerald flames reflected across the long marble floor as Granny entered.|Scale and unusual light create intimidation.",
+      "Sound|Introduce the machinery around the throne.|The room was noisy.|The throne's machinery clanked.|A heavy clank echoed as the throne's machinery turned.|The sound suggests power and weight.",
+      "Touch|Show the physical setting beneath Granny.|The floor felt cold.|The marble was cold through her boots.|Cold seeped through the soles of Granny's boots as she stopped.|A physical sensation grounds the setting.",
+      "Scale|Show the commander's presence without labels.|Doompickle looked frightening.|The commander sat above the chamber.|Doompickle's shadow stretched down the steps beneath the throne.|Scale and shadow create intimidation.",
+      "Reaction|Show Granny resisting the intimidation.|Granny was very determined.|Granny straightened her back.|Granny planted both boots on the marble and straightened her back.|Body language can reveal resolve.",
+      "Close|Finish with a gesture of determination.|She was not scared at all.|Granny looked directly at the commander.|Granny lifted her chin and met the commander's gaze.|A controlled gesture shows resolve without denying fear."
+    ]
   ]
 ];
