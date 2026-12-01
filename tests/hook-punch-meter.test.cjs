@@ -1,0 +1,64 @@
+/* Node-only regression suite using a simulated DOM and actual router. Run: node tests/hook-punch-meter.test.cjs */
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const paths=["js/missions-data.js","js/hook-workshop-data.js","js/forge-hook.js","js/slice-app.js","index.html","js/hook-punch-meter.css"];
+const files=Object.fromEntries(paths.map(p=>[p,fs.readFileSync(path.join(root,p),'utf8')]));
+function runTests(files){
+ const report={combinations:0,alternateFlows:0,uiScenes:0,missionRuns:0,replays:0,abandoned:0,assertions:0};
+ function check(x,msg){report.assertions++;if(!x)throw Error(msg);}
+ function eq(a,b,msg){check(a===b,msg+' ('+a+' !== '+b+')');}
+ class MockNode {
+  constructor(tag,doc,txt=''){this.tagName=tag;this.ownerDocument=doc;this.children=[];this._text=txt;this.attrs={};this.style={};this.className='';this.disabled=false;this.hidden=false;this.listeners={};this.classList={add:c=>{if(!this.className.split(' ').includes(c))this.className+=(this.className?' ':'')+c;}};}
+  appendChild(n){if(n.parentNode){const a=n.parentNode.children;const i=a.indexOf(n);if(i!==-1)a.splice(i,1);}this.children.push(n);n.parentNode=this;return n;}
+  replaceChildren(...a){for(const n of this.children)n.parentNode=null;this.children=[];this._text='';a.forEach(n=>this.appendChild(n));}
+  set innerHTML(x){this.replaceChildren();this._text=x;} get innerHTML(){return this.textContent;}
+  set textContent(x){this.replaceChildren();this._text=String(x);} get textContent(){return this._text+this.children.map(n=>n.textContent).join('');}
+  setAttribute(k,v){this.attrs[k]=String(v);} getAttribute(k){return this.attrs[k]??null;}
+  addEventListener(k,f){this.listeners[k]=f;} click(){if(!this.disabled&&!this.hidden)this.listeners.click?.();}
+ }
+ const doc={createElement:t=>new MockNode(t,doc),createTextNode:t=>new MockNode('#text',doc,String(t)),getElementById:id=>id==='app'?app:undefined},app=doc.createElement('div');
+ const el=(tag,p={},...children)=>{let n=doc.createElement(tag);for(const [k,v] of Object.entries(p)){if(k==='class')n.className=v;else if(k==='style')Object.assign(n.style,v);else if(k==='disabled')n.disabled=!!v;else if(k.startsWith('on')&&typeof v==='function')n.addEventListener(k.slice(2),v);else n.setAttribute(k,v);}for(const c of children.flat())if(c!=null)n.appendChild(typeof c==='object'?c:doc.createTextNode(String(c)));return n;};
+ const storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},state={name:'Test Cadet',coins:0,points:0,totalXpEarned:0},eggs=[],hist=[],battles=[],shops=[];
+ const window={document:doc,SLICE_MISSIONS:{},LoadoutShop:{ITEMS:[{id:'cadet',cost:0}],emptyLoadout:()=>({items:['cadet'],spent:0}),toArcadeFlags:()=>({test:true}),render:(root,opts)=>shops.push(opts)}};
+ const args={window,document:doc,location:{search:''},URLSearchParams:class {has(){return false;}get(){return null;}},localStorage,state,el,forgeHomeRow:fn=>el('button',{onclick:fn},'Home'),render:()=>app.replaceChildren(),topbar:()=>el('div',{},'topbar'),saveState:()=>{},queueCritterForTheme:id=>eggs.push(id),syncShipUnlocks:()=>{},bumpDailyStreak:()=>{},checkStreakUnlocks:()=>{},pushHistory:h=>hist.push(h),checkBadges:()=>{},hasStreakUnlock:()=>false,startArcade:opts=>battles.push(opts),toast:()=>{}};
+ new Function(...Object.keys(args),['js/missions-data.js','js/hook-workshop-data.js','js/forge-hook.js','js/slice-app.js'].map(p=>files[p]).join('\n'))(...Object.values(args));
+ const A=window.ForgeHook,R=window.SliceApp;
+ const all=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>all(c,p))];
+ const byClass=c=>all(app,n=>n.className.split(' ').includes(c));
+ const first=c=>{const n=byClass(c)[0];check(n,'missing '+c);return n;};
+ eq(A.missions.length,6,'mission count');eq(A.missions.map(m=>m.id).join(','),'hook-crash-test,hook-mission-2,hook-mission-3,hook-mission-4,hook-mission-5,hook-mission-6','mission IDs');
+ for(const m of A.missions){eq(m.sets.length,6,'scene count');for(const sc of m.sets){
+  eq(sc.rows.length,6,'role count');
+  let min=100,max=0,passed=0,excellent=0;
+  for(let n=0;n<729;n++){const a=Array.from({length:6},(_,i)=>Math.floor(n/3**i)%3),r=A.evaluate(sc,a);check(Number.isInteger(r.score)&&r.score>=0&&r.score<=100&&r.passages.length===6&&r.passages.every(Boolean),'invalid score or passage '+sc.title);min=Math.min(min,r.score);max=Math.max(max,r.score);passed+=r.score>=A.PASS;excellent+=r.score>=A.PARAGON;report.combinations++;
+   if(['The town without sound','The locked attic'].includes(sc.title)){const alt=A.evaluate(sc,a,true);check(alt.score>=0&&alt.score<=100&&alt.flowOrder.join()==='0,1,3,2,4,5','invalid flow');report.alternateFlows++;}}
+  check(min<A.PASS&&max>=A.PARAGON&&passed>50&&excellent>2,'insufficient score range '+sc.title);eq(new Set(sc.rows.flatMap(r=>r.choices)).size,18,'duplicate passages '+sc.title);
+ }}
+ const ix=files['index.html'];check(ix.indexOf('js/hook-workshop-data.js?v=20261201punch')<ix.indexOf('js/forge-hook.js?v=20261201punch')&&ix.includes('js/hook-punch-meter.css?v=20261201punch'),'load order');
+ function open(m){R.enter('hook');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
+ function runMission(m,quality,expectedXp,expectedCoins){
+  const initialXp=state.points,initialCoins=state.coins,initialEggs=eggs.length,initialHistory=hist.length;
+  const s=open(m);eq(s.missionId,A.missions[m].id,'hub mission');
+  for(let k=0;k<6;k++){
+   eq(s.screenIndex,k,'scene navigation');eq(first('hp-finish').disabled,true,'prefill must not complete');eq(byClass('hp-tab').length,6,'six tabs');eq(byClass('hp-grey').length,6,'unattempted dots');eq(byClass('hp-active-text').length,1,'one highlight');
+   const sc=A.missions[m].sets[k],bank=s.bank;eq(first('hp-paragraph').textContent,A.reviewText(s),'paragraph initial');
+   for(let j=0;j<6;j++){byClass('hp-tab')[j].click();eq(s.active,j,'tab switch');eq(byClass('hp-active-text')[0].textContent,sc.rows[j].choices[s.answers[j]],'active passage');const before=A.evaluate(sc,s.answers,s.alternateFlow).score;byClass('hp-choice').find(b=>b.textContent===sc.rows[j].choices[0]).click();eq(s.attempted[j],true,'attempt set');eq(s.delta,A.evaluate(sc,s.answers,s.alternateFlow).score-before,'signed delta');eq(s.bank,bank,'revision no bank change');eq(s.wrongChecks,0,'revision wrong checks');eq(first('hp-paragraph').textContent,A.reviewText(s),'live text');}
+   eq(first('hp-finish').disabled,true,'weak cannot forge');
+   for(let j=0;j<6;j++){byClass('hp-tab')[j].click();byClass('hp-choice').find(b=>b.textContent===sc.rows[j].choices[quality]).click();}
+   eq(s.bank,bank,'no revision coin loss');
+   if(['The town without sound','The locked attic'].includes(sc.title)){byClass('hp-tab')[2].click();const flow=first('hp-flow');eq(flow.hidden,false,'flow visible');const score=A.evaluate(sc,s.answers,false).score;flow.click();eq(s.alternateFlow,true,'flow switched');eq(first('hp-paragraph').textContent,A.reviewText(s),'flow live text');eq(s.delta,A.evaluate(sc,s.answers,true).score-score,'flow delta');flow.click();eq(s.alternateFlow,false,'flow reset');}
+   else{eq(first('hp-flow').hidden,true,'flow hidden');}
+   eq(first('hp-finish').disabled,false,'qualifying button enabled');first('hp-finish').click();eq(s.cleared,k+1,'scene clear');const acceptedBank=s.bank;eq(A.checkSet(s),'passed','duplicate check');eq(s.bank,acceptedBank,'duplicate no coins');eq(first('hp-finish').textContent,k===5?'Claim reward →':'Next scene →','continue label');first('hp-finish').click();report.uiScenes++;
+  }
+  eq(R.getState().screen,'shop','shop route');eq(state.points-initialXp,expectedXp,'XP payout');eq(state.coins-initialCoins,expectedCoins,'coin payout');eq(eggs.length-initialEggs,1,'egg queue once');eq(eggs.at(-1),'hook','egg strand');eq(hist.length-initialHistory,1,'history');
+  const shop=shops.at(-1);eq(shop.reward.name,'Cold Open','battle reward');eq(shop.paragon,quality===2,'Paragon flag');eq(shop.coinsEarned,expectedCoins,'shop coins');
+  shop.onLaunch({items:['cadet']});eq(R.getState().screen,'fight','battle route');eq(battles.at(-1).forgeStrand,'hook','battle strand');eq(battles.at(-1).sliceMissionId,s.missionId,'battle mission');eq(battles.at(-1).forgeParagon,quality===2,'battle paragon');
+  R.onArcadeFinished({sliceMissionId:s.missionId},{score:20,xpEarned:10,survived:true});eq(R.getState().screen,'results','results route');eq(R.loadV2().missions[s.missionId].complete,true,'mission persisted');report.missionRuns++;
+ }
+ for(let i=0;i<6;i++){const lvl=A.missions[i].level;runMission(i,2,1000*(lvl===3?2:lvl===2?1.5:1),100);}
+ runMission(0,1,150,21);report.replays++;
+ const before=state.points,coins=state.coins,eggCount=eggs.length,abandoned=open(1);byClass('hp-choice')[0].click();first('hp-back').click();eq(R.getState().screen,'hub','abandon route');eq(state.points,before,'abandon no XP');eq(state.coins,coins,'abandon no coins');eq(eggs.length,eggCount,'abandon no egg');eq(abandoned.done,false,'abandon not complete');report.abandoned++;
+ return report;
+}
+console.log(runTests(files));
