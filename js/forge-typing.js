@@ -49,11 +49,11 @@ function mount(root,opts){
   if(/paste|drop|replacement|yank/i.test(e?.inputType||'')||incoming.length-value.length>1){input.value=value;return;}
   value=constrain(value,incoming,target);input.value=value;
   const r=paint();opts.onInput?.(value,r);
-  if(r.complete&&!dead){dead=true;opts.onComplete?.(value);}
+  if(r.complete&&!dead){dead=true;input.readOnly=true;opts.onComplete?.(value);}
  }
  input.addEventListener('input',update);
  input.addEventListener('compositionend',update);
- panel.appendChild(reference);panel.appendChild(input);panel.appendChild(feedback);root.replaceChildren(panel);paint();
+ panel.appendChild(reference);panel.appendChild(input);panel.appendChild(feedback);root.replaceChildren(panel);if(paint().complete){dead=true;input.readOnly=true;}
  return {input,focus:()=>input.focus?.(),dispose:()=>{dead=true;}};
 }
 global.ForgeTyping={canonical,inspect,constrain,mount};
