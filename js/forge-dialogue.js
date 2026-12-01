@@ -80,7 +80,7 @@ function render(root,opts){
    work.appendChild(editor);
    const a=t.slots[s.cursor]||t.slots[0],palette=make('div',{class:'dw-palette','aria-label':'Available punctuation or layout choices'});
    for(const v of a.options){const b=button(v,'dw-mark',()=>{setAnswer(s,i,s.cursor,v);paint(true);});b.disabled=s.screenPassed;b.setAttribute('aria-label',v==='“'?'Opening speech mark':v==='”'?'Closing speech mark':v);palette.appendChild(b);}work.appendChild(palette);
-   if(r.results[i].complete&&!p.verified&&!s.screenPassed){const host=make('div',{class:'gt-host'});work.appendChild(host);typingController=global.ForgeTyping.mount(host,{target:punctuationText(s,i),value:p.typed,onInput:value=>{p.typed=value;},onComplete:value=>{typeTurn(s,i,value);paint();}});if(focusTyping)typingController.focus();}
+   if(r.results[i].complete&&!p.verified&&!s.screenPassed){work.replaceChildren();const host=make('div',{class:'gt-host'});work.appendChild(host);if(turn.choices.length>1){const change=button('Change choice','gt-change',()=>{p.typed='';p.choice=null;p.answers=[];p.verified=false;paint();});work.appendChild(change);}typingController=global.ForgeTyping.mount(host,{target:punctuationText(s,i),value:p.typed,onInput:value=>{p.typed=value;},onComplete:value=>{typeTurn(s,i,value);paint();}});if(focusTyping)typingController.focus();}
    const wrong=p.answers.some((v,k)=>v!=null&&v!==t.slots[k].expected);
    const hint=turn.hint||turn.choices[p.choice].tip;
    const expected=a.expected;
