@@ -46,18 +46,31 @@ function runTests(files){
   for(let i=0;i<5;i++){A.select(s,A.tokens(s).findIndex(t=>t.error===i));eq(A.repair(s,q.errors[i].valid[0]),true,'repair in order');}
   eq(A.checkSet(s),'incomplete','untyped paragraph blocked');eq(A.typeParagraph(s,A.paragraph(s)),true,'typed paragraph');eq(A.checkSet(s),'passed','accept');eq(s.cleared,si+1,'clear once');const bank=s.bank;eq(A.checkSet(s),'passed','repeat check');eq(s.bank,bank,'no duplicate coins');if(si<5)eq(A.nextSet(s),true,'next');
  }eq(A.finish(s),true,'finish');eq(s.budget,100,'full mastery budget');eq(A.finish(s),false,'no duplicate finish');}
- const ix=files['index.html'];check(ix.indexOf('js/fixit-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-fixit.js?v=20261201strict')&&ix.includes('js/fixit-workshop.css?v=20261201workshop'),'asset order');
- function open(m){R.enter('fixit');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
+ const ix=files['index.html'];check(ix.indexOf('js/fixit-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-fixit.js?v=20261202stages')&&ix.includes('js/fixit-workshop.css?v=20261201workshop'),'asset order');
+ function open(m){R.enter('fixit');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again|Resume mission) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
  function runMission(m,expectedXp,expectedCoins){
-  const xp=state.points,coins=state.coins,eg=eggs.length,history=hist.length,s=open(m);eq(s.missionId,A.missions[m].id,'router mission');
+  const xp=state.points,coins=state.coins,eg=eggs.length,history=hist.length;let s=open(m);eq(s.missionId,A.missions[m].id,'router mission');
   for(let k=0;k<6;k++){
    eq(first('fw-count').textContent,'0 / 5','zero counter');eq(byClass('fw-selected').length,0,'no highlighted faults');eq(byClass('fw-repaired').length,0,'no repaired highlights');eq(byClass('fw-choice').length,0,'no options before locating');eq(first('fw-finish').disabled,true,'initial lock');
    const q=A.current(s),bank=s.bank;const no=A.tokens(s).findIndex(t=>t.error===null);byClass('fw-word')[no].click();eq(byClass('fw-choice').length,0,'correct word no repair');first('fw-hint').click();check(first('fw-tip').textContent.includes('Granny'),'optional hint');
    for(let j=4;j>=0;j--){const index=A.tokens(s).findIndex(t=>t.error===j);byClass('fw-word')[index].click();eq(s.active,j,'locate in reverse order');const error=q.errors[j],bad=error.choices.find(v=>!error.valid.includes(v));byClass('fw-choice').find(b=>b.textContent===(bad===''?'Delete these words':bad)).click();eq(s.repairs[j],null,'wrong answer leaves text');eq(s.bank,bank,'no penalty');const good=error.valid.at(-1);byClass('fw-choice').find(b=>b.textContent===(good===''?'Delete these words':good)).click();eq(s.repairs[j],good,'accept alternate');eq(first('fw-count').textContent,(5-j)+' / 5','progress');eq(first('fw-paragraph').textContent,A.paragraph(s),'live text');}
-   eq(first('fw-finish').disabled,true,'untyped paragraph blocked');typeIt();eq(first('fw-finish').disabled,false,'can forge');first('fw-finish').click();eq(s.cleared,k+1,'clear');first('fw-finish').click();report.uiScenes++;
+   eq(first('fw-finish').disabled,true,'untyped paragraph blocked');typeIt();eq(first('fw-finish').disabled,false,'can forge');first('fw-finish').click();eq(s.cleared,k+1,'clear');
+   if(k%2===0){first('fw-finish').click();eq(R.getState().screen,'forge','next scene');}
+   else{
+     const stage=(k+1)/2;eq(R.getState().screen,'shop','checkpoint shop');const shop=shops.at(-1);
+     eq(shop.stage,stage,'shop stage');eq(shop.duration,stage===3?90000:60000,'shop duration');
+     check(shop.reward&&shop.reward.name,'forge perk');check(shop.coinsEarned>0,'coins');check(shop.literacyXp>0,'XP');
+     const paidX=state.points,paidC=state.coins;s=open(m);eq(R.getState().screen,'shop','resume pending shop');eq(state.points,paidX,'no duplicate XP');eq(state.coins,paidC,'no duplicate coins');
+     shops.at(-1).onLaunch({items:['cadet']});eq(R.getState().screen,'fight','fight');
+     const a=battles.at(-1);eq(a.battleStage,stage,'battle stage');eq(a.duration,stage===3?90000:60000,'battle time');eq(a.forgeStrand,'fixit','forge trait');
+     R.onArcadeFinished({...a,battleStage:99},{score:20,xpEarned:10,survived:true});eq(R.getState().screen,'fight','reject stale result');
+     R.onArcadeFinished(a,{score:20,xpEarned:10,survived:stage!==2});eq(R.getState().screen,'results','results');R.onArcadeFinished(a,{score:20,xpEarned:10,survived:true});eq(state.points,paidX,'no duplicate result reward');
+     if(stage<3){s=open(m);eq(R.getState().screen,'forge','resume next pair');eq(s.screenIndex,k+1,'correct next scene');eq(s.battlesCompleted,stage,'battle count persisted');}
+     else{eq(R.loadV2().missions[s.missionId].complete,true,'mission persisted');eq(state.forgeCheckpoints[s.missionId],undefined,'completed checkpoint cleared');}
+   }report.uiScenes++;
   }
-  eq(R.getState().screen,'shop','shop');eq(state.points-xp,expectedXp,'XP payout');eq(state.coins-coins,expectedCoins,'coin payout');eq(eggs.length-eg,1,'egg queue');eq(eggs.at(-1),'fixit','egg strand');eq(hist.length-history,1,'history');
-  const shop=shops.at(-1);check(shop.reward&&shop.reward.name,'battle reward');eq(shop.paragon,true,'Paragon');shop.onLaunch({items:['cadet']});eq(R.getState().screen,'fight','battle');eq(battles.at(-1).forgeStrand,'fixit','battle strand');eq(battles.at(-1).sliceMissionId,s.missionId,'battle mission');R.onArcadeFinished({sliceMissionId:s.missionId},{score:20,xpEarned:10,survived:true});eq(R.getState().screen,'results','results');eq(R.loadV2().missions[s.missionId].complete,true,'persisted');report.missionRuns++;
+  eq(R.getState().screen,'results','final results');eq(state.points-xp,expectedXp,'XP payout');eq(state.coins-coins,expectedCoins,'coin payout');eq(eggs.length-eg,1,'egg queue');eq(eggs.at(-1),'fixit','egg strand');eq(hist.length-history,1,'history');
+  report.missionRuns++;
  }
  for(let i=0;i<6;i++){const lvl=A.missions[i].level;runMission(i,1000*(lvl===3?2:lvl===2?1.5:1),100);}
  runMission(0,250,25);report.replays++;
