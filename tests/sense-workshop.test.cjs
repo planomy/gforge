@@ -30,7 +30,7 @@ function runTests(files){
 
  eq(A.missions.length,6,'six missions');eq(A.missions.map(m=>m.id).join(','),Array.from({length:6},(_,i)=>'sense-mission-'+(i+1)).join(','),'mission IDs');
  for(const m of A.missions){eq(m.sets.length,6,'six scenes');for(const sc of m.sets){
-  report.scenes++;eq(sc.rows.length,6,'six decisions');eq(A.evaluate(sc,Array(6).fill(null)).score,0,'zero score');eq(A.evaluate(sc,Array(6).fill(null)).passages.join(''),'blank text');
+  report.scenes++;eq(sc.rows.length,6,'six decisions');eq(A.evaluate(sc,Array(6).fill(null)).score,0,'zero score');eq(A.evaluate(sc,Array(6).fill(null)).passages.join(''),'','blank text');
   for(const r of sc.rows){report.decisions++;eq(new Set(r.choices).size,3,'three distinct choices');check(r.label&&r.objective&&r.tip,'specific guidance');report.alternatives+=3;}
   let passing=0,excellent=0;
   for(let n=0;n<729;n++){const a=Array.from({length:6},(_,i)=>Math.floor(n/3**i)%3),r=A.evaluate(sc,a);check(Number.isInteger(r.score)&&r.score>=0&&r.score<=100,'valid score');check(r.passages.length===6&&r.passages.every(Boolean),'all six chosen passages');eq(r.score,Math.max(0,Math.min(100,Math.round(r.values.reduce((sum,v)=>sum+v,0)/6-r.issues.reduce((sum,x)=>sum+x.amount,0)))),'score and deductions');passing+=r.score>=A.PASS;excellent+=r.score>=A.PARAGON;report.combinations++;report.repetitionCases+=r.issues.length;}
