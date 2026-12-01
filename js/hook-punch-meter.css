@@ -37,3 +37,5 @@
 .hp-cockpit button:focus-visible{outline:3px solid #f8d67c;outline-offset:2px}
 .hp-cockpit button:disabled{opacity:.48;cursor:default}.hp-choice:disabled{opacity:.8}
 @media(max-width:620px){.hp-cockpit{padding:12px;gap:10px}.hp-header{grid-template-columns:minmax(0,1fr) 145px;gap:4px}.hp-meter{width:145px;margin:0}.hp-home{font-size:10px;top:-7px}.hp-tabs{gap:3px;overflow-x:auto;grid-template-columns:repeat(6,minmax(68px,1fr))}.hp-tab{font-size:11px}.hp-paragraph{height:160px;padding:10px;font-size:15px}.hp-footer{grid-template-columns:1fr 1fr}.hp-nav-pair{grid-row:1;grid-column:1/-1;justify-content:center}.hp-finish{grid-column:2}.hp-back{grid-column:1}}
+
+.hp-tip-row{display:flex;align-items:stretch;gap:6px;min-width:0}.hp-tip-row .hp-tip{flex:1}.hp-flow{flex:0 0 150px;align-self:center;background:#17283e;border:1px solid #3c526f;border-radius:7px;padding:6px;color:#b3d6ff;font:inherit;font-size:11px;cursor:pointer}.hp-flow[hidden]{display:none}@media(max-width:620px){.hp-tip-row{flex-wrap:wrap}.hp-flow{flex:1 0 100%}}
