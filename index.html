@@ -2213,6 +2213,12 @@
   .slice-mission-meta { font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
     color: #ffd27a; text-transform: uppercase; margin-bottom: 6px; }
   .slice-mission-card h3 { margin: 0 0 8px; color: #fff; }
+  .mission-progress { display: grid; gap: 5px; margin: 4px 0 10px; }
+  .mission-progress-row { display: flex; align-items: center; gap: 8px; min-height: 16px; line-height: 1; }
+  .mission-progress-label { flex: 0 0 72px; font-size: 13px; font-weight: 600; color: #c9bfd6; }
+  .mission-progress-dots { display: flex; align-items: center; gap: 6px; }
+  .mission-progress-dot { box-sizing: border-box; display: block; flex: 0 0 12px; width: 12px; height: 12px; border: 1px solid #756582; border-radius: 50%; background: transparent; }
+  .mission-progress-dot.done { background: #42d58b; border-color: #42d58b; }
   .slice-complete-badge { display: inline-block; margin: 8px 0 12px; padding: 4px 10px;
     border-radius: 999px; background: rgba(74,222,128,0.15); border: 1px solid rgba(74,222,128,0.45);
     color: #9dffc0; font-weight: 700; font-size: 13px; }
@@ -4621,7 +4627,7 @@
 <script src="js/fixit-workshop-data.js?v=20261201workshop"></script>
 <script src="js/forge-fixit.js?v=20261202stages"></script>
 <script src="js/loadout-shop.js?v=20261202stages"></script>
-<script src="js/slice-app.js?v=20261202stages"></script>
+<script src="js/slice-app.js?v=20261202dots"></script>
 <script>
 /* ============================================================
    Granny Boom — Slay aliens while you sharpen your writing (v1.0)
@@ -7805,7 +7811,8 @@ function renderSentenceForge(app) {
     card.appendChild(el('div',{class:'slice-mission-meta'},'Mission '+(i+1)+' · Level '+s.level));
     card.appendChild(el('h3',{},s.title));
     card.appendChild(el('p',{},s.context));
-    card.appendChild(el('p',{class:'slice-opener'},'Five sentences · Three battles (60 / 60 / 90s)'));
+    const pending=sentenceCheckpoints()[s.id]?.forge;
+    card.appendChild(window.SliceApp.missionProgress(s.sentences.length,pending?pending.typedComplete.filter(Boolean).length:done?s.sentences.length:0,pending?(pending.battlesCompleted||0):done?3:0,'Sentences'));
     if(done)card.appendChild(el('div',{class:'slice-complete-badge'},rec.perfect?'★ Paragon':'Completed'));
     card.appendChild(el('div',{style:{flex:'1'}}));
     card.appendChild(el('button',{type:'button',class:'btn primary lg',style:{alignSelf:'flex-start'},onclick:()=>startForge(s.id)},sentenceCheckpoints()[s.id]?'Resume mission →':done?'Play again →':'Start mission →'));
