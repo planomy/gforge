@@ -69,18 +69,37 @@
     const multiplier=level===3?2:level===2?1.5:1;
     return Math.round((600+(paragon?400:0))*multiplier*(replay?.25:1));
   }
+  const checkpoints=()=>state.forgeCheckpoints||(state.forgeCheckpoints={});
+  const stageOf=s=>Math.ceil(s.cleared/2);
+  const checkpoint=()=>checkpoints()[MISSION_ID];
+  function persistCheckpoint(session,phase){
+    checkpoints()[session.missionId]={session:JSON.parse(JSON.stringify(session)),phase};
+    saveState();
+  }
+  function initRun(session,m){
+    session.replay=!!missionRecord(m.id).complete;
+    session.xpFactor=(typeof hasStreakUnlock==='function'&&hasStreakUnlock('golden_forge'))?1.1:1;
+    session.paidXp=0;session.paidCoins=0;session.battlesCompleted=0;
+    session.runId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  }
+  function payStage(session,m){
+    const stage=stageOf(session);
+    const xpTotal=Math.round(literacyXp(m.level,stage===3&&session.paragon,session.replay)*session.xpFactor*(stage/3));
+    const coinTotal=stage===3?Math.round(global.sliceBudgetFromSession(session)*(session.replay?.25:1)):Math.round(28*stage*(session.replay?.25:1));
+    const xp=Math.max(0,xpTotal-session.paidXp),coins=Math.max(0,coinTotal-session.paidCoins);
+    session.paidXp+=xp;session.paidCoins+=coins;session.literacyXpAwarded=xp;session.coinsAwarded=coins;
+    state.coins+=coins;state.totalXpEarned=Math.max(state.totalXpEarned||0,state.points||0)+xp;state.points+=xp;
+    persistCheckpoint(session,'shop');
+    if(typeof syncShipUnlocks==='function')syncShipUnlocks(false);
+    return xp;
+  }
   function awardLiteracy(session,m){
-    if(!session||!m||!session.done||session.cleared!==6||session.missionId!==m.id||session.literacyXpAwarded||wantDevSkip())return 0;
-    const v2=syncV2FromState(),prev=v2.missions[m.id]||{};
-    const xp=Math.round(literacyXp(m.level,session.paragon,!!prev.complete)*(typeof hasStreakUnlock==='function'&&hasStreakUnlock('golden_forge')?1.1:1));
-    session.literacyXpAwarded=xp;
-    session.coinsAwarded=Math.round(global.sliceBudgetFromSession(session)*(prev.complete?.25:1));
-    state.coins+=session.coinsAwarded;
-    state.totalXpEarned=Math.max(state.totalXpEarned||0,state.points||0)+xp;
-    state.points+=xp;
-    v2.xp=state.points;
+    if(!session||!m||!session.done||session.cleared!==6||session.missionId!==m.id||session.finalAwarded||wantDevSkip())return 0;
+    session.finalAwarded=true;
+    payStage(session,m);
+    const xp=session.paidXp,v2=syncV2FromState(),prev=v2.missions[m.id]||{};
     v2.missions[m.id]={...prev,complete:true,paragon:!!(prev.paragon||session.paragon),literacyAttempts:(prev.literacyAttempts|0)+1,lastLiteracyXp:xp};
-    saveState();saveV2(v2);
+    saveV2(v2);
     if(typeof queueCritterForTheme==='function')queueCritterForTheme(m.strand);
     if(typeof syncShipUnlocks==='function')syncShipUnlocks(false);
     if(typeof bumpDailyStreak==='function')bumpDailyStreak();
@@ -149,7 +168,7 @@
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
     wrap.appendChild(el('p', { class: 'slice-opener' },
       (isFixit() ? 'Find and repair five errors in each of six paragraphs. Complete every repair to earn Paragon and 100 coins. Reward: ' : isSense() ? 'Build six immersive scenes. Paragon (90% or higher on every final scene) means 100 coins. Reward: ' : isPower() ? 'Refine six paragraphs without changing their meaning. Paragon (90% or higher on every final paragraph) means 100 coins. Reward: ' : isHook() ? 'Forge six openings. Paragon (90% or higher on every final opening) means 100 coins. Reward: ' : 'Build six conversations. Punctuate every turn; later missions also reward dialogue craft. Paragon means 100 coins. Reward: ')
-      + reward.name + ' is active in your reward battle. Complete all six for an egg.'));
+      + reward.name + ' is active in your reward battles. Complete the forge for an egg.'));
 
     if(engine() && engine().missions){
       const grid=el('div',{style:{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(235px,1fr))',gap:'12px'}});
@@ -165,9 +184,9 @@
         c.appendChild(el('div',{class:'slice-mission-meta'},'Mission '+(i+1)+' · Level '+m.level));
         c.appendChild(el('h3',{},m.title));
         c.appendChild(el('p',{},m.opener));
-        c.appendChild(el('p',{class:'slice-opener'},'Six sets · One reward battle'));
-        if(rec.complete)c.appendChild(el('div',{class:'slice-complete-badge'},(rec.paragon?'★ Paragon · ':'Completed · ')+'Best '+(rec.bestScore|0)));
-        c.appendChild(el('button',{type:'button',class:'btn primary lg',onclick:()=>{MISSION_ID=m.id;goForge();}},rec.complete?'Play again →':'Start mission →'));
+        c.appendChild(el('p',{class:'slice-opener'},'Six scenes · Three battles (60 / 60 / 90s)'));
+        const pending=checkpoints()[m.id];if(pending)c.appendChild(el('div',{class:'slice-status'},pending.session.cleared+' / 6 scenes · '+(pending.session.battlesCompleted||0)+' / 3 battles'));if(rec.complete)c.appendChild(el('div',{class:'slice-complete-badge'},(rec.paragon?'★ Paragon · ':'Completed · ')+'Best '+(rec.bestScore|0)));
+        c.appendChild(el('button',{type:'button',class:'btn primary lg',onclick:()=>{MISSION_ID=m.id;goForge();}},pending?'Resume mission →':rec.complete?'Play again →':'Start mission →'));
         grid.appendChild(c);
       });
       wrap.appendChild(grid);
@@ -219,17 +238,27 @@
       goShop();
       return;
     }
-    slice.screen = 'forge';
-    slice.session = engine().startSession(m);
-    const root = mountRoot();
-    if (!root) return;
+    const saved=checkpoint();
+    if(saved){
+      slice.session=JSON.parse(JSON.stringify(saved.session));
+      if(saved.phase==='shop') {goShop();return;}
+      if(saved.phase==='next'){if(!engine().nextSet(slice.session)){goHub();return;}}
+    }else{slice.session=engine().startSession(m);initRun(slice.session,m);}
+    renderActiveForge();
+  }
+  function renderActiveForge(){
+    const m=mission();slice.screen='forge';
+    const root=mountRoot();if(!root)return;
     const activeSession=slice.session;
-    engine().render(root, {
-      mission: m,
-      session: activeSession,
-      onBack: () => goHub(),
-      onHome: () => { if (typeof render === 'function') render(); },
-      onComplete: () => { if(slice.screen!=='forge'||slice.session!==activeSession||MISSION_ID!==m.id||!activeSession.done||activeSession.cleared!==6)return; awardLiteracy(activeSession,m); goShop(); }
+    engine().render(root,{
+      mission:m,session:activeSession,
+      onBack:()=>goHub(),onHome:()=>{if(typeof render==='function')render();},
+      onCheckpoint:()=>{
+        if(slice.screen!=='forge'||slice.session!==activeSession||MISSION_ID!==m.id||activeSession.cleared%2!==0||stageOf(activeSession)!==activeSession.battlesCompleted+1)return;
+        if(activeSession.cleared===6){if(!activeSession.done)return;awardLiteracy(activeSession,m);}
+        else payStage(activeSession,m);
+        goShop();
+      }
     });
   }
 
@@ -266,6 +295,7 @@
     const activeSession=slice.session;
     global.LoadoutShop.render(root, {
       budget,
+      stage: slice.session.devSkipped?null:stageOf(slice.session),duration:stageOf(slice.session)===3?90000:60000,
       loadout: slice.loadout,
       reward,
       paragon: !!slice.session.paragon,
@@ -278,7 +308,7 @@
   }
 
   function launchFight(loadout) {
-    if(slice.screen!=='shop'||!slice.session?.done||!global.LoadoutShop)return;
+    if(slice.screen!=='shop'||!slice.session||(!slice.session.devSkipped&&(slice.session.cleared%2!==0||stageOf(slice.session)!==slice.session.battlesCompleted+1))||!global.LoadoutShop)return;
     if(typeof startArcade!=='function'){toast('Arcade not ready','⚠️');return;}
     const items=Array.isArray(loadout?.items)?[...new Set(loadout.items)]:[];
     if(!items.includes('cadet'))items.unshift('cadet');
@@ -293,7 +323,7 @@
     state.coins-=cost;
     try{
       saveState();
-      startArcade({reward:!activeSession.devSkipped,level:(mission()&&mission().level)||1,forgeStrand:strand(),skipIntro:true,sliceMissionId:MISSION_ID,loadout:flags,forgeParagon:!!activeSession.paragon});
+      startArcade({reward:!activeSession.devSkipped,level:(mission()&&mission().level)||1,forgeStrand:strand(),skipIntro:true,sliceMissionId:MISSION_ID,loadout:flags,forgeParagon:!!activeSession.paragon,battleStage:activeSession.devSkipped?0:stageOf(activeSession),duration:stageOf(activeSession)===3?90000:60000,sliceRunId:activeSession.runId||null});
     }catch(err){
       state.coins=previousCoins;
       try{saveState();}catch(_){}
@@ -310,20 +340,25 @@
     const score = payload.score | 0;
     const xp = payload.xpEarned | 0;
     const survived = !!payload.survived;
-    const rec = slice.session?.devSkipped?missionRecord():markMissionComplete(score, xp);
+    const session=slice.session,stage=session?.devSkipped?3:stageOf(session);
+    const final=stage===3;
+    let rec=missionRecord();
+    if(!session?.devSkipped){
+      session.battlesCompleted=stage;
+      if(final){delete checkpoints()[MISSION_ID];saveState();rec=markMissionComplete(score,xp);}
+      else persistCheckpoint(session,'next');
+    }
     const root = mountRoot();
     if (!root) return;
     const wrap = el('div', { class: 'slice-screen slice-results' });
     wrap.appendChild(forgeHomeRow(()=>render()));
-    wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Mission results'));
+    wrap.appendChild(el('div', { class: 'slice-kicker' }, final?'Mission results':'Battle '+stage+' / 3'));
     wrap.appendChild(el('h2', { class: 'slice-title' },
       survived ? 'Sky held!' : 'Glass cracked'));
     const m = mission();
     const missionTitle = (m && m.title) || 'Dialogue Forge';
     wrap.appendChild(el('p', { class: 'slice-opener' },
-      survived
-        ? `You finished ${missionTitle} with lives left. Score ${score}.`
-        : `Tough fight — score ${score}. Mission still counts as forged.`));
+      final?(survived?`You finished ${missionTitle} with lives left. Score ${score}.`:`Tough fight. Mission forged. Score ${score}.`):`Battle ${stage} complete. ${stage*2} / 6 scenes forged.`));
     const row = el('div', { class: 'stat-row' });
     row.appendChild(el('div', { class: 'stat' },
       el('div', { class: 'k' }, 'Score'),
@@ -343,8 +378,8 @@
     if(payload.magnetBonus)wrap.appendChild(el('p',{style:{color:'#ffd27a',fontWeight:'700'}},'Coin Magnet bonus +'+payload.magnetBonus+' coins'));
     const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '18px' } });
     btns.appendChild(el('button', {
-      type: 'button', class: 'btn warn lg', onclick: () => goHub()
-    }, 'Back to '+forgeName()));
+      type: 'button', class: 'btn warn lg', onclick: () => final?goHub():goForge()
+    }, final?'Back to '+forgeName():'Next two scenes →'));
     btns.appendChild(el('button', {
       type: 'button', class: 'btn primary lg',
       onclick: () => { if (typeof render === 'function') render(); }
@@ -356,7 +391,7 @@
 
   /** Called from showArcadeResult when arcade.sliceMissionId is set. */
   function onArcadeFinished(arcadeObj, meta) {
-    if(slice.screen!=='fight'||!arcadeObj||arcadeObj.sliceMissionId!==MISSION_ID||!global.SLICE_MISSIONS[MISSION_ID])return;
+    if(slice.screen!=='fight'||!arcadeObj||arcadeObj.sliceMissionId!==MISSION_ID||!global.SLICE_MISSIONS[MISSION_ID]||(!slice.session?.devSkipped&&(arcadeObj.sliceRunId!==slice.session?.runId||arcadeObj.battleStage!==stageOf(slice.session))))return;
     showResults({
       score: meta.score | 0,
       xpEarned: meta.xpEarned | 0,
