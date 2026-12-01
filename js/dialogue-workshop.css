@@ -1,0 +1,39 @@
+/* Dialogue-only cockpit; no shared forge style changes. */
+.dialogue-workshop-root{max-width:1080px;margin:10px auto 24px;padding:0 12px}
+.dw-cockpit,.dw-cockpit *{box-sizing:border-box}
+.dw-cockpit{display:grid;gap:10px;background:#101d32;color:#ecf4ff;border:1px solid #344963;border-radius:16px;padding:16px 20px;box-shadow:0 16px 44px #0005;font-family:system-ui,-apple-system,sans-serif;line-height:1.35}
+.dw-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.dw-kicker{font-size:11px;letter-spacing:.11em;font-weight:800;color:#8abaff;margin-bottom:6px}
+.dw-header h2{color:#f3f7ff;font-size:clamp(23px,3vw,31px);line-height:1.12;margin:0 0 6px}
+.dw-brief{font-size:14px;color:#b8c9de;margin:0}
+.dw-header-right{display:grid;justify-items:end;gap:5px}
+.dw-stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.dw-stats>div{background:#17283e;border:1px solid #344b67;border-radius:8px;padding:6px 10px;text-align:center}
+.dw-stats small{display:block;font-size:9px;letter-spacing:.06em;font-weight:800;color:#a6c9ff}
+.dw-stats strong{display:block;color:#f4faff;font-size:23px;font-variant-numeric:tabular-nums}
+.dw-stats .dw-coins{color:#ffd572}
+.dw-conversation{background:#14243a;border:1px solid #344b67;border-radius:10px;padding:11px 15px;height:clamp(128px,19vh,175px);overflow:auto;font-size:clamp(15px,1.5vw,18px);line-height:1.42}
+.dw-conversation p{margin:0 0 8px;color:#e2e9f3}.dw-conversation p.dw-current{color:#87c8ff;background:#234a77;border-radius:5px;padding:2px 5px}.dw-conversation p.dw-empty{color:#8b9bb1;font-style:italic;font-size:14px}
+.dw-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dw-cockpit button{font:inherit;cursor:pointer;color:#e8f3ff;border:1px solid #3c526f;background:#17283e;border-radius:8px}
+.dw-cockpit button:focus-visible{outline:3px solid #f8d67c;outline-offset:2px}
+.dw-cockpit button:disabled{opacity:.48;cursor:default}
+.dw-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:6px;font-size:14px!important;font-weight:750!important}
+.dw-cockpit .dw-selected,.dw-cockpit .dw-picked{background:#22558c;border-color:#64afff;color:#fff}
+.dw-dot{width:9px;height:9px;border-radius:50%;background:#708198}.dw-dot.dw-green{background:#54d998}.dw-dot.dw-orange{background:#f5ae55}
+.dw-work{min-width:0;display:grid;gap:6px}
+.dw-work h3{font-size:19px;color:#d5e8ff;margin:0}
+.dw-options{display:grid;gap:4px}.dw-choice{text-align:left;padding:7px 11px;line-height:1.25;font-size:14px!important;overflow-wrap:anywhere}
+.dw-instruction{font-size:12px;color:#b8c9de;margin:0}
+.dw-editor{border:1px solid #344b67;background:#14243a;border-radius:8px;padding:10px 12px;line-height:2.1;font-size:clamp(16px,1.7vw,20px);overflow-wrap:anywhere}
+.dw-cockpit .dw-gap{display:inline-block;vertical-align:baseline;min-width:30px;height:31px;padding:0 4px;margin:0 1px;color:#87c8ff;background:#203c60;border-color:#4f7dab;border-radius:5px;font-weight:750;line-height:1}
+.dw-cockpit .dw-gap-active{outline:2px solid #85c9ff;outline-offset:1px;background:#285889}
+.dw-cockpit .dw-correct{border-color:#54d998;color:#78efb2;background:#173a39}.dw-cockpit .dw-wrong{border-color:#ef727b;color:#ffb0b5;background:#512c3b}
+.dw-cockpit .dw-break{font-size:12px;min-width:35px;padding:0 6px}
+.dw-palette{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.dw-cockpit .dw-mark{min-width:44px;min-height:36px;padding:3px 12px;font-weight:750;font-size:18px;background:#203c60;border-color:#4f7dab}
+.dw-tip{min-height:37px;font-size:13px;color:#f3d7a0;padding:7px 9px;background:#192a40;border-radius:7px}
+.dw-footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.dw-nav-pair{display:flex;gap:7px}
+.dw-home,.dw-nav,.dw-back,.dw-finish{padding:7px 10px;font-size:13px!important;font-weight:700!important}.dw-home{padding:3px 8px}
+.dw-back{justify-self:start}.dw-cockpit .dw-finish{justify-self:end;background:#2876c1;border-color:#6fb9ff}
+@media(max-width:650px){.dialogue-workshop-root{padding:0 5px}.dw-cockpit{padding:12px;gap:8px}.dw-header{grid-template-columns:1fr}.dw-header-right{justify-items:start}.dw-stats{justify-content:flex-start}.dw-stats strong{font-size:18px}.dw-footer{grid-template-columns:1fr 1fr}.dw-nav-pair{grid-row:1;grid-column:1/-1;justify-content:center}.dw-finish{grid-column:2}.dw-back{grid-column:1}}
