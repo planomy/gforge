@@ -39,11 +39,11 @@ function runTests(files){
    if(['The town without sound','The locked attic'].includes(sc.title)){const alt=A.evaluate(sc,a,true);check(alt.score>=0&&alt.score<=100&&alt.flowOrder.join()==='0,1,3,2,4,5','invalid flow');report.alternateFlows++;}}
   check(min<A.PASS&&max>=A.PARAGON&&passed>50&&excellent>2,'insufficient score range '+sc.title);eq(new Set(sc.rows.flatMap(r=>r.choices)).size,18,'duplicate passages '+sc.title);
  }}
- const ix=files['index.html'];check(ix.indexOf('js/hook-workshop-data.js?v=20261201punch')<ix.indexOf('js/forge-hook.js?v=20261201strict')&&ix.includes('js/hook-punch-meter.css?v=20261201punch'),'load order');
- function open(m){R.enter('hook');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
+ const ix=files['index.html'];check(ix.indexOf('js/hook-workshop-data.js?v=20261201punch')<ix.indexOf('js/forge-hook.js?v=20261202stages')&&ix.includes('js/hook-punch-meter.css?v=20261201punch'),'load order');
+ function open(m){R.enter('hook');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again|Resume mission) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
  function runMission(m,quality,expectedXp,expectedCoins){
   const initialXp=state.points,initialCoins=state.coins,initialEggs=eggs.length,initialHistory=hist.length;
-  const s=open(m);eq(s.missionId,A.missions[m].id,'hub mission');
+  let s=open(m);eq(s.missionId,A.missions[m].id,'hub mission');
   for(let k=0;k<6;k++){
    eq(s.screenIndex,k,'scene navigation');eq(first('hp-finish').disabled,true,'prefill must not complete');eq(byClass('hp-tab').length,6,'six tabs');eq(byClass('hp-grey').length,6,'unattempted dots');eq(first('hp-meter').getAttribute('aria-valuenow'),'0','scene starts at zero');eq(byClass('hp-picked').length,0,'no preselected choice');eq(byClass('hp-active-text').length,0,'no highlight before selection');eq(first('hp-paragraph').textContent,'','blank paragraph on scene start');eq(s.answers.every(a=>a===null),true,'no hidden default passages');
    const sc=A.missions[m].sets[k],bank=s.bank;eq(first('hp-paragraph').textContent,A.reviewText(s),'paragraph initial');
@@ -53,12 +53,26 @@ function runTests(files){
    eq(s.bank,bank,'no revision coin loss');
    if(['The town without sound','The locked attic'].includes(sc.title)){byClass('hp-tab')[2].click();const flow=first('hp-flow');eq(flow.hidden,false,'flow visible');const score=A.evaluate(sc,s.answers,false).score;flow.click();eq(s.alternateFlow,true,'flow switched');eq(first('hp-paragraph').textContent,A.reviewText(s),'flow live text');eq(s.delta,A.evaluate(sc,s.answers,true).score-score,'flow delta');flow.click();eq(s.alternateFlow,false,'flow reset');}
    else{eq(first('hp-flow').hidden,true,'flow hidden');}
-   eq(first('hp-finish').disabled,false,'qualifying button enabled');first('hp-finish').click();eq(s.cleared,k+1,'scene clear');const acceptedBank=s.bank;eq(A.checkSet(s),'passed','duplicate check');eq(s.bank,acceptedBank,'duplicate no coins');eq(first('hp-finish').textContent,k===5?'Claim reward →':'Next scene →','continue label');first('hp-finish').click();report.uiScenes++;
+   eq(first('hp-finish').disabled,false,'qualifying button enabled');first('hp-finish').click();eq(s.cleared,k+1,'clear');
+   const accepted=s.bank;eq(A.checkSet(s),'passed','duplicate check');eq(s.bank,accepted,'no duplicate scene reward');
+   if(k%2===0){first('hp-finish').click();eq(R.getState().screen,'forge','next scene');}
+   else{
+     const stage=(k+1)/2;eq(R.getState().screen,'shop','checkpoint shop');const shop=shops.at(-1);
+     eq(shop.stage,stage,'shop stage');eq(shop.duration,stage===3?90000:60000,'shop duration');
+     check(shop.reward&&shop.reward.name,'forge perk');check(shop.coinsEarned>0,'checkpoint coin payment');check(shop.literacyXp>0,'checkpoint XP payment');
+     const paidX=state.points,paidC=state.coins;
+     s=open(m);eq(R.getState().screen,'shop','resume pending shop');eq(state.points,paidX,'no duplicate XP');eq(state.coins,paidC,'no duplicate coins');
+     shops.at(-1).onLaunch({items:['cadet']});eq(R.getState().screen,'fight','fight');
+     const a=battles.at(-1);eq(a.battleStage,stage,'battle stage');eq(a.duration,stage===3?90000:60000,'battle time');eq(a.forgeStrand,'hook','forge trait');
+     R.onArcadeFinished({...a,battleStage:99},{score:20,xpEarned:10,survived:true});eq(R.getState().screen,'fight','reject stale result');
+     R.onArcadeFinished(a,{score:20,xpEarned:10,survived:stage!==2});eq(R.getState().screen,'results','results');R.onArcadeFinished(a,{score:20,xpEarned:10,survived:true});eq(state.points,paidX,'no duplicate result reward');
+     if(stage<3){s=open(m);eq(R.getState().screen,'forge','resume next pair');eq(s.screenIndex,k+1,'correct next scene');eq(s.battlesCompleted,stage,'battle count persisted');}
+     else{eq(R.loadV2().missions[s.missionId].complete,true,'mission persisted');eq(state.forgeCheckpoints[s.missionId],undefined,'completed checkpoint cleared');}
+   }
+   report.uiScenes++;
   }
-  eq(R.getState().screen,'shop','shop route');eq(state.points-initialXp,expectedXp,'XP payout');eq(state.coins-initialCoins,expectedCoins,'coin payout');eq(eggs.length-initialEggs,1,'egg queue once');eq(eggs.at(-1),'hook','egg strand');eq(hist.length-initialHistory,1,'history');
-  const shop=shops.at(-1);eq(shop.reward.name,'Cold Open','battle reward');eq(shop.paragon,quality===2,'Paragon flag');eq(shop.coinsEarned,expectedCoins,'shop coins');
-  shop.onLaunch({items:['cadet']});eq(R.getState().screen,'fight','battle route');eq(battles.at(-1).forgeStrand,'hook','battle strand');eq(battles.at(-1).sliceMissionId,s.missionId,'battle mission');eq(battles.at(-1).forgeParagon,quality===2,'battle paragon');
-  R.onArcadeFinished({sliceMissionId:s.missionId},{score:20,xpEarned:10,survived:true});eq(R.getState().screen,'results','results route');eq(R.loadV2().missions[s.missionId].complete,true,'mission persisted');report.missionRuns++;
+  eq(R.getState().screen,'results','final results');eq(state.points-initialXp,expectedXp,'XP payout');eq(state.coins-initialCoins,expectedCoins,'coin payout');eq(eggs.length-initialEggs,1,'egg queue once');eq(eggs.at(-1),'hook','egg strand');eq(hist.length-initialHistory,1,'history');
+  report.missionRuns++;
  }
  for(let i=0;i<6;i++){const lvl=A.missions[i].level;runMission(i,2,1000*(lvl===3?2:lvl===2?1.5:1),100);}
  runMission(0,1,150,21);report.replays++;
