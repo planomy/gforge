@@ -74,7 +74,7 @@ function render(root,opts){
  [status,selection,options,feedback].forEach(n=>work.appendChild(n));wrap.appendChild(work);
  const typingHost=make('div',{class:'gt-host'});work.appendChild(typingHost);let typingController=null;
  const hintButton=button('Granny’s hint','fw-hint',()=>{hint(s);paint();});
- const submit=button('Forge paragraph','fw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed')paint();});
+ const submit=button('Forge paragraph','fw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed'){if(opts.onCheckpoint&&s.cleared%2===0){if(s.cleared===6&&!finish(s))return;opts.onCheckpoint(s);return;}paint();}});
  wrap.appendChild(make('footer',{class:'fw-footer'},button('← Back','fw-back',opts.onBack),hintButton,submit));root.appendChild(wrap);
  function paint(focusTyping=false){typingController?.dispose();typingController=null;typingHost.replaceChildren();
   const r=evaluate(s),active=s.active;count.textContent=r.repaired+' / '+r.total;meter.setAttribute('aria-valuenow',r.repaired);fill.style.width=r.score+'%';
