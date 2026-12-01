@@ -24,7 +24,7 @@
     root.innerHTML = '';
     const wrap = el('div', { class: 'slice-screen loadout-shop' });
     if(opts.onHome)wrap.appendChild(forgeHomeRow(opts.onHome));
-    wrap.appendChild(el('div', { class: 'slice-kicker' }, 'Armoury'));
+    wrap.appendChild(el('div', { class: 'slice-kicker' }, opts.stage?'Battle '+opts.stage+' / 3 · '+Math.round(opts.duration/1000)+'s':'Armoury'));
     wrap.appendChild(el('h2', { class: 'slice-title' }, 'Load the guns'));
     let opener = 'Spend saved coins on a one-battle kit, or keep them for permanent armoury upgrades. Launching without extras is free.';
     if (paragon) opener = `Paragon forge! ${opener}`;
@@ -106,7 +106,7 @@
             items: loadout.items.slice()
           }));
         }
-      }, 'Launch Forge Invaders →'));
+      }, opts.stage?'Launch battle '+opts.stage+' →':'Launch Forge Invaders →'));
     }
 
     paint();
