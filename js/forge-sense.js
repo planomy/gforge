@@ -81,7 +81,7 @@ function checkSet(s){
     const work=make('div',{class:'sw-work'}),objective=make('h3',{}),question=make('p',{class:'sw-question'}),options=make('div',{class:'sw-options','aria-label':'Choose a passage'});
     const choices=[0,1,2].map((_,slot)=>{const b=button('','sw-choice',()=>{stageChoice(s,s.active,s.orders[s.active][slot]);paint(true);});options.appendChild(b);return b;});
     const tip=make('div',{class:'sw-tip',role:'status','aria-live':'polite'});
-    work.appendChild(objective);work.appendChild(question);work.appendChild(options);const typingHost=make('div',{class:'gt-host'});let typingController=null;work.appendChild(typingHost);work.appendChild(tip);
+    work.appendChild(objective);work.appendChild(question);work.appendChild(options);const typingHost=make('div',{class:'gt-host'});let typingController=null;const changeChoice=button('Change choice','gt-change',()=>{s.typing[s.active]=null;paint();});work.appendChild(typingHost);work.appendChild(changeChoice);work.appendChild(tip);
     const prev=button('← Previous','sw-nav',()=>switchTab(s.active-1));
     const next=button('Next →','sw-nav',()=>switchTab(s.active+1));
     const back=button('← Back','sw-back',opts.onBack);
@@ -103,7 +103,7 @@ function checkSet(s){
       tabs.forEach((tab,j)=>{const value=result.values[j],color=!s.attempted[j]?'grey':value>=85?'green':value>=65?'orange':'red';tab.className='sw-tab'+(j===i?' sw-selected':'');tab.setAttribute('aria-pressed',String(j===i));tab.setAttribute('aria-label',labels[j]+', '+({grey:'not attempted',green:'strong',orange:'could be stronger',red:'needs work'})[color]);dots[j].className='sw-dot sw-'+color;});
       objective.textContent=scene.rows[i].objective;question.textContent='Choose the detail that best serves this scene.';
       choices.forEach((b,slot)=>{const j=s.orders[i][slot];b.textContent=scene.rows[i].choices[j];const picked=(s.typing[i]?.choice??s.answers[i])===j;b.className='sw-choice'+(picked?' sw-picked':'');b.setAttribute('aria-pressed',String(picked));b.disabled=s.screenPassed;});
-  const pending=s.typing[i];typingController?.dispose();typingController=null;typingHost.replaceChildren();
+  const pending=s.typing[i];options.hidden=!!pending;changeChoice.hidden=!pending;question.hidden=!!pending;typingController?.dispose();typingController=null;typingHost.replaceChildren();
   if(pending&&!s.screenPassed){typingController=global.ForgeTyping.mount(typingHost,{target:scene.rows[i].choices[pending.choice],value:pending.value,onInput:value=>{pending.value=value;},onComplete:value=>{typeChoice(s,i,value);paint();}});if(focusTyping)typingController.focus();}
       const issue=result.issues.find(x=>x.indices.includes(i)),v=result.values[i];
       tip.textContent=s.screenPassed?'Granny’s tip: Scene forged! +'+s.lastGain+' coins.':"Granny’s tip: "+(!s.attempted[i]?scene.rows[i].tip:issue?issue.tip:v<85?'This could be more purposeful. '+scene.rows[i].tip:v<95?'This works. '+scene.rows[i].tip:'Strong detail. '+scene.rows[i].tip);
