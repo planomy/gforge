@@ -13,19 +13,19 @@ const missions=global.SENSE_WORKSHOP_META.map((m,mi)=>({...m,sets:m.sets.map(({t
 missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
 const repetitionRules={
  '2:0':[[0,3,2,0,'The shadow image is already established. A cold draught adds a new sensory layer.']],
- '2:1':[[1,4,-1,0,'The crystals and torchlight are already established. Add another sense.']],
+ '2:1':[[1,4,[1,2],0,'The crystals and torchlight are already established. Add another sense.']],
  '2:2':[[3,5,-1,0,'The silence already shows the absence of people. Finish with a physical trace of neglect.']],
- '3:0':[[3,5,-1,0,'The hug has already shown affection. Choose a different final gesture.']],
- '4:3':[[1,5,-1,0,'The Earth comparison has already been used. Show Granny responding to the view.']],
+ '3:0':[[3,5,[1,2],0,'The hug has already shown affection. Choose a different final gesture.']],
+ '4:3':[[1,5,2,0,'The Earth comparison has already been used. Show Granny responding to the view.']],
  '5:0':[[1,4,-1,0,'The shrinking rooftops already establish height. Add the tomato vines against the stars.']],
- '5:1':[[1,3,-1,0,'The speeding ticking is already established. Introduce the unstable dial instead.']],
- '5:2':[[0,1,-1,0,'The rainbow tower reflections are already established. Shift attention to the street.']]
+ '5:1':[[1,3,[1,2],0,'The speeding ticking is already established. Introduce the unstable dial instead.']],
+ '5:2':[[0,1,[1,2],0,'The rainbow tower reflections are already established. Shift attention to the street.']]
 };
 function evaluate(scene,answers,attempted=answers.map(v=>v!==null)){
  const passages=scene.rows.map((r,i)=>attempted[i]?r.choices[answers[i]]||'':'');
  const values=scene.rows.map((r,i)=>attempted[i]?r.scores[answers[i]]||0:0),issues=[];
  for(const [a,b,ca,cb,tip] of repetitionRules[scene.missionIndex+':'+scene.sceneIndex]||[]){
- if(attempted[a]&&attempted[b]&&(ca===-1||answers[a]===ca)&&answers[b]===cb)issues.push({indices:[a,b],amount:5,tip});
+ if(attempted[a]&&attempted[b]&&(ca===-1||(Array.isArray(ca)?ca.includes(answers[a]):answers[a]===ca))&&answers[b]===cb)issues.push({indices:[a,b],amount:5,tip});
  }
  const score=Math.max(0,Math.min(100,Math.round(values.reduce((n,v)=>n+v,0)/6-issues.reduce((n,x)=>n+x.amount,0))));
  return {score,passages,values,issues};
