@@ -152,6 +152,17 @@
     return root;
   }
 
+  function missionProgress(total,scenes,battles,label='Scenes'){
+    const row=(name,count,done)=>{
+      const n=Math.max(0,Math.min(count,Number(done)||0));
+      return el('div',{class:'mission-progress-row',role:'group','aria-label':name+': '+n+' of '+count+' completed'},
+        el('span',{class:'mission-progress-label'},name),
+        el('span',{class:'mission-progress-dots','aria-hidden':'true'},
+          ...Array.from({length:count},(_,i)=>el('span',{class:'mission-progress-dot'+(i<n?' done':'')}))));
+    };
+    return el('div',{class:'mission-progress'},row(label,total,scenes),row('Battles',3,battles));
+  }
+
   function goHub() {
     slice.screen = 'hub';
     slice.session = null;
@@ -184,8 +195,9 @@
         c.appendChild(el('div',{class:'slice-mission-meta'},'Mission '+(i+1)+' · Level '+m.level));
         c.appendChild(el('h3',{},m.title));
         c.appendChild(el('p',{},m.opener));
-        c.appendChild(el('p',{class:'slice-opener'},'Six scenes · Three battles (60 / 60 / 90s)'));
-        const pending=checkpoints()[m.id];if(pending)c.appendChild(el('div',{class:'slice-status'},pending.session.cleared+' / 6 scenes · '+(pending.session.battlesCompleted||0)+' / 3 battles'));if(rec.complete)c.appendChild(el('div',{class:'slice-complete-badge'},(rec.paragon?'★ Paragon · ':'Completed · ')+'Best '+(rec.bestScore|0)));
+        const pending=checkpoints()[m.id];
+        c.appendChild(missionProgress(6,pending?pending.session.cleared:rec.complete?6:0,pending?(pending.session.battlesCompleted||0):rec.complete?3:0));
+        if(rec.complete)c.appendChild(el('div',{class:'slice-complete-badge'},(rec.paragon?'★ Paragon · ':'Completed · ')+'Best '+(rec.bestScore|0)));
         c.appendChild(el('button',{type:'button',class:'btn primary lg',onclick:()=>{MISSION_ID=m.id;goForge();}},pending?'Resume mission →':rec.complete?'Play again →':'Start mission →'));
         grid.appendChild(c);
       });
@@ -416,6 +428,7 @@
     showResults,
     onArcadeFinished,
     loadV2,
+    missionProgress,
     get missionId(){return MISSION_ID;},
     getState: () => slice
   };
