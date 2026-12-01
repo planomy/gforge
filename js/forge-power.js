@@ -45,7 +45,7 @@ function render(root,opts){
  const typingHost=make('div',{class:'gt-host'});let typingController=null;const changeChoice=button('Change choice','gt-change',()=>{s.typing[s.active]=null;paint();});
  [objective,question,options,typingHost,changeChoice,tip].forEach(n=>work.appendChild(n));wrap.appendChild(work);
  const prev=button('← Previous','pw-nav',()=>switchTab(s.active-1)),next=button('Next →','pw-nav',()=>switchTab(s.active+1));
- const submit=button('Forge paragraph','pw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed')paint();});
+ const submit=button('Forge paragraph','pw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed'){if(opts.onCheckpoint&&s.cleared%2===0){if(s.cleared===6&&!finish(s))return;opts.onCheckpoint(s);return;}paint();}});
  wrap.appendChild(make('footer',{class:'pw-footer'},button('← Back','pw-back',opts.onBack),make('div',{class:'pw-nav-pair'},prev,next),submit));root.appendChild(wrap);
  function switchTab(i){if(i<0||i>5)return;s.active=i;s.delta=null;paint();}
  function paint(focusTyping=false){
