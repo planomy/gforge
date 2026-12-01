@@ -58,7 +58,7 @@ function render(root,opts){
  const work=make('div',{class:'dw-work'});wrap.appendChild(work);
  const tip=make('div',{class:'dw-tip',role:'status','aria-live':'polite'});wrap.appendChild(tip);
  const prev=button('← Previous','dw-nav',()=>switchTurn(s.active-1)),next=button('Next →','dw-nav',()=>switchTurn(s.active+1));
- const submit=button('Forge conversation','dw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed')paint();});
+ const submit=button('Forge conversation','dw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed'){if(opts.onCheckpoint&&s.cleared%2===0){if(s.cleared===6&&!finish(s))return;opts.onCheckpoint(s);return;}paint();}});
  wrap.appendChild(make('footer',{class:'dw-footer'},button('← Back','dw-back',opts.onBack),make('div',{class:'dw-nav-pair'},prev,next),submit));root.appendChild(wrap);
  function switchTurn(i){if(i<0||i>=s.picks.length)return;s.active=i;const t=template(s,i);s.cursor=t?Math.max(0,t.slots.findIndex((a,k)=>s.picks[i].answers[k]!==a.expected)):0;paint();}
  let typingController=null;
