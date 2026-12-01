@@ -24,6 +24,10 @@ function runTests(files){
  const args={window,document:doc,location:{search:''},URLSearchParams:class {has(){return false;}get(){return null;}},localStorage,state,el,forgeHomeRow:fn=>el('button',{onclick:fn},'Home'),render:()=>app.replaceChildren(),topbar:()=>el('div',{},'topbar'),saveState:()=>{},queueCritterForTheme:id=>eggs.push(id),syncShipUnlocks:()=>{},bumpDailyStreak:()=>{},checkStreakUnlocks:()=>{},pushHistory:h=>hist.push(h),checkBadges:()=>{},hasStreakUnlock:()=>false,startArcade:opts=>battles.push(opts),toast:()=>{}};
  new Function(...Object.keys(args),['js/forge-typing.js','js/missions-data.js','js/sense-workshop-data.js','js/forge-sense.js','js/slice-app.js'].map(p=>files[p]).join('\n'))(...Object.values(args));
  const A=window.ForgeSense,R=window.SliceApp;
+ const sentenceProgress=R.missionProgress(5,4,2,'Sentences');
+ eq(sentenceProgress.children[0].children[1].children.length,5,'five sentence dots');
+ eq(sentenceProgress.children[0].children[1].children.filter(n=>n.className.includes('done')).length,4,'four sentences done');
+ eq(sentenceProgress.children[1].children[1].children.filter(n=>n.className.includes('done')).length,2,'two battles done');
  const all=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>all(c,p))];
  const byClass=c=>all(app,n=>n.className.split(' ').includes(c));
  const first=c=>{const n=byClass(c)[0];check(n,'missing '+c);return n;};
@@ -40,7 +44,15 @@ function runTests(files){
  check(report.repetitionCases>0,'repetition affects scoring');
  const attic=A.missions[2].sets[0],a=[2,null,null,0,null,null];check(A.evaluate(attic,a).issues.length===1,'repeated shadow penalty');a[3]=2;eq(A.evaluate(attic,a).issues.length,0,'revision resolves repetition');
  const ix=files['index.html'];check(ix.indexOf('js/sense-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-sense.js?v=20261202stages')&&ix.includes('js/sense-workshop.css?v=20261201workshop'),'assets');
- function open(m){R.enter('sense');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again|Resume mission) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
+ function open(m){R.enter('sense');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again|Resume mission) →$/.test(n.textContent));eq(starts.length,6,'hub cards');
+ const id=A.missions[m].id,pending=state.forgeCheckpoints?.[id]?.session,done=!!R.loadV2().missions[id]?.complete;
+ const card=byClass('slice-mission-card')[m],rows=all(card,n=>n.className==='mission-progress-row');
+ eq(rows.length,2,'two compact progress rows');
+ for(const [i,count,expected] of [[0,6,pending?pending.cleared:done?6:0],[1,3,pending?(pending.battlesCompleted||0):done?3:0]]){
+ const dots=all(rows[i],n=>n.className.split(' ').includes('mission-progress-dot'));
+ eq(dots.length,count,'correct dot count');eq(dots.filter(n=>n.className.includes('done')).length,expected,'saved progress reflected in dots');eq(rows[i].children[0].textContent,i===0?'Scenes':'Battles','inline label');
+ }
+ starts[m].click();return R.getState().session;}
  function runMission(m,quality,expectedXp,expectedCoins){
   const xp=state.points,coins=state.coins,eg=eggs.length,history=hist.length;let s=open(m);eq(s.missionId,A.missions[m].id,'router mission');
   for(let k=0;k<6;k++){
