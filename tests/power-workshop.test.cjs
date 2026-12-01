@@ -37,9 +37,9 @@ function runTests(files){
     for(let j=0;j<3;j++){s.answers=Array(6).fill(null);A.choose(s,i,j);eq(A.evaluate(s).score,Math.round(r.scores[j]/6),'earned score');eq(A.paragraph(s),q.rows.map((row,k)=>q.parts[k]+(i===k?r.options[j]:row.original)).join('')+q.parts[6],'surgical replacement');report.alternatives++;}
    }
    let passing=0,paragon=0;
-   for(let n=0;n<729;n++){s.answers=Array.from({length:6},(_,i)=>Math.floor(n/3**i)%3);const r=A.evaluate(s);eq(r.score,Math.round(q.rows.reduce((sum,row,i)=>sum+row.scores[s.answers[i]],0)/6),'combination score');check(!/\[[^\]]+\]|undefined|\s{2,}/.test(A.paragraph(s)),'assembled text valid');passing+=r.score>=A.PASS;paragon+=r.score>=A.PARAGON;report.combinations++;}
+   for(let n=0;n<729;n++){s.answers=Array.from({length:6},(_,i)=>Math.floor(n/3**i)%3);const r=A.evaluate(s);eq(r.score,Math.round(q.rows.reduce((sum,row,i)=>sum+row.scores[s.answers[i]],0)/6),'combination score');check(!/\[[^\]]+\]|undefined|\s{2,}/.test(A.paragraph(s)),'assembled text valid');passing+=r.score>=A.PASS&&r.meaningSafe;paragon+=r.score>=A.PARAGON&&r.meaningSafe;report.combinations++;}
    check(passing>1&&paragon>0,'viable scores');
-   s.answers=Array(6).fill(2);eq(A.checkSet(s),'improve','bad edits do not pass');eq(s.bank,si*18,'no coin penalty');
+   s.answers=Array(6).fill(0);s.answers[0]=2;eq(A.evaluate(s).score,88,'high score with meaning error');eq(A.checkSet(s),'improve','high score cannot excuse a meaning error');s.answers=Array(6).fill(2);eq(A.checkSet(s),'improve','bad edits do not pass');eq(s.bank,si*18,'no coin penalty');
    for(let i=0;i<6;i++)A.choose(s,i,0);eq(A.evaluate(s).score,100,'best score');eq(A.checkSet(s),'passed','pass');eq(s.cleared,si+1,'clear once');const bank=s.bank;eq(A.checkSet(s),'passed','repeat check');eq(s.bank,bank,'no duplicate payout');if(si<5)eq(A.nextSet(s),true,'next scene');
   }eq(A.finish(s),true,'finish');eq(s.budget,100,'Paragon budget');eq(A.finish(s),false,'duplicate finish');
  }
@@ -51,8 +51,8 @@ function runTests(files){
   for(let k=0;k<6;k++){
    eq(first('pw-meter').getAttribute('aria-valuenow'),'0','zero meter');eq(byClass('pw-grey').length,6,'grey dots');eq(byClass('pw-picked').length,0,'no preselected');eq(first('pw-paragraph').textContent,A.paragraph(s),'original text');eq(first('pw-finish').disabled,true,'initial lock');
    const q=A.getSet(s),bank=s.bank;
-   for(let j=0;j<6;j++){byClass('pw-tab')[j].click();eq(s.active,j,'active tab');const clickChoice=x=>byClass('pw-choice')[s.orders[j].indexOf(x)].click();clickChoice(2);eq(s.answers[j],2,'weak selected');eq(byClass('pw-red').length,1,'red dot');const before=A.evaluate(s).score;clickChoice(replay&&j<3?1:0);eq(s.delta,A.evaluate(s).score-before,'delta');check(s.delta>0,'revision improves');eq(first('pw-paragraph').textContent,A.paragraph(s),'live paragraph');eq(s.bank,bank,'revision no cost');eq(s.wrongChecks,0,'no wrong check');}
-   if(replay){for(let j=0;j<6&&A.evaluate(s).score>=90;j++){byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(1)].click();}if(A.evaluate(s).score<75){for(let j=0;j<6&&A.evaluate(s).score<75;j++){byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(0)].click();}}}
+   for(let j=0;j<6;j++){byClass('pw-tab')[j].click();eq(s.active,j,'active tab');const clickChoice=x=>byClass('pw-choice')[s.orders[j].indexOf(x)].click();clickChoice(2);eq(s.answers[j],2,'weak selected');eq(byClass('pw-red').length,1,'red dot');const before=A.evaluate(s).score;clickChoice(replay&&j<3&&q.rows[j].scores[1]>=50?1:0);eq(s.delta,A.evaluate(s).score-before,'delta');check(s.delta>0,'revision improves');eq(first('pw-paragraph').textContent,A.paragraph(s),'live paragraph');eq(s.bank,bank,'revision no cost');eq(s.wrongChecks,0,'no wrong check');}
+   if(replay){for(let j=0;j<6&&A.evaluate(s).score>=90;j++){if(q.rows[j].scores[1]<50)continue;byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(1)].click();}if(A.evaluate(s).score<75){for(let j=0;j<6&&A.evaluate(s).score<75;j++){byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(0)].click();}}}
    eq(first('pw-finish').disabled,false,'can forge');first('pw-finish').click();eq(s.cleared,k+1,'clear');first('pw-finish').click();report.uiScenes++;
   }
   eq(R.getState().screen,'shop','shop');eq(state.points-xp,expectedXp,'XP payout');eq(state.coins-coins,expectedCoins,'coin payout');eq(eggs.length-eg,1,'egg queue');eq(eggs.at(-1),'power','egg strand');eq(hist.length-history,1,'history');
