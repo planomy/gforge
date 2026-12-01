@@ -17,7 +17,7 @@ const missions=global.FIXIT_WORKSHOP_META.map((m,mi)=>({...m,sets:m.sets.map((me
 })}));
 missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
 function current(s){return global.SLICE_MISSIONS[s.missionId].sets[s.screenIndex];}
-function reset(s){const q=current(s);s.repairs=q.errors.map(()=>null);s.orders=q.errors.map(e=>shuffled(e.choices));s.active=null;s.selected=null;s.feedback='Read the paragraph. Select a word or phrase that needs repairing.';s.feedbackType='neutral';s.screenPassed=false;s.hintLevel=0;}
+function reset(s){s.typed='';s.verified=false;const q=current(s);s.repairs=q.errors.map(()=>null);s.orders=q.errors.map(e=>shuffled(e.choices));s.active=null;s.selected=null;s.feedback='Read the paragraph. Select a word or phrase that needs repairing.';s.feedbackType='neutral';s.screenPassed=false;s.hintLevel=0;}
 function startSession(m=missions[0]){const s={missionId:m.id,rewardId:'fixit',screenIndex:0,cleared:0,bank:0,budget:0,wrongChecks:0,firstTryFail:false,paragon:false,done:false,misidentifications:0,repairAttempts:0,wrongRepairs:0};reset(s);return s;}
 function evaluate(s){const repaired=s.repairs.filter(v=>v!==null).length,total=s.repairs.length;return {repaired,total,score:Math.round(repaired/total*100),complete:repaired===total};}
 function paragraph(s){const q=current(s);return normalize(q.errors.map((e,i)=>q.parts[i]+(s.repairs[i]===null?e.fault:s.repairs[i])).join('')+q.parts.at(-1));}
@@ -56,7 +56,8 @@ function repair(s,value){
  s.repairs[i]=value;s.active=null;s.selected=null;s.hintLevel=0;s.feedback='Correct! '+e.tip;s.feedbackType='success';return true;
 }
 function hint(s){if(s.done||s.screenPassed)return false;const q=current(s),i=s.active!==null?s.active:s.repairs.findIndex(v=>v===null);if(i<0)return false;s.hintLevel++;s.feedback='Granny’s tip: '+q.errors[i].tip;s.feedbackType='neutral';return true;}
-function checkSet(s){if(s.screenPassed||s.done)return 'passed';if(!evaluate(s).complete)return 'incomplete';s.screenPassed=true;s.cleared++;s.lastGain=18;s.bank+=18;s.paragon=s.cleared===6;s.budget=s.paragon?100:s.bank;return 'passed';}
+function typeParagraph(s,value){if(s.done||s.screenPassed||!evaluate(s).complete)return false;s.typed=global.ForgeTyping.constrain(s.typed,value,paragraph(s));s.verified=global.ForgeTyping.inspect(s.typed,paragraph(s)).complete;return s.verified;}
+function checkSet(s){if(s.screenPassed||s.done)return 'passed';if(!evaluate(s).complete||!s.verified)return 'incomplete';s.screenPassed=true;s.cleared++;s.lastGain=18;s.bank+=18;s.paragon=s.cleared===6;s.budget=s.paragon?100:s.bank;return 'passed';}
 function nextSet(s){if(!s.screenPassed||s.done||s.screenIndex>=5)return false;s.screenIndex++;reset(s);return true;}
 function finish(s){if(!s.screenPassed||s.cleared!==6||s.done)return false;s.done=true;return true;}
 function render(root,opts){
@@ -71,25 +72,26 @@ function render(root,opts){
  const reading=make('div',{class:'fw-paragraph','aria-label':'Find errors in this paragraph'});wrap.appendChild(reading);
  const work=make('div',{class:'fw-work'}),status=make('h3',{class:'fw-status'}),selection=make('p',{class:'fw-selection'}),options=make('div',{class:'fw-options'}),feedback=make('div',{class:'fw-tip',role:'status','aria-live':'polite'});
  [status,selection,options,feedback].forEach(n=>work.appendChild(n));wrap.appendChild(work);
+ const typingHost=make('div',{class:'gt-host'});work.appendChild(typingHost);let typingController=null;
  const hintButton=button('Granny’s hint','fw-hint',()=>{hint(s);paint();});
  const submit=button('Forge paragraph','fw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed')paint();});
  wrap.appendChild(make('footer',{class:'fw-footer'},button('← Back','fw-back',opts.onBack),hintButton,submit));root.appendChild(wrap);
- function paint(){
+ function paint(focusTyping=false){typingController?.dispose();typingController=null;typingHost.replaceChildren();
   const r=evaluate(s),active=s.active;count.textContent=r.repaired+' / '+r.total;meter.setAttribute('aria-valuenow',r.repaired);fill.style.width=r.score+'%';
   reading.replaceChildren(...tokens(s).flatMap((t,k)=>{
    const b=button(t.text,'fw-word'+(t.repaired?' fw-repaired':'')+(active!==null&&t.error===active||s.selected===k?' fw-selected':''),()=>{select(s,k);paint();});
    b.disabled=s.screenPassed;b.setAttribute('aria-pressed',String(active!==null&&t.error===active||s.selected===k));return k?[doc.createTextNode(' '),b]:[b];
   }));
-  status.textContent=s.screenPassed?'Paragraph forged!':r.complete?'All errors repaired!':active===null?'Find an error':'Choose the repair';
-  selection.textContent=active===null?'Find five errors. Every word can be selected.':'Selected: “'+q.errors[active].fault+'”';
+  status.textContent=s.screenPassed?'Paragraph forged!':r.complete?(s.verified?'Paragraph ready!':'Type the repaired paragraph'):active===null?'Find an error':'Choose the repair';
+  selection.textContent=active===null?'':'Selected: “'+q.errors[active].fault+'”';
   options.replaceChildren();
-  if(active!==null&&!s.screenPassed){for(const value of s.orders[active])options.appendChild(button(value===''?'Delete these words':value,'fw-choice',()=>{repair(s,value);paint();}));}
-  else if(!r.complete)options.appendChild(make('p',{class:'fw-placeholder'},'Select a word in the paragraph to begin.'));
+  if(active!==null&&!s.screenPassed){for(const value of s.orders[active])options.appendChild(button(value===''?'Delete these words':value,'fw-choice',()=>{repair(s,value);paint(true);}));}
+  if(r.complete&&!s.verified&&!s.screenPassed){typingController=global.ForgeTyping.mount(typingHost,{target:paragraph(s),value:s.typed,onInput:value=>{s.typed=value;},onComplete:value=>{typeParagraph(s,value);paint();}});if(focusTyping)typingController.focus();}
   feedback.textContent=s.screenPassed?'Granny’s tip: All five errors repaired. +'+s.lastGain+' coins.':s.feedback;feedback.className='fw-tip fw-'+s.feedbackType;
-  hintButton.disabled=r.complete||s.screenPassed;submit.disabled=!s.screenPassed&&!r.complete;
+  hintButton.disabled=r.complete||s.screenPassed;submit.disabled=!s.screenPassed&&(!r.complete||!s.verified);
   submit.textContent=s.screenPassed?(s.cleared===6?'Claim reward →':'Next paragraph →'):'Forge paragraph';
  }
  paint();
 }
-global.ForgeFixit={missions,startSession,render,current,evaluate,paragraph,tokens,select,repair,hint,checkSet,nextSet,finish};
+global.ForgeFixit={missions,startSession,render,current,evaluate,paragraph,tokens,select,repair,typeParagraph,hint,checkSet,nextSet,finish};
 })(window);
