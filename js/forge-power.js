@@ -2,12 +2,13 @@
 (function(global){
 'use strict';
 const PASS=75,PARAGON=90;
+const meaningChangingMiddle=new Set(['several unlocked doors','the exit','Some panels cracked','not used it much','open lid','flickered','a surface','tool','thing']);
 const strongAlternatives=new Set(['concerned','crept','halted','rested','bounced','stepped away','drenched','nearly fell','rattled a second time','Even though','Numerous','read the address again','Afterwards','disappeared','almost repaired','five minutes slow','apprehensive','assured','determined','tense','optimistic','clear','resplendent','may work','Set the dial to zero','it was silent','lit','seemed to float','could close soon','entrance','carry out the plan','could reduce risk','a crisis','Avoid the cracked glass']);
 const missions=global.POWER_WORKSHOP_META.map((m,mi)=>({...m,sets:m.sets.map((title,si)=>{
  const text=global.POWER_WORKSHOP_RAW[mi][si],rows=[],parts=[];let last=0;
  for(const match of text.matchAll(/\[([^\]]+)\]/g)){
   parts.push(text.slice(last,match.index));const [label,original,best,middle,weak,tip]=match[1].split('|');last=match.index+match[0].length;
-  rows.push({label,original,options:[best,middle,weak],scores:[100,strongAlternatives.has(middle)?95:65,25],tip});
+  rows.push({label,original,options:[best,middle,weak],scores:[100,meaningChangingMiddle.has(middle)?25:strongAlternatives.has(middle)?95:65,25],tip});
  }
  parts.push(text.slice(last));if(rows.length!==6)throw Error('Invalid Power Words scene '+title);return {title,rows,parts};
 })}));
@@ -16,10 +17,10 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function getSet(s){return global.SLICE_MISSIONS[s.missionId].sets[s.screenIndex];}
 function reset(s){s.active=0;s.answers=Array(6).fill(null);s.orders=Array.from({length:6},()=>shuffle([0,1,2]));s.delta=null;s.screenPassed=false;}
 function startSession(m=missions[0]){const s={missionId:m.id,rewardId:'power',screenIndex:0,cleared:0,wrongChecks:0,firstTryFail:false,paragon:false,bank:0,budget:0,done:false,acceptedScores:[]};reset(s);return s;}
-function evaluate(s){const q=getSet(s),values=q.rows.map((r,i)=>s.answers[i]===null?0:r.scores[s.answers[i]]);return {score:Math.round(values.reduce((a,b)=>a+b,0)/6),values,complete:s.answers.every(v=>v!==null)};}
+function evaluate(s){const q=getSet(s),values=q.rows.map((r,i)=>s.answers[i]===null?0:r.scores[s.answers[i]]);return {score:Math.round(values.reduce((a,b)=>a+b,0)/6),values,complete:s.answers.every(v=>v!==null),meaningSafe:s.answers.every((v,i)=>v===null||values[i]>=50)};}
 function paragraph(s){const q=getSet(s);return q.rows.map((r,i)=>q.parts[i]+(s.answers[i]===null?r.original:r.options[s.answers[i]])).join('')+q.parts[6];}
 function choose(s,i,j){if(s.done||s.screenPassed||!Number.isInteger(i)||!Number.isInteger(j)||!getSet(s).rows[i]?.options[j])return false;const before=evaluate(s).score;s.answers[i]=j;s.active=i;s.delta=evaluate(s).score-before;return true;}
-function checkSet(s){if(s.screenPassed||s.done)return 'passed';const r=evaluate(s);if(!r.complete)return 'incomplete';if(r.score<PASS)return 'improve';s.screenPassed=true;s.cleared++;s.acceptedScores.push(r.score);const excellent=r.score>=PARAGON;s.firstTryFail=s.firstTryFail||!excellent;s.lastGain=excellent?18:14;s.bank+=s.lastGain;s.paragon=s.cleared===6&&!s.firstTryFail;s.budget=s.cleared===6?(s.paragon?100:Math.max(40,Math.min(92,s.bank))):s.bank;return 'passed';}
+function checkSet(s){if(s.screenPassed||s.done)return 'passed';const r=evaluate(s);if(!r.complete)return 'incomplete';if(r.score<PASS||!r.meaningSafe)return 'improve';s.screenPassed=true;s.cleared++;s.acceptedScores.push(r.score);const excellent=r.score>=PARAGON;s.firstTryFail=s.firstTryFail||!excellent;s.lastGain=excellent?18:14;s.bank+=s.lastGain;s.paragon=s.cleared===6&&!s.firstTryFail;s.budget=s.cleared===6?(s.paragon?100:Math.max(40,Math.min(92,s.bank))):s.bank;return 'passed';}
 function nextSet(s){if(s.done||!s.screenPassed||s.screenIndex>=5)return false;s.screenIndex++;reset(s);return true;}
 function finish(s){if(s.done||!s.screenPassed||s.cleared!==6)return false;s.done=true;return true;}
 function render(root,opts){
@@ -47,14 +48,14 @@ function render(root,opts){
  function paint(){
   const r=evaluate(s),i=s.active,row=q.rows[i],pick=s.answers[i];
   percent.textContent=r.score+'%';meter.setAttribute('aria-valuenow',r.score);fill.style.background='conic-gradient(from -90deg, #46a8ff 0deg, #66ebbb '+(r.score*1.8)+'deg, #24364d '+(r.score*1.8)+'deg, #24364d 180deg, transparent 180deg)';
-  delta.textContent=s.delta===null?'':(s.delta>=0?'+':'')+s.delta+'%';delta.className='pw-delta'+(s.delta<0?' pw-negative':'');status.textContent=s.screenPassed?'Paragraph forged!':s.answers.every(v=>v===null)?'Choose your first edit':!r.complete?'Building word power':r.score>=PARAGON?'Outstanding precision':r.score>=PASS?'Strong paragraph':'Keep refining';
+  delta.textContent=s.delta===null?'':(s.delta>=0?'+':'')+s.delta+'%';delta.className='pw-delta'+(s.delta<0?' pw-negative':'');status.textContent=s.screenPassed?'Paragraph forged!':s.answers.every(v=>v===null)?'Choose your first edit':!r.complete?'Building word power':!r.meaningSafe?'Check meaning':r.score>=PARAGON?'Outstanding precision':r.score>=PASS?'Strong paragraph':'Keep refining';
   spans.forEach((span,j)=>{span.textContent=s.answers[j]===null?q.rows[j].original:q.rows[j].options[s.answers[j]];span.className=j===i?'pw-active-text':s.answers[j]!==null?(r.values[j]>=90?'pw-good-text':r.values[j]>=50?'pw-mid-text':'pw-weak-text'):'';});
   tabs.forEach((b,j)=>{const v=r.values[j],color=s.answers[j]===null?'grey':v>=90?'green':v>=50?'orange':'red';b.className='pw-tab'+(j===i?' pw-selected':'');b.setAttribute('aria-pressed',String(j===i));b.setAttribute('aria-label',q.rows[j].label+', target '+(j+1)+', '+({grey:'not attempted',green:'precise',orange:'could improve',red:'meaning changed'})[color]);dots[j].className='pw-dot pw-'+color;});
   objective.textContent='Refine the '+row.label.toLowerCase()+' choice';question.textContent='Original: “'+row.original+'” — Which expression best preserves the meaning?';
   buttons.forEach((b,j)=>{const k=s.orders[i][j];b.textContent=row.options[k]+(row.options[k]===row.original?' (keep original)':'');b.className='pw-choice'+(pick===k?' pw-picked':'');b.setAttribute('aria-pressed',String(pick===k));b.disabled=s.screenPassed;});
-  const hint=pick===null?'Read the whole sentence. Choose the most precise, natural wording.':pick===0?row.tip:r.values[i]>=90?'This is also a strong choice. '+row.tip:pick===1?'This may work, but consider the precision or economy of the expression. '+row.tip:'This changes the intended meaning or uses a less suitable expression. '+row.tip;
-  tip.textContent=s.screenPassed?'Granny’s tip: Paragraph forged! +'+s.lastGain+' coins.':'Granny’s tip: '+hint+(r.complete&&r.score<PASS?' Refine your choices to reach 75%.':'');
-  prev.disabled=i===0;next.disabled=i===5;submit.disabled=!s.screenPassed&&(!r.complete||r.score<PASS);submit.textContent=s.screenPassed?(s.cleared===6?'Claim reward →':'Next paragraph →'):'Forge paragraph';
+  const hint=pick===null?'Read the whole sentence. Choose the most precise, natural wording.':pick===0?row.tip:r.values[i]>=90?'This is also a strong choice. '+row.tip:r.values[i]>=50?'This may work, but consider the precision or economy of the expression. '+row.tip:'This changes the intended meaning or uses a less suitable expression. '+row.tip;
+  tip.textContent=s.screenPassed?'Granny’s tip: Paragraph forged! +'+s.lastGain+' coins.':'Granny’s tip: '+hint+(r.complete&&!r.meaningSafe?' Fix any red choices that change meaning.':r.complete&&r.score<PASS?' Refine your choices to reach 75%.':'');
+  prev.disabled=i===0;next.disabled=i===5;submit.disabled=!s.screenPassed&&(!r.complete||r.score<PASS||!r.meaningSafe);submit.textContent=s.screenPassed?(s.cleared===6?'Claim reward →':'Next paragraph →'):'Forge paragraph';
  }
  paint();
 }
