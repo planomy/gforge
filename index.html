@@ -8282,20 +8282,20 @@ function finishStory() {
   // Paragraph bonus
   earnedBase += 200;
   if (allPerfect) earnedBase += 150;
-  if (hasStreakUnlock('golden_forge')) earnedBase = Math.round(earnedBase * 1.1);
+  earnedBase = Math.round(earnedBase * (f.xpFactor||1));
   earnedBase = Math.round(earnedBase * mult);
 
   // Replay discount: first time you forge a story you get the full payout;
   // every subsequent attempt is worth 25% so lifetime XP still climbs but
   // doesn't trivialise the campaign economy.
-  const firstTime = !state.completed[story.id];
+  const firstTime = !f.replay;
   const _todayDQ = todayStr();
   const isDailyClaim = !!(state.dailyQuest && state.dailyQuest.storyId === story.id
     && state.dailyQuest.date === _todayDQ && !state.dailyQuest.claimed);
   // Today's Special overrides the replay penalty — a replay daily still
   // pays full base XP + the 2× bonus (200% of first-time), not 50%.
   let replayMul = firstTime ? 1 : 0.25;
-  if (isDailyClaim && !firstTime) replayMul = 1;
+  if ((isDailyClaim || f.dailyFull) && !firstTime) replayMul = 1;
   const earned = Math.round(earnedBase * replayMul);
   const prevAttempts = (state.completed[story.id] && state.completed[story.id].attempts) || 0;
   const remainingXp=Math.max(0,earned-(f.paidXp||0));
@@ -8344,6 +8344,7 @@ function finishStory() {
   saveState();
   checkBadges();
 
+  syncShipUnlocks(false);
   const pendingShip = drainPendingShipUnlock();
   if(pendingShip)celebrateShipUnlock(pendingShip,sentenceShop);
   else sentenceShop();
@@ -11155,6 +11156,7 @@ function renderArcade() {
         return;
       }
       const training=arcade?.training,devLab=arcade?.devLab;
+      if(arcade?.sentenceRunId)forge=null;
       endArcade();
       render();
       if(devLab)openDevWeaponLab();else if(training)openSkillTree();
