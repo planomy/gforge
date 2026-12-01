@@ -45,19 +45,35 @@ function runTests(files){
   }eq(A.finish(s),true,'finish');eq(s.budget,100,'Paragon budget');eq(A.finish(s),false,'duplicate finish');
  }
  check(report.keepOriginal>=20,'restraint choices');
- const ix=files['index.html'];check(ix.indexOf('js/power-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-power.js?v=20261201strict')&&ix.includes('js/power-workshop.css?v=20261201workshop'),'asset order');
- function open(m){R.enter('power');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
+ const ix=files['index.html'];check(ix.indexOf('js/power-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-power.js?v=20261202stages')&&ix.includes('js/power-workshop.css?v=20261201workshop'),'asset order');
+ function open(m){R.enter('power');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again|Resume mission) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
  function runMission(m,replay,expectedXp,expectedCoins){
-  const xp=state.points,coins=state.coins,eg=eggs.length,history=hist.length,s=open(m);eq(s.missionId,A.missions[m].id,'router mission');
+  const xp=state.points,coins=state.coins,eg=eggs.length,history=hist.length;let s=open(m);eq(s.missionId,A.missions[m].id,'router mission');
   for(let k=0;k<6;k++){
    eq(first('pw-meter').getAttribute('aria-valuenow'),'0','zero meter');eq(byClass('pw-grey').length,6,'grey dots');eq(byClass('pw-picked').length,0,'no preselected');eq(first('pw-paragraph').textContent,A.paragraph(s),'original text');eq(first('pw-finish').disabled,true,'initial lock');
    const q=A.getSet(s),bank=s.bank;
    for(let j=0;j<6;j++){byClass('pw-tab')[j].click();eq(s.active,j,'active tab');const clickChoice=x=>{byClass('pw-choice')[s.orders[j].indexOf(x)].click();typeIt();};clickChoice(2);eq(s.answers[j],2,'weak selected');eq(byClass('pw-red').length,1,'red dot');const before=A.evaluate(s).score;clickChoice(replay&&j<3&&q.rows[j].scores[1]>=50?1:0);eq(s.delta,A.evaluate(s).score-before,'delta');check(s.delta>0,'revision improves');eq(first('pw-paragraph').textContent,A.paragraph(s),'live paragraph');eq(s.bank,bank,'revision no cost');eq(s.wrongChecks,0,'no wrong check');}
    if(replay){for(let j=0;j<6&&A.evaluate(s).score>=90;j++){if(q.rows[j].scores[1]<50)continue;byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(1)].click();typeIt();}if(A.evaluate(s).score<75){for(let j=0;j<6&&A.evaluate(s).score<75;j++){byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(0)].click();typeIt();}}}
-   eq(first('pw-finish').disabled,false,'can forge');first('pw-finish').click();eq(s.cleared,k+1,'clear');first('pw-finish').click();report.uiScenes++;
+   eq(first('pw-finish').disabled,false,'can forge');first('pw-finish').click();eq(s.cleared,k+1,'clear');
+   const accepted=s.bank;eq(A.checkSet(s),'passed','duplicate check');eq(s.bank,accepted,'no duplicate scene reward');
+   if(k%2===0){first('pw-finish').click();eq(R.getState().screen,'forge','next scene');}
+   else{
+     const stage=(k+1)/2;eq(R.getState().screen,'shop','checkpoint shop');const shop=shops.at(-1);
+     eq(shop.stage,stage,'shop stage');eq(shop.duration,stage===3?90000:60000,'shop duration');
+     check(shop.reward&&shop.reward.name,'forge perk');check(shop.coinsEarned>0,'checkpoint coin payment');check(shop.literacyXp>0,'checkpoint XP payment');
+     const paidX=state.points,paidC=state.coins;
+     s=open(m);eq(R.getState().screen,'shop','resume pending shop');eq(state.points,paidX,'no duplicate XP');eq(state.coins,paidC,'no duplicate coins');
+     shops.at(-1).onLaunch({items:['cadet']});eq(R.getState().screen,'fight','fight');
+     const a=battles.at(-1);eq(a.battleStage,stage,'battle stage');eq(a.duration,stage===3?90000:60000,'battle time');eq(a.forgeStrand,'power','forge trait');
+     R.onArcadeFinished({...a,battleStage:99},{score:20,xpEarned:10,survived:true});eq(R.getState().screen,'fight','reject stale result');
+     R.onArcadeFinished(a,{score:20,xpEarned:10,survived:stage!==2});eq(R.getState().screen,'results','results');R.onArcadeFinished(a,{score:20,xpEarned:10,survived:true});eq(state.points,paidX,'no duplicate result reward');
+     if(stage<3){s=open(m);eq(R.getState().screen,'forge','resume next pair');eq(s.screenIndex,k+1,'correct next scene');eq(s.battlesCompleted,stage,'battle count persisted');}
+     else{eq(R.loadV2().missions[s.missionId].complete,true,'mission persisted');eq(state.forgeCheckpoints[s.missionId],undefined,'completed checkpoint cleared');}
+   }
+   report.uiScenes++;
   }
-  eq(R.getState().screen,'shop','shop');eq(state.points-xp,expectedXp,'XP payout');eq(state.coins-coins,expectedCoins,'coin payout');eq(eggs.length-eg,1,'egg queue');eq(eggs.at(-1),'power','egg strand');eq(hist.length-history,1,'history');
-  const shop=shops.at(-1);eq(shop.reward.name,'Vocab Charge','reward');eq(shop.paragon,!replay,'Paragon');shop.onLaunch({items:['cadet']});eq(R.getState().screen,'fight','battle');eq(battles.at(-1).forgeStrand,'power','battle strand');eq(battles.at(-1).sliceMissionId,s.missionId,'battle mission');R.onArcadeFinished({sliceMissionId:s.missionId},{score:20,xpEarned:10,survived:true});eq(R.getState().screen,'results','results');eq(R.loadV2().missions[s.missionId].complete,true,'persisted');report.missionRuns++;
+  eq(R.getState().screen,'results','final results');eq(state.points-xp,expectedXp,'XP payout');eq(state.coins-coins,expectedCoins,'coin payout');eq(eggs.length-eg,1,'egg queue');eq(eggs.at(-1),'power','egg strand');eq(hist.length-history,1,'history');
+  report.missionRuns++;
  }
  for(let i=0;i<6;i++){const lvl=A.missions[i].level;runMission(i,false,1000*(lvl===3?2:lvl===2?1.5:1),100);}
  runMission(0,true,150,21);report.replays++;
