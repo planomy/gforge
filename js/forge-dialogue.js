@@ -67,6 +67,7 @@ function render(root,opts){
   tabs.replaceChildren(...scene.turns.map((x,j)=>{const b=button(x.speaker,'dw-tab'+(j===i?' dw-selected':''),()=>switchTurn(j));const status=r.results[j].complete?'green':s.picks[j].answers.some(v=>v!=null)?'orange':'grey';b.setAttribute('aria-pressed',String(j===i));b.setAttribute('aria-label',x.speaker+', turn '+(j+1)+', '+(status==='green'?'complete':status==='orange'?'in progress':'not started'));b.appendChild(make('span',{class:'dw-dot dw-'+status}));return b;}));
   work.replaceChildren(make('h3',{},s.missionIndex<3?'Punctuate '+turn.speaker+'’s dialogue':'Choose and punctuate '+turn.speaker+'’s turn'));
   if(turn.choices.length>1){
+   work.appendChild(make('p',{class:'dw-instruction'},turn.objective));
    const optsBox=make('div',{class:'dw-options'});for(const j of p.order){const b=button(unpunctuated(turn.choices[j].text),'dw-choice'+(p.choice===j?' dw-picked':''),()=>{choose(s,i,j);paint();});b.disabled=s.screenPassed;b.setAttribute('aria-pressed',String(p.choice===j));optsBox.appendChild(b);}work.appendChild(optsBox);
   }
   if(t){
@@ -81,7 +82,7 @@ function render(root,opts){
    const expected=a.expected;
    const rule=a.kind==='paragraph'?'A different speaker normally starts a new paragraph.':a.kind==='case'?'Check whether this is a new sentence, a continuation or a proper name.':expected==='!'?'This line is intended as an emphatic exclamation.':hint;
    tip.textContent=s.screenPassed?'Granny’s tip: Conversation forged! +'+s.lastGain+' coins.':'Granny’s tip: '+(wrong?rule:turn.choices.length>1?turn.choices[p.choice].tip+' '+(r.results[i].complete?'':rule):rule);
-  }else tip.textContent='Granny’s tip: Choose a line that responds to the situation and reveals something useful about the speaker.';
+  }else tip.textContent='Granny’s tip: '+turn.objective;
   if(!s.screenPassed&&r.complete&&s.missionIndex>=3&&r.craft<PASS)tip.textContent+=' Try a more purposeful choice to reach 75% dialogue craft.';
   prev.disabled=i===0;next.disabled=i===s.picks.length-1;submit.disabled=!s.screenPassed&&(!r.complete||(s.missionIndex>=3&&r.craft<PASS));
   submit.textContent=s.screenPassed?(s.cleared===s.screens.length?'Claim reward →':'Next conversation →'):'Forge conversation';
