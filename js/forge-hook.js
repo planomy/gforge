@@ -20,11 +20,11 @@
   const PASS=75,PARAGON=90;
   const flowScenes=new Set(['The locked attic','The town without sound']);
   const clean=t=>t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,'').replace(/\s+/g,' ').trim();
-  function evaluate(scene,answers,alternateFlow=false){
+  function evaluate(scene,answers,alternateFlow=false,attempted=Array(6).fill(true)){
     const passages=scene.rows.map((r,i)=>r.choices[answers[i]]);
     const weights=focus[scene.missionIndex],values=scene.rows.map((r,i)=>r.scores[answers[i]]);
     const issues=[];
-    const penalise=(indices,amount,tip)=>{issues.push({indices,amount,tip});};
+    const penalise=(indices,amount,tip)=>{if(indices.every(i=>attempted[i]))issues.push({indices,amount,tip});};
     const has=(i,re)=>re.test(passages[i]);
     // Score meaning, not length. Penalise only authored cross-passage relationships.
     if(scene.title==='The town without sound'){
@@ -42,7 +42,7 @@
     for(let i=1;i<6;i++)if(clean(passages[i])===clean(passages[i-1]))penalise([i-1,i],8,'These passages repeat one another.');
     if(alternateFlow&&scene.title==='The locked attic')penalise([2,3],4,'Fetch the key and climb the stairs before describing the landing and the stairs behind Granny.');
     const flowOrder=alternateFlow&&flowScenes.has(scene.title)?[0,1,3,2,4,5]:[0,1,2,3,4,5];
-    const base=values.reduce((sum,n,i)=>sum+n*weights[i],0)/weights.reduce((a,b)=>a+b,0);
+    const base=values.reduce((sum,n,i)=>sum+(attempted[i]?n*weights[i]:0),0)/weights.reduce((a,b)=>a+b,0);
     const score=Math.max(0,Math.min(100,Math.round(base-issues.reduce((n,i)=>n+i.amount,0))));
     return {score,passages,values,issues,flowOrder};
   }
@@ -56,12 +56,12 @@
   }
   function choose(s,i,j){
     if(s.done||s.screenPassed||!Number.isInteger(i)||i<0||i>5||!Number.isInteger(j)||j<0||j>2)return false;
-    const old=evaluate(current(s),s.answers,s.alternateFlow).score;s.answers[i]=j;s.attempted[i]=true;s.active=i;s.delta=evaluate(current(s),s.answers,s.alternateFlow).score-old;return true;
+    const old=evaluate(current(s),s.answers,s.alternateFlow,s.attempted).score;s.answers[i]=j;s.attempted[i]=true;s.active=i;s.delta=evaluate(current(s),s.answers,s.alternateFlow,s.attempted).score-old;return true;
   }
   function checkSet(s){
     if(s.screenPassed||s.done)return 'passed';
     if(!s.attempted.every(Boolean))return 'incomplete';
-    const result=evaluate(current(s),s.answers,s.alternateFlow);
+    const result=evaluate(current(s),s.answers,s.alternateFlow,s.attempted);
     if(result.score<PASS)return 'improve';
     s.screenPassed=true;s.cleared++;s.acceptedScores.push(result.score);
     const excellent=result.score>=PARAGON;s.firstTryFail=s.firstTryFail||!excellent;s.lastGain=excellent?18:14;s.bank+=s.lastGain;
@@ -69,8 +69,8 @@
   }
   function nextSet(s){if(!s.screenPassed||s.done||s.screenIndex>=5)return false;s.screenIndex++;reset(s);return true;}
   function finish(s){if(!s.screenPassed||s.cleared!==6||s.done)return false;s.done=true;return true;}
-  function reviewText(s){const r=evaluate(current(s),s.answers,s.alternateFlow);return r.flowOrder.map(i=>r.passages[i]).join(' ');}
-  function toggleFlow(s){if(s.done||s.screenPassed||!flowScenes.has(current(s).title))return false;const before=evaluate(current(s),s.answers,s.alternateFlow).score;s.alternateFlow=!s.alternateFlow;s.delta=evaluate(current(s),s.answers,s.alternateFlow).score-before;return true;}
+  function reviewText(s){const r=evaluate(current(s),s.answers,s.alternateFlow,s.attempted);return r.flowOrder.map(i=>r.passages[i]).join(' ');}
+  function toggleFlow(s){if(s.done||s.screenPassed||!flowScenes.has(current(s).title))return false;const before=evaluate(current(s),s.answers,s.alternateFlow,s.attempted).score;s.alternateFlow=!s.alternateFlow;s.delta=evaluate(current(s),s.answers,s.alternateFlow,s.attempted).score-before;return true;}
   function status(score){return score>=90?'Outstanding opening':score>=75?'Strong opening':score>=65?'Building punch':'Needs more punch';}
   function render(root,opts){
     const s=opts.session,doc=root.ownerDocument||global.document;
@@ -110,15 +110,16 @@
     [header,paragraph,strip,work,nav].forEach(n=>wrap.appendChild(n));root.appendChild(wrap);
     function switchTab(i){if(i<0||i>5)return;s.active=i;s.delta=null;paint();}
     function paint(){
-      const result=evaluate(scene,s.answers,s.alternateFlow),i=s.active,attempted=s.attempted.every(Boolean);
-      percent.textContent=result.score+'%';meter.setAttribute('aria-valuenow',result.score);meter.setAttribute('aria-valuetext',result.score+' percent, '+status(result.score));
+      const result=evaluate(scene,s.answers,s.alternateFlow,s.attempted),i=s.active,attempted=s.attempted.every(Boolean);
+      const meterStatus=s.screenPassed?'Opening forged!':!s.attempted.some(Boolean)?'Choose your first passage':!attempted?'Building punch':status(result.score);
+      percent.textContent=result.score+'%';meter.setAttribute('aria-valuenow',result.score);meter.setAttribute('aria-valuetext',result.score+' percent, '+meterStatus);
       fill.style.background='conic-gradient(from -90deg, #46a8ff 0deg, #66ebbb '+(result.score*1.8)+'deg, #24364d '+(result.score*1.8)+'deg, #24364d 180deg, transparent 180deg)';
-      delta.textContent=s.delta===null?'':(s.delta>=0?'+':'')+s.delta+'%';delta.className='hp-delta '+(s.delta<0?'hp-negative':'');state.textContent=s.screenPassed?'Opening forged!':status(result.score);
+      delta.textContent=s.delta===null?'':(s.delta>=0?'+':'')+s.delta+'%';delta.className='hp-delta '+(s.delta<0?'hp-negative':'');state.textContent=meterStatus;
       spans.forEach((span,j)=>{span.textContent=result.passages[j];span.className=j===i?'hp-active-text':'';});
       paragraph.replaceChildren(...result.flowOrder.flatMap((j,k)=>k?[doc.createTextNode(' '),spans[j]]:[spans[j]]));
       tabs.forEach((tab,j)=>{const value=result.values[j],color=!s.attempted[j]?'grey':value>=85?'green':value>=65?'orange':'red';tab.className='hp-tab'+(j===i?' hp-selected':'');tab.setAttribute('aria-pressed',String(j===i));tab.setAttribute('aria-label',labels[j]+', '+({grey:'not attempted',green:'strong',orange:'could be stronger',red:'needs work'})[color]);dots[j].className='hp-dot hp-'+color;});
       objective.textContent=objectives[i];question.textContent=questions[i];
-      choices.forEach((b,slot)=>{const j=s.orders[i][slot];b.textContent=scene.rows[i].choices[j];b.className='hp-choice'+(s.answers[i]===j?' hp-picked':'');b.setAttribute('aria-pressed',String(s.answers[i]===j));b.disabled=s.screenPassed;});
+      choices.forEach((b,slot)=>{const j=s.orders[i][slot];b.textContent=scene.rows[i].choices[j];const picked=s.attempted[i]&&s.answers[i]===j;b.className='hp-choice'+(picked?' hp-picked':'');b.setAttribute('aria-pressed',String(picked));b.disabled=s.screenPassed;});
       const issue=result.issues.find(x=>x.indices.includes(i)),v=result.values[i];
       tip.textContent=s.screenPassed?'Granny’s tip: Opening forged! +'+s.lastGain+' coins.':"Granny’s tip: "+(!s.attempted[i]?scene.rows[i].tip:issue?issue.tip:v<85?improve[i]+' '+scene.rows[i].tip:good[i]+' '+scene.rows[i].tip);
       flow.hidden=!flowScenes.has(scene.title)||![2,3].includes(i)||s.screenPassed;flow.textContent=s.alternateFlow?'Try action before atmosphere':'Try atmosphere before action';flow.setAttribute('aria-pressed',String(s.alternateFlow));
