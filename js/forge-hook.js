@@ -21,8 +21,8 @@
   const flowScenes=new Set(['The locked attic','The town without sound']);
   const clean=t=>t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,'').replace(/\s+/g,' ').trim();
   function evaluate(scene,answers,alternateFlow=false,attempted=Array(6).fill(true)){
-    const passages=scene.rows.map((r,i)=>r.choices[answers[i]]);
-    const weights=focus[scene.missionIndex],values=scene.rows.map((r,i)=>r.scores[answers[i]]);
+    const passages=scene.rows.map((r,i)=>attempted[i]?(r.choices[answers[i]]||''):'');
+    const weights=focus[scene.missionIndex],values=scene.rows.map((r,i)=>attempted[i]?(r.scores[answers[i]]||0):0);
     const issues=[];
     const penalise=(indices,amount,tip)=>{if(indices.every(i=>attempted[i]))issues.push({indices,amount,tip});};
     const has=(i,re)=>re.test(passages[i]);
@@ -48,7 +48,7 @@
   }
   function current(s){return global.SLICE_MISSIONS[s.missionId].sets[s.screenIndex];}
   function reset(s){
-    s.answers=Array(6).fill(1);s.attempted=Array(6).fill(false);s.active=0;s.delta=null;s.screenPassed=false;s.alternateFlow=false;
+    s.answers=Array(6).fill(null);s.attempted=Array(6).fill(false);s.active=0;s.delta=null;s.screenPassed=false;s.alternateFlow=false;
     s.orders=Array.from({length:6},()=>{const a=[0,1,2];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;});
   }
   function startSession(m=missions[0]){
@@ -69,7 +69,7 @@
   }
   function nextSet(s){if(!s.screenPassed||s.done||s.screenIndex>=5)return false;s.screenIndex++;reset(s);return true;}
   function finish(s){if(!s.screenPassed||s.cleared!==6||s.done)return false;s.done=true;return true;}
-  function reviewText(s){const r=evaluate(current(s),s.answers,s.alternateFlow,s.attempted);return r.flowOrder.map(i=>r.passages[i]).join(' ');}
+  function reviewText(s){const r=evaluate(current(s),s.answers,s.alternateFlow,s.attempted);return r.flowOrder.filter(i=>s.attempted[i]).map(i=>r.passages[i]).join(' ');}
   function toggleFlow(s){if(s.done||s.screenPassed||!flowScenes.has(current(s).title))return false;const before=evaluate(current(s),s.answers,s.alternateFlow,s.attempted).score;s.alternateFlow=!s.alternateFlow;s.delta=evaluate(current(s),s.answers,s.alternateFlow,s.attempted).score-before;return true;}
   function status(score){return score>=90?'Outstanding opening':score>=75?'Strong opening':score>=65?'Building punch':'Needs more punch';}
   function render(root,opts){
@@ -90,7 +90,7 @@
     meter.appendChild(make('div',{class:'hp-meter-title'},'PUNCH METER'));meter.appendChild(dial);meter.appendChild(make('div',{class:'hp-meter-foot','aria-live':'polite'},delta,state));
     right.appendChild(home);right.appendChild(meter);header.appendChild(left);header.appendChild(right);
     const paragraph=make('div',{class:'hp-paragraph','aria-label':'Your opening paragraph'});
-    const spans=scene.rows.map((_,i)=>{const span=make('span',{});paragraph.appendChild(span);if(i!==5)paragraph.appendChild(doc.createTextNode(' '));return span;});
+    const spans=scene.rows.map(()=>make('span',{}));
     const strip=make('div',{class:'hp-tabs','aria-label':'Writing elements'});
     const dots=[],tabs=labels.map((label,i)=>{const tab=button(label,'hp-tab',()=>switchTab(i));const dot=make('span',{class:'hp-dot','aria-hidden':'true'});dots.push(dot);tab.appendChild(dot);strip.appendChild(tab);return tab;});
     const work=make('div',{class:'hp-work'}),objective=make('h3',{}),question=make('p',{class:'hp-question'}),options=make('div',{class:'hp-options','aria-label':'Choose a passage'});
@@ -115,8 +115,8 @@
       percent.textContent=result.score+'%';meter.setAttribute('aria-valuenow',result.score);meter.setAttribute('aria-valuetext',result.score+' percent, '+meterStatus);
       fill.style.background='conic-gradient(from -90deg, #46a8ff 0deg, #66ebbb '+(result.score*1.8)+'deg, #24364d '+(result.score*1.8)+'deg, #24364d 180deg, transparent 180deg)';
       delta.textContent=s.delta===null?'':(s.delta>=0?'+':'')+s.delta+'%';delta.className='hp-delta '+(s.delta<0?'hp-negative':'');state.textContent=meterStatus;
-      spans.forEach((span,j)=>{span.textContent=result.passages[j];span.className=j===i?'hp-active-text':'';});
-      paragraph.replaceChildren(...result.flowOrder.flatMap((j,k)=>k?[doc.createTextNode(' '),spans[j]]:[spans[j]]));
+      spans.forEach((span,j)=>{span.textContent=result.passages[j];span.className=j===i&&s.attempted[j]?'hp-active-text':'';});
+      paragraph.replaceChildren(...result.flowOrder.filter(j=>s.attempted[j]).flatMap((j,k)=>k?[doc.createTextNode(' '),spans[j]]:[spans[j]]));
       tabs.forEach((tab,j)=>{const value=result.values[j],color=!s.attempted[j]?'grey':value>=85?'green':value>=65?'orange':'red';tab.className='hp-tab'+(j===i?' hp-selected':'');tab.setAttribute('aria-pressed',String(j===i));tab.setAttribute('aria-label',labels[j]+', '+({grey:'not attempted',green:'strong',orange:'could be stronger',red:'needs work'})[color]);dots[j].className='hp-dot hp-'+color;});
       objective.textContent=objectives[i];question.textContent=questions[i];
       choices.forEach((b,slot)=>{const j=s.orders[i][slot];b.textContent=scene.rows[i].choices[j];const picked=s.attempted[i]&&s.answers[i]===j;b.className='hp-choice'+(picked?' hp-picked':'');b.setAttribute('aria-pressed',String(picked));b.disabled=s.screenPassed;});
