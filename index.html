@@ -4604,22 +4604,24 @@
 <script src="js/stories-extra.js?v=20261201sentence"></script>
 <script src="js/missions-data.js?v=20261201audit"></script>
 <link rel="stylesheet" href="js/dialogue-workshop.css?v=20261201workshop" />
+<link rel="stylesheet" href="js/forge-typing.css?v=20261201strict" />
+<script src="js/forge-typing.js?v=20261201strict"></script>
 <script src="js/dialogue-workshop-data.js?v=20261201workshop"></script>
-<script src="js/forge-dialogue.js?v=20261201workshop"></script>
+<script src="js/forge-dialogue.js?v=20261201strict"></script>
 <link rel="stylesheet" href="js/hook-punch-meter.css?v=20261201punch" />
 <script src="js/hook-workshop-data.js?v=20261201punch"></script>
-<script src="js/forge-hook.js?v=20261201punchblank"></script>
+<script src="js/forge-hook.js?v=20261201strict"></script>
 <link rel="stylesheet" href="js/power-workshop.css?v=20261201workshop" />
 <script src="js/power-workshop-data.js?v=20261201workshop"></script>
-<script src="js/forge-power.js?v=20261201workshop"></script>
+<script src="js/forge-power.js?v=20261201strict"></script>
 <link rel="stylesheet" href="js/sense-workshop.css?v=20261201workshop" />
 <script src="js/sense-workshop-data.js?v=20261201workshop"></script>
-<script src="js/forge-sense.js?v=20261201workshop"></script>
+<script src="js/forge-sense.js?v=20261201strict"></script>
 <link rel="stylesheet" href="js/fixit-workshop.css?v=20261201workshop" />
 <script src="js/fixit-workshop-data.js?v=20261201workshop"></script>
-<script src="js/forge-fixit.js?v=20261201workshop"></script>
+<script src="js/forge-fixit.js?v=20261201strict"></script>
 <script src="js/loadout-shop.js?v=20261201audit"></script>
-<script src="js/slice-app.js?v=20261201fixitworkshop"></script>
+<script src="js/slice-app.js?v=20261201strict"></script>
 <script>
 /* ============================================================
    Granny Boom — Slay aliens while you sharpen your writing (v1.0)
@@ -8062,74 +8064,16 @@ function renderForge() {
     });
     head.appendChild(containers);
   } else {
-    // Typing step
+    // Shared character checker. Retain the original sentence-building activity.
     const correct = correctSentenceText(s.sentences[i]);
-    const card = el('div', { class: 'typing-card', style: { marginTop: '12px' } });
-    card.appendChild(el('h3', {}, '✓ Sentence built! Now type it exactly to lock it in.'));
-    const refEl = el('div', { class: 'ref' }, correct);
-    // Block easy ways to lift the reference text
-    const blockEvt = (e) => { e.preventDefault(); return false; };
-    refEl.addEventListener('copy', blockEvt);
-    refEl.addEventListener('cut', blockEvt);
-    refEl.addEventListener('contextmenu', blockEvt);
-    refEl.addEventListener('dragstart', blockEvt);
-    refEl.addEventListener('selectstart', blockEvt);
-    refEl.addEventListener('mousedown', (e) => { if (e.detail > 1) e.preventDefault(); }); // block double/triple-click select
-    card.appendChild(refEl);
-    const ta = el('textarea', {
-      placeholder: 'Type the sentence exactly…',
-      spellcheck: 'false',
-      autocomplete: 'off',
-      autocorrect: 'off',
-      autocapitalize: 'off'
-    });
-    ta.value = f.typed[i] || '';
-    let prevValue = ta.value;
-    const matchBar = el('div', { class: 'matchbar' });
-    const matchFill = el('div'); matchBar.appendChild(matchFill);
-    const helper = el('div', { class: 'helper' }, '');
-    const rejectPaste = (e) => {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      toast('No pasting — type it out yourself ✍️', '🚫');
-    };
-    ta.addEventListener('paste', rejectPaste);
-    ta.addEventListener('drop', rejectPaste);
-    ta.addEventListener('dragover', (e) => e.preventDefault());
-    const updateMatch = (e) => {
-      // Backstop: if value jumped by many chars in a single input event, treat as a paste.
-      // Normal typing/IME adds at most a few characters; bulk insertions are almost certainly paste/drop.
-      if (e && e.type === 'input' && e.inputType && /paste|drop/i.test(e.inputType)) {
-        ta.value = prevValue;
-        rejectPaste();
-        return;
-      }
-      const t = ta.value;
-      if (e && !e.isComposing && e.inputType === 'insertText' && t.length - prevValue.length > 8) {
-        ta.value = prevValue;
-        rejectPaste();
-        return;
-      }
-      prevValue = t;
-      f.typed[i] = t;
-      const pct = computeTypeMatchPct(t, correct);
-      matchFill.style.width = pct + '%';
-      if (normalizeTypingText(t) === normalizeTypingText(correct)) {
-        helper.textContent = 'Perfect match — press Lock In.';
-        helper.style.color = 'var(--good)';
-      } else if (pct >= 70) {
-        helper.textContent = 'Close — fix small differences (case, punctuation, spelling).';
-        helper.style.color = 'var(--accent-2)';
-      } else {
-        helper.textContent = 'Type the sample above word-for-word.';
-        helper.style.color = 'var(--muted)';
-      }
-    };
-    ta.addEventListener('input', updateMatch);
-    card.appendChild(ta);
-    card.appendChild(matchBar);
-    card.appendChild(helper);
+    const card = el('div', { class: 'typing-card gt-host', style: { marginTop: '8px' } });
     head.appendChild(card);
-    setTimeout(() => { ta.focus(); updateMatch(); }, 30);
+    const typing = window.ForgeTyping.mount(card,{
+      target:correct,value:f.typed[i]||'',
+      onInput:(value,result)=>{f.typed[i]=value;const lock=document.getElementById('sentence-typing-lock');if(lock)lock.disabled=!result.complete;},
+      onComplete:value=>{f.typed[i]=value;}
+    });
+    setTimeout(()=>typing.focus(),30);
   }
 
   app.appendChild(head);
@@ -8151,9 +8095,10 @@ function renderForge() {
     }, 'Check ✓'));
   } else {
     const correct = correctSentenceText(s.sentences[i]);
-    actions.appendChild(el('div', { class: 'info' }, 'Type the sentence above to lock it in.'));
+
     actions.appendChild(el('button', {
       class: 'btn primary lg',
+      id:'sentence-typing-lock', disabled:!window.ForgeTyping.inspect(f.typed[i]||'',correct).complete,
       onclick: lockTyping
     }, 'Lock In →'));
   }
@@ -8204,7 +8149,7 @@ function checkSentence() {
     if (f.sentencePerfect[i] === null) f.sentencePerfect[i] = (f.sentenceWrongChecks[i] === 0);
     f.sentenceCorrect[i] = true;
     // Award the badge after the full writing mission is locked in.
-    toast('Sentence built! Now type it.', '⚒️');
+
   } else {
     f.sentenceWrongChecks[i]++;
     // shake the wrong containers
@@ -8225,8 +8170,8 @@ function lockTyping() {
   if(!f.sentenceCorrect[i]||f.typedComplete[i])return;
   const correct = correctSentenceText(f.story.sentences[i]);
   const typed = f.typed[i] || '';
-  if (normalizeTypingText(typed) !== normalizeTypingText(correct)) {
-    toast('Not exact yet — match the reference letter for letter.', '✏️');
+  if (!window.ForgeTyping.inspect(typed,correct).complete) {
+
     return;
   }
   f.typedComplete[i] = true;
