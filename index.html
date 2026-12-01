@@ -4607,21 +4607,21 @@
 <link rel="stylesheet" href="js/forge-typing.css?v=20261201strict" />
 <script src="js/forge-typing.js?v=20261201strict"></script>
 <script src="js/dialogue-workshop-data.js?v=20261201workshop"></script>
-<script src="js/forge-dialogue.js?v=20261201strict"></script>
+<script src="js/forge-dialogue.js?v=20261202stages"></script>
 <link rel="stylesheet" href="js/hook-punch-meter.css?v=20261201punch" />
 <script src="js/hook-workshop-data.js?v=20261201punch"></script>
-<script src="js/forge-hook.js?v=20261201strict"></script>
+<script src="js/forge-hook.js?v=20261202stages"></script>
 <link rel="stylesheet" href="js/power-workshop.css?v=20261201workshop" />
 <script src="js/power-workshop-data.js?v=20261201workshop"></script>
-<script src="js/forge-power.js?v=20261201strict"></script>
+<script src="js/forge-power.js?v=20261202stages"></script>
 <link rel="stylesheet" href="js/sense-workshop.css?v=20261201workshop" />
 <script src="js/sense-workshop-data.js?v=20261201workshop"></script>
-<script src="js/forge-sense.js?v=20261201strict"></script>
+<script src="js/forge-sense.js?v=20261202stages"></script>
 <link rel="stylesheet" href="js/fixit-workshop.css?v=20261201workshop" />
 <script src="js/fixit-workshop-data.js?v=20261201workshop"></script>
-<script src="js/forge-fixit.js?v=20261201strict"></script>
-<script src="js/loadout-shop.js?v=20261201audit"></script>
-<script src="js/slice-app.js?v=20261201strict"></script>
+<script src="js/forge-fixit.js?v=20261202stages"></script>
+<script src="js/loadout-shop.js?v=20261202stages"></script>
+<script src="js/slice-app.js?v=20261202stages"></script>
 <script>
 /* ============================================================
    Granny Boom — Slay aliens while you sharpen your writing (v1.0)
@@ -7779,7 +7779,7 @@ function renderSentenceForge(app) {
   wrap.appendChild(forgeHomeRow(()=>render()));
   wrap.appendChild(el('div',{class:'slice-kicker'},'Writing Forge'));
   wrap.appendChild(el('h2',{class:'slice-title'},'Sentence Forge'));
-  wrap.appendChild(el('p',{class:'slice-opener'},'Choose a theme and a story. Build and type five connected sentences to earn a reward battle.'));
+  wrap.appendChild(el('p',{class:'slice-opener'},'Choose a theme and a story. Build and type five connected sentences with battles along the way.'));
   wrap.appendChild(el('p',{class:'slice-status'},countStoriesCompleted()+' / '+totalStoryCount()+' stories completed'));
   const tabs=el('div',{class:'topic-tabs',style:{marginBottom:'14px'}});
   for(const t of TOPICS){
@@ -7805,10 +7805,10 @@ function renderSentenceForge(app) {
     card.appendChild(el('div',{class:'slice-mission-meta'},'Mission '+(i+1)+' · Level '+s.level));
     card.appendChild(el('h3',{},s.title));
     card.appendChild(el('p',{},s.context));
-    card.appendChild(el('p',{class:'slice-opener'},'Five sentences · One reward battle'));
+    card.appendChild(el('p',{class:'slice-opener'},'Five sentences · Three battles (60 / 60 / 90s)'));
     if(done)card.appendChild(el('div',{class:'slice-complete-badge'},rec.perfect?'★ Paragon':'Completed'));
     card.appendChild(el('div',{style:{flex:'1'}}));
-    card.appendChild(el('button',{type:'button',class:'btn primary lg',style:{alignSelf:'flex-start'},onclick:()=>startForge(s.id)},done?'Play again →':'Start mission →'));
+    card.appendChild(el('button',{type:'button',class:'btn primary lg',style:{alignSelf:'flex-start'},onclick:()=>startForge(s.id)},sentenceCheckpoints()[s.id]?'Resume mission →':done?'Play again →':'Start mission →'));
     grid.appendChild(card);
   });
   wrap.appendChild(grid);
@@ -7908,9 +7908,16 @@ function buildStoryArt(s, topicEmoji, done, cardRef) {
 /* --------------------- FORGE ENGINE --------------------- */
 let forge = null;
 
+function sentenceCheckpoints(){return state.sentenceCheckpoints||(state.sentenceCheckpoints={});}
+function saveSentenceCheckpoint(f,phase){
+  sentenceCheckpoints()[f.story.id]={forge:JSON.parse(JSON.stringify(f)),phase};
+  saveState();
+}
 function startForge(storyId) {
   const story = STORIES.find(s => s.id === storyId);
   if (!story) return;
+  const saved=sentenceCheckpoints()[storyId];
+  if(saved){forge=JSON.parse(JSON.stringify(saved.forge));forge.story=story;if(saved.phase==='shop'){sentenceShop();return;}renderForge();return;}
   // Shuffle option order within each slot per session (but track correct index by content)
   const sentencesState = story.sentences.map(sent => ({
     opener: sent.opener,
@@ -7937,7 +7944,11 @@ function startForge(storyId) {
     typed: sentencesState.map(() => ''),
     typedComplete: sentencesState.map(() => false),
     sentencePerfect: sentencesState.map(() => null), // true on first-check pass
-    started: Date.now()
+    started: Date.now(),
+    runId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),
+    battleStage:0,paidXp:0,paidCoins:0,replay:!!state.completed[storyId],
+    xpFactor:hasStreakUnlock('golden_forge')?1.1:1,
+    dailyFull:!!(state.dailyQuest&&state.dailyQuest.storyId===storyId&&state.dailyQuest.date===todayStr()&&!state.dailyQuest.claimed)
   };
   renderForge();
 }
@@ -7953,7 +7964,7 @@ function renderForge() {
 
   const head = el('div', { class: 'panel forge' });
   head.appendChild(forgeHomeRow(async()=>{
-    const ok=await confirmDialog({image:'ui/forge_dialog.png?v=2',title:'Leave this forge?',message:'Your work on this story will be lost.',confirmText:'Leave',cancelText:'Stay',confirmVariant:'warn'});
+    const ok=await confirmDialog({image:'ui/forge_dialog.png?v=2',title:'Leave this forge?',message:'Work since your last battle checkpoint will be lost.',confirmText:'Leave',cancelText:'Stay',confirmVariant:'warn'});
     if(ok){forge=null;render();}
   }));
   const headRow = el('div', { class: 'forge-head' },
@@ -8177,10 +8188,56 @@ function lockTyping() {
   f.typedComplete[i] = true;
   if (i + 1 < f.sentencesState.length) {
     f.index = i + 1;
+    if((i+1)%2===0){sentenceCheckpointBattle(f);return;}
     renderForge();
   } else {
     finishStory();
   }
+}
+
+
+function sentenceCheckpointBattle(f){
+  f.battleStage=f.index/2;
+  const mult=f.story.level===3?2:f.story.level===2?1.5:1;
+  const replayMul=f.replay&&!f.dailyFull?.25:1;
+  const xpTotal=Math.round(160*f.battleStage*mult*f.xpFactor*replayMul);
+  const coinTotal=Math.round(14*f.battleStage*(f.replay?.25:1));
+  const xp=xpTotal-f.paidXp,coins=coinTotal-f.paidCoins;
+  f.paidXp=xpTotal;f.paidCoins=coinTotal;f.stageXp=xp;f.stageCoins=coins;
+  state.totalXpEarned=Math.max(state.totalXpEarned||0,state.points||0)+xp;state.points+=xp;state.coins+=coins;
+  saveSentenceCheckpoint(f,'shop');syncShipUnlocks(false);sentenceShop();
+}
+function sentenceShop(){
+  const f=forge;if(!f||!f.battleStage)return;
+  const stage=f.battleStage,run=f.runId,app=$('#app');app.innerHTML='';app.appendChild(topbar());
+  const root=el('div',{class:'slice-root'});app.appendChild(root);
+  let launching=false;
+  const leave=()=>{if(launching)return;forge=null;render();};
+  window.LoadoutShop.render(root,{budget:state.coins,loadout:window.LoadoutShop.emptyLoadout(),reward:window.forgeRewardFor('sentence'),stage,duration:stage===3?90000:60000,paragon:stage===3&&f.sentencePerfect.every(Boolean),literacyXp:f.stageXp||0,coinsEarned:f.stageCoins||0,onBack:leave,onHome:leave,onLaunch:lo=>{
+    if(launching||forge!==f||f.runId!==run)return;
+    const items=[...new Set(lo?.items||[])];if(!items.includes('cadet'))items.unshift('cadet');
+    if(items.some(id=>!window.LoadoutShop.ITEMS.some(x=>x.id===id)))return;
+    const cost=window.LoadoutShop.ITEMS.filter(x=>items.includes(x.id)).reduce((n,x)=>n+x.cost,0);
+    if(!Number.isFinite(state.coins)||cost>state.coins)return;
+    launching=true;state.coins-=cost;
+    try{saveState();startArcade({reward:true,level:f.story.level,forgeStrand:'sentence',forgeParagon:stage===3&&f.sentencePerfect.every(Boolean),battleStage:stage,duration:stage===3?90000:60000,sentenceRunId:run,loadout:window.LoadoutShop.toArcadeFlags({items}),skipIntro:true});}
+    catch(e){state.coins+=cost;saveState();endArcade();sentenceShop();toast('Battle could not start. Coins restored.','⚠️');}
+  }});
+}
+function sentenceBattleFinished(a,meta){
+  const f=forge;if(!f||a.sentenceRunId!==f.runId||a.battleStage!==f.battleStage||f.battlesCompleted>=a.battleStage)return;
+  const stage=a.battleStage;f.battlesCompleted=stage;
+  if(stage===3){delete sentenceCheckpoints()[f.story.id];saveState();}
+  else saveSentenceCheckpoint(f,'next');
+  const app=$('#app');app.innerHTML='';app.appendChild(topbar());
+  const wrap=el('div',{class:'slice-screen slice-results'});
+  wrap.appendChild(forgeHomeRow(()=>{forge=null;render();}));
+  wrap.appendChild(el('div',{class:'slice-kicker'},'Battle '+stage+' / 3'));
+  wrap.appendChild(el('h2',{class:'slice-title'},stage===3?'Mission complete!':'Battle complete!'));
+  wrap.appendChild(el('div',{class:'stat-row'},stat('Score',meta.score),stat('Battle XP','+'+meta.xpEarned),stat('Battle coins','+'+(meta.battleCoins+meta.magnetBonus))));
+  if(stage===3)wrap.appendChild(el('div',{class:'paragraph-reveal'},f.typed.join(' ')));
+  wrap.appendChild(el('button',{class:'btn primary lg',onclick:()=>{if(stage===3){forge=null;render();}else renderForge();}},stage===3?'Home →':stage===2?'Final sentence →':'Next two sentences →'));
+  app.appendChild(wrap);
 }
 
 // DEV: stub out the typing flow by pretending every sentence was solved
@@ -8241,9 +8298,11 @@ function finishStory() {
   if (isDailyClaim && !firstTime) replayMul = 1;
   const earned = Math.round(earnedBase * replayMul);
   const prevAttempts = (state.completed[story.id] && state.completed[story.id].attempts) || 0;
-  state.points += earned;
+  const remainingXp=Math.max(0,earned-(f.paidXp||0));
+  state.points += remainingXp;
   const coinsEarned=Math.round((allPerfect?100:Math.max(40,92-totalWrongChecks*6))*(firstTime?1:.25));
-  state.coins+=coinsEarned;
+  const remainingCoins=Math.max(0,coinsEarned-(f.paidCoins||0));
+  state.coins+=remainingCoins;
   // Daily Quest bonus: grant +earned again (i.e. 2× XP total). One-shot
   // per day so replays of the same story later don't keep doubling.
   let dailyBonus = 0;
@@ -8254,12 +8313,14 @@ function finishStory() {
     state.dailyQuestClaims = (state.dailyQuestClaims || 0) + 1;
     if (!Array.isArray(state.dailyQuest.history)) state.dailyQuest.history = [];
   }
-  state.totalXpEarned = (state.totalXpEarned || 0) + earned + dailyBonus;
+  state.totalXpEarned = (state.totalXpEarned || 0) + remainingXp + dailyBonus;
   state.completed[story.id] = {
     perfect: allPerfect || (state.completed[story.id] && state.completed[story.id].perfect),
     attempts: prevAttempts + 1,
     score: earned,
   };
+  f.battleStage=3;f.stageXp=remainingXp+dailyBonus;f.stageCoins=remainingCoins;f.paidXp=earned;f.paidCoins=coinsEarned;
+  saveSentenceCheckpoint(f,'shop');
   queueCritterForTheme('sentence');
   bumpDailyStreak();
   checkStreakUnlocks();
@@ -8284,59 +8345,8 @@ function finishStory() {
   checkBadges();
 
   const pendingShip = drainPendingShipUnlock();
-  const showForgeResultModal = () => {
-  // Modal: paragraph reveal
-  confetti();
-  if (dailyBonus > 0) toast(`Daily Special! +${dailyBonus} bonus XP`, '✨');
-  const m = el('div');
-  m.appendChild(el('div', { style: { fontSize: '52px' } }, allPerfect ? '💎' : '🔨'));
-  m.appendChild(el('h2', {}, allPerfect ? 'Paragon Paragraph!' : 'Paragraph Forged!'));
-  m.appendChild(el('p', {}, allPerfect
-    ? `${state.name}, every sentence built clean. This one is a keeper.`
-    : `${state.name}, you forged the full paragraph for "${story.title}".`));
-  if (!firstTime) {
-    if (isDailyClaim) {
-      m.appendChild(el('p', { style: { color: 'var(--muted)', fontSize: '13px', marginTop: '-4px' } },
-        `✨ Today's Special — full XP + 2× bonus (${earnedBase} + ${dailyBonus} = ${earned + dailyBonus} total).`));
-    } else {
-      m.appendChild(el('p', { style: { color: 'var(--muted)', fontSize: '13px', marginTop: '-4px' } },
-        `↻ Replay #${prevAttempts + 1} — XP reduced to 25% of first-time payout (${earnedBase} → ${earned}).`));
-    }
-  }
-  m.appendChild(el('div', { class: 'paragraph-reveal' }, paragraphText));
-  // Daily Quest bonus banner — shown only when this completion just
-  // claimed today's 2× XP special. Big, gold, hard to miss.
-  if (dailyBonus > 0) {
-    m.appendChild(el('div', { class: 'daily-bonus-banner' },
-      `✨ DAILY SPECIAL — +${dailyBonus} BONUS XP!`));
-  }
-  const row = el('div', { class: 'stat-row' });
-  row.appendChild(stat('XP earned', '+' + (earned + dailyBonus) + (dailyBonus > 0 ? ' ✨' : '')));
-  row.appendChild(stat('Coins earned','+'+coinsEarned));
-  row.appendChild(stat('Perfect builds', `${sentencesPerfect}/${sentencesTotal}`));
-  row.appendChild(stat('Streak', state.streak + ' 🔥'));
-  m.appendChild(row);
-
-  const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '16px' } });
-  btns.appendChild(el('button', { class: 'btn warn lg', onclick: () => { closeModal(); forge = null; startArcade({ reward: true, level: lvl, forgeStrand:'sentence', forgeParagon:allPerfect }); } }, '🕹️ Play Reward Game'));
-  // Find next unforged story in same topic
-  const idx = STORIES.findIndex(s => s.id === story.id);
-  let nextStory = null;
-  for (let i = 1; i <= STORIES.length; i++) {
-    const cand = STORIES[(idx + i) % STORIES.length];
-    if (cand.topic === story.topic && !state.completed[cand.id]) { nextStory = cand; break; }
-  }
-  if (nextStory) {
-    btns.appendChild(el('button', { class: 'btn primary', onclick: () => { closeModal(); startForge(nextStory.id); } }, `Next: ${nextStory.title} →`));
-  } else {
-    btns.appendChild(el('button', { class: 'btn primary', onclick: () => { closeModal(); forge = null; render(); } }, 'Back to Stories'));
-  }
-  btns.appendChild(el('button', { class: 'btn ghost', onclick: () => { closeModal(); forge = null; render(); } }, 'Home'));
-  m.appendChild(btns);
-  openModal(m);
-  };
-  if (pendingShip) celebrateShipUnlock(pendingShip, showForgeResultModal);
-  else showForgeResultModal();
+  if(pendingShip)celebrateShipUnlock(pendingShip,sentenceShop);
+  else sentenceShop();
 }
 
 /* --------------------- MY STORIES GALLERY --------------------- */
@@ -9849,6 +9859,9 @@ function startArcade(opts = {}) {
     cockpitDef, cockpitId: cockpitDef.id,
     sidekickTopic, sidekickImg, sidekickW: 0, sidekickH: 0,
     sliceMissionId: opts.sliceMissionId || null,
+    sliceRunId: opts.sliceRunId || null,
+    sentenceRunId: opts.sentenceRunId || null,
+    battleStage: opts.battleStage || 0,
     sliceLoadout: opts.loadout || null,
     wingClip: false,
     cupcakeCharges: 0,
@@ -10016,8 +10029,8 @@ function sectorSkinPool(waveN) {
 }
 // Fixed campaign tiers, not loadout-dependent rubber banding. Strong ships retain their advantage.
 function arcEnemyDifficulty(a=arcade){
- const wave=Math.max(0,a?.wavesCleared||0),level=Math.max(1,Math.min(3,a?.fromLevel||1));
- return {wave,level,hp:Math.min(2.5,1+(level-1)*.15+wave*.12+(a?.bossDefeated?.2:0)),pressure:Math.max(.65,1-wave*.045-(level-1)*.04),speed:Math.min(1.55,1+wave*.065+(level-1)*.06)};
+ const wave=Math.max(0,a?.wavesCleared||0),level=Math.max(1,Math.min(3,a?.fromLevel||1)),stage=Math.max(0,(a?.battleStage||1)-1);
+ return {wave,level,hp:Math.min(2.5,1+(level-1)*.15+wave*.12+stage*.10+(a?.bossDefeated?.2:0)),pressure:Math.max(.65,1-wave*.045-(level-1)*.04-stage*.035),speed:Math.min(1.55,1+wave*.065+(level-1)*.06+stage*.04)};
 }
 function makeAlien(x, y, c, r, kindId, extra = {}) {
   const k = ARC_KINDS[kindId] || ARC_KINDS.grunt;
@@ -13246,7 +13259,9 @@ function updateArcHud() {
 function previewXp(score) {
   if (!arcade) return 0;
   const mult = arcade.fromLevel === 1 ? 1 : arcade.fromLevel === 2 ? 1.25 : 1.5;
-  return Math.round(Math.min(100, Math.floor(score / 8)) * mult);
+  const fullCap=Math.round(100*mult),stage=arcade.battleStage||0;
+  const cap=stage?Math.floor(fullCap*stage/3)-Math.floor(fullCap*(stage-1)/3):fullCap;
+  return Math.min(cap,Math.round(Math.floor(score/8)*mult));
 }
 /** Parallax backdrop sets — painted cinematic (not cartoon). Rotates by wave.
  *  Keep void readable; mid/near stay softer so aliens aren't crushed by planets. */
@@ -14341,7 +14356,8 @@ function showArcadeResult() {
   a.rewardsGranted=true;
   if(a.training){const lab=a.devLab,summary='Test complete · '+a.score+' score · '+a.lives+' lives · no rewards';if(ArmouryV2.byId(a.trainingFocus))armourySelection=a.trainingFocus;endArcade();render();if(lab){openDevWeaponLab();toast(summary,'🎯');}else{openSkillTree();toast('Five-second trial complete. No rewards recorded.','🎯');}return;}
   // Battle rewards supplement literacy; in-run spending remains separate.
-  const battleCoinCap=60+20*Math.max(0,Math.min(2,(a.fromLevel||1)-1));
+  const fullCoinCap=60+20*Math.max(0,Math.min(2,(a.fromLevel||1)-1));
+  const battleCoinCap=a.battleStage?Math.floor(fullCoinCap*a.battleStage/3)-Math.floor(fullCoinCap*(a.battleStage-1)/3):fullCoinCap;
   const battleCoins=a.reward?Math.min(battleCoinCap,Math.max(0,Math.floor(a.coins||0))):0;
   const magnetBonus=a.reward&&a.armoury?.special==='magnet'?Math.floor(battleCoins*.2):0;
   if(a.reward){state.coins+=battleCoins+magnetBonus;if(magnetBonus)toast('Coin Magnet +'+magnetBonus+' bonus coins','🧲');}
@@ -14373,6 +14389,7 @@ function showArcadeResult() {
     window.SliceApp.onArcadeFinished(a, meta);
     return;
   }
+  if(a.sentenceRunId){const meta={score,xpEarned,survived:(a.lives|0)>0,waves,battleCoins,magnetBonus};endArcade();sentenceBattleFinished(a,meta);return;}
   const m = el('div');
   const emoji = bossDef ? '😈'
     : bossSurvived ? '🛡️'
