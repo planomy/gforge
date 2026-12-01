@@ -42,8 +42,8 @@ function render(root,opts){
  q.rows.forEach((r,j)=>{const b=button(r.label,'pw-tab',()=>switchTab(j));const d=make('span',{class:'pw-dot','aria-hidden':'true'});b.appendChild(d);strip.appendChild(b);tabs.push(b);dots.push(d);});wrap.appendChild(strip);
  const work=make('div',{class:'pw-work'}),objective=make('h3',{}),question=make('p',{class:'pw-question'}),options=make('div',{class:'pw-options'}),tip=make('div',{class:'pw-tip',role:'status','aria-live':'polite'});
  const buttons=[0,1,2].map((_,j)=>{const b=button('','pw-choice',()=>{stageChoice(s,s.active,s.orders[s.active][j]);paint(true);});options.appendChild(b);return b;});
- const typingHost=make('div',{class:'gt-host'});let typingController=null;
- [objective,question,options,typingHost,tip].forEach(n=>work.appendChild(n));wrap.appendChild(work);
+ const typingHost=make('div',{class:'gt-host'});let typingController=null;const changeChoice=button('Change choice','gt-change',()=>{s.typing[s.active]=null;paint();});
+ [objective,question,options,typingHost,changeChoice,tip].forEach(n=>work.appendChild(n));wrap.appendChild(work);
  const prev=button('← Previous','pw-nav',()=>switchTab(s.active-1)),next=button('Next →','pw-nav',()=>switchTab(s.active+1));
  const submit=button('Forge paragraph','pw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed')paint();});
  wrap.appendChild(make('footer',{class:'pw-footer'},button('← Back','pw-back',opts.onBack),make('div',{class:'pw-nav-pair'},prev,next),submit));root.appendChild(wrap);
@@ -56,7 +56,7 @@ function render(root,opts){
   tabs.forEach((b,j)=>{const v=r.values[j],color=s.answers[j]===null?'grey':v>=90?'green':v>=50?'orange':'red';b.className='pw-tab'+(j===i?' pw-selected':'');b.setAttribute('aria-pressed',String(j===i));b.setAttribute('aria-label',q.rows[j].label+', target '+(j+1)+', '+({grey:'not attempted',green:'precise',orange:'could improve',red:'meaning changed'})[color]);dots[j].className='pw-dot pw-'+color;});
   objective.textContent='Refine the '+row.label.toLowerCase()+' choice';question.textContent='Original: “'+row.original+'” — Which expression best preserves the meaning?';
   buttons.forEach((b,j)=>{const k=s.orders[i][j];b.textContent=row.options[k]+(row.options[k]===row.original?' (keep original)':'');b.className='pw-choice'+((s.typing[i]?.choice??pick)===k?' pw-picked':'');b.setAttribute('aria-pressed',String((s.typing[i]?.choice??pick)===k));b.disabled=s.screenPassed;});
-  const pending=s.typing[i];typingController?.dispose();typingController=null;typingHost.replaceChildren();
+  const pending=s.typing[i];options.hidden=!!pending;changeChoice.hidden=!pending;question.hidden=!!pending;typingController?.dispose();typingController=null;typingHost.replaceChildren();
   if(pending&&!s.screenPassed){typingController=global.ForgeTyping.mount(typingHost,{target:row.options[pending.choice],value:pending.value,onInput:value=>{pending.value=value;},onComplete:value=>{typeChoice(s,i,value);paint();}});if(focusTyping)typingController.focus();}
   const hint=pick===null?'Read the whole sentence. Choose the most precise, natural wording.':pick===0?row.tip:r.values[i]>=90?'This is also a strong choice. '+row.tip:r.values[i]>=50?'This may work, but consider the precision or economy of the expression. '+row.tip:'This changes the intended meaning or uses a less suitable expression. '+row.tip;
   tip.textContent=s.screenPassed?'Granny’s tip: Paragraph forged! +'+s.lastGain+' coins.':'Granny’s tip: '+hint+(r.complete&&!r.meaningSafe?' Fix any red choices that change meaning.':r.complete&&r.score<PASS?' Refine your choices to reach 75%.':'');
