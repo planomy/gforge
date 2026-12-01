@@ -26,13 +26,15 @@ function tokenize(text,mi,needsBreak){
 }
 function current(s){return s.screens[s.screenIndex];}
 function template(s,i){const p=s.picks[i];if(p.choice===null)return null;const turn=current(s).turns[i];return tokenize(turn.choices[p.choice].text,s.missionIndex,s.missionIndex>=4&&i>0&&turn.speaker!==current(s).turns[i-1].speaker);}
-function reset(s){s.active=0;s.cursor=0;s.screenPassed=false;s.picks=current(s).turns.map(t=>({choice:t.choices.length===1?0:null,answers:[],order:shuffle(t.choices.map((_,i)=>i))}));}
+function reset(s){s.active=0;s.cursor=0;s.screenPassed=false;s.picks=current(s).turns.map(t=>({choice:t.choices.length===1?0:null,answers:[],typed:'',verified:false,order:shuffle(t.choices.map((_,i)=>i))}));}
 function startSession(m=missions[0]){const s={missionId:m.id,missionIndex:missions.indexOf(m),screens:m.screens,screenIndex:0,cleared:0,wrongChecks:0,firstTryFail:false,paragon:false,bank:0,budget:0,done:false,rewardId:m.reward,acceptedScores:[]};reset(s);return s;}
-function choose(s,i,j){if(s.done||s.screenPassed||!Number.isInteger(i)||!Number.isInteger(j)||!current(s).turns[i]?.choices[j])return false;const p=s.picks[i];if(p.choice!==j){p.choice=j;p.answers=[];}s.active=i;s.cursor=Math.max(0,template(s,i).slots.findIndex((a,k)=>p.answers[k]!==a.expected));return true;}
-function setAnswer(s,i,k,value){if(s.done||s.screenPassed||!Number.isInteger(i)||!Number.isInteger(k))return false;const t=template(s,i);if(!t?.slots[k]?.options.includes(value))return false;const p=s.picks[i];p.answers[k]=value;s.active=i;s.cursor=k;if(value===t.slots[k].expected){const next=t.slots.findIndex((a,j)=>j>k&&p.answers[j]!==a.expected);const earlier=t.slots.findIndex((a,j)=>p.answers[j]!==a.expected);s.cursor=next>=0?next:earlier>=0?earlier:k;}return true;}
+function choose(s,i,j){if(s.done||s.screenPassed||!Number.isInteger(i)||!Number.isInteger(j)||!current(s).turns[i]?.choices[j])return false;const p=s.picks[i];if(p.choice!==j){p.choice=j;p.answers=[];p.typed='';p.verified=false;}s.active=i;s.cursor=Math.max(0,template(s,i).slots.findIndex((a,k)=>p.answers[k]!==a.expected));return true;}
+function setAnswer(s,i,k,value){if(s.done||s.screenPassed||!Number.isInteger(i)||!Number.isInteger(k))return false;const t=template(s,i);if(!t?.slots[k]?.options.includes(value))return false;const p=s.picks[i];if(p.answers[k]!==value){p.typed='';p.verified=false;}p.answers[k]=value;s.active=i;s.cursor=k;if(value===t.slots[k].expected){const next=t.slots.findIndex((a,j)=>j>k&&p.answers[j]!==a.expected);const earlier=t.slots.findIndex((a,j)=>p.answers[j]!==a.expected);s.cursor=next>=0?next:earlier>=0?earlier:k;}return true;}
 function turnResult(s,i){const p=s.picks[i],t=template(s,i);if(!t)return {fraction:0,complete:false,quality:0};const correct=t.slots.filter((a,k)=>p.answers[k]===a.expected).length;return {fraction:correct/t.slots.length,complete:correct===t.slots.length,quality:current(s).turns[i].choices[p.choice].quality};}
-function evaluate(s){const results=s.picks.map((_,i)=>turnResult(s,i));return {accuracy:Math.round(results.reduce((n,r)=>n+r.fraction,0)/results.length*100),craft:Math.round(results.reduce((n,r)=>n+r.quality,0)/results.length),complete:results.every(r=>r.complete),results};}
-function assembledTurn(s,i){if(!turnResult(s,i).complete)return null;const t=template(s,i);return t.tokens.map(x=>x.slot===undefined?x.text:t.slots[x.slot].kind==='paragraph'?'':s.picks[i].answers[x.slot]).join('');}
+function evaluate(s){const results=s.picks.map((_,i)=>turnResult(s,i));return {accuracy:Math.round(results.reduce((n,r)=>n+r.fraction,0)/results.length*100),craft:Math.round(results.reduce((n,r)=>n+r.quality,0)/results.length),complete:results.every((r,i)=>r.complete&&s.picks[i].verified),results};}
+function punctuationText(s,i){if(!turnResult(s,i).complete)return null;const t=template(s,i);return t.tokens.map(x=>x.slot===undefined?x.text:t.slots[x.slot].kind==='paragraph'?'':s.picks[i].answers[x.slot]).join('');}
+function assembledTurn(s,i){return s.picks[i].verified?punctuationText(s,i):null;}
+function typeTurn(s,i,value){if(s.done||s.screenPassed||!turnResult(s,i).complete)return false;const p=s.picks[i],target=punctuationText(s,i);p.typed=global.ForgeTyping.constrain(p.typed,value,target);p.verified=global.ForgeTyping.inspect(p.typed,target).complete;return p.verified;}
 function reviewText(s){return s.picks.map((_,i)=>assembledTurn(s,i)).filter(Boolean).join('\n\n');}
 function checkSet(s){if(s.screenPassed||s.done)return 'passed';const r=evaluate(s);if(!r.complete)return 'incomplete';if(s.missionIndex>=3&&r.craft<PASS)return 'improve';s.screenPassed=true;s.cleared++;s.acceptedScores.push(r.craft);const excellent=s.missionIndex<3||r.craft>=PARAGON;s.firstTryFail=s.firstTryFail||!excellent;s.lastGain=excellent?18:14;s.bank+=s.lastGain;s.paragon=s.cleared===6&&!s.firstTryFail;s.budget=s.cleared===6?(s.paragon?100:Math.max(40,Math.min(92,s.bank))):s.bank;return 'passed';}
 function nextSet(s){if(s.done||!s.screenPassed||s.screenIndex>=s.screens.length-1)return false;s.screenIndex++;reset(s);return true;}
@@ -59,24 +61,26 @@ function render(root,opts){
  const submit=button('Forge conversation','dw-finish',()=>{if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}if(checkSet(s)==='passed')paint();});
  wrap.appendChild(make('footer',{class:'dw-footer'},button('← Back','dw-back',opts.onBack),make('div',{class:'dw-nav-pair'},prev,next),submit));root.appendChild(wrap);
  function switchTurn(i){if(i<0||i>=s.picks.length)return;s.active=i;const t=template(s,i);s.cursor=t?Math.max(0,t.slots.findIndex((a,k)=>s.picks[i].answers[k]!==a.expected)):0;paint();}
- function paint(){
+ let typingController=null;
+ function paint(focusTyping=false){typingController?.dispose();typingController=null;
   const r=evaluate(s),i=s.active,p=s.picks[i],turn=scene.turns[i],t=template(s,i);
-  accuracy.textContent=r.accuracy+'%';craft.textContent=r.craft+'%';coins.textContent=String(s.bank);
+  accuracy.textContent=r.accuracy+'%';craft.textContent=r.craft+'%';coins.textContent=String(s.cleared===6?s.budget:s.bank);
   const paragraphs=s.picks.map((_,j)=>{const text=assembledTurn(s,j);return text?make('p',{class:j===i?'dw-current':''},text):null;}).filter(Boolean);
-  conversation.replaceChildren(...(paragraphs.length?paragraphs:[make('p',{class:'dw-empty'},'Your conversation will appear here as you punctuate each turn.')]));
-  tabs.replaceChildren(...scene.turns.map((x,j)=>{const b=button(x.speaker,'dw-tab'+(j===i?' dw-selected':''),()=>switchTurn(j));const status=r.results[j].complete?'green':s.picks[j].answers.some(v=>v!=null)?'orange':'grey';b.setAttribute('aria-pressed',String(j===i));b.setAttribute('aria-label',x.speaker+', turn '+(j+1)+', '+(status==='green'?'complete':status==='orange'?'in progress':'not started'));b.appendChild(make('span',{class:'dw-dot dw-'+status}));return b;}));
+  conversation.replaceChildren(...(paragraphs.length?paragraphs:[make('p',{class:'dw-empty'},'')]));
+  tabs.replaceChildren(...scene.turns.map((x,j)=>{const b=button(x.speaker,'dw-tab'+(j===i?' dw-selected':''),()=>switchTurn(j));const status=s.picks[j].verified?'green':s.picks[j].answers.some(v=>v!=null)?'orange':'grey';b.setAttribute('aria-pressed',String(j===i));b.setAttribute('aria-label',x.speaker+', turn '+(j+1)+', '+(status==='green'?'complete':status==='orange'?'in progress':'not started'));b.appendChild(make('span',{class:'dw-dot dw-'+status}));return b;}));
   work.replaceChildren(make('h3',{},s.missionIndex<3?'Punctuate '+turn.speaker+'’s dialogue':'Choose and punctuate '+turn.speaker+'’s turn'));
   if(turn.choices.length>1){
    work.appendChild(make('p',{class:'dw-instruction'},turn.objective));
    const optsBox=make('div',{class:'dw-options'});for(const j of p.order){const b=button(unpunctuated(turn.choices[j].text),'dw-choice'+(p.choice===j?' dw-picked':''),()=>{choose(s,i,j);paint();});b.disabled=s.screenPassed;b.setAttribute('aria-pressed',String(p.choice===j));optsBox.appendChild(b);}work.appendChild(optsBox);
   }
   if(t){
-   work.appendChild(make('p',{class:'dw-instruction'},'Select a gap, then insert the correct mark or capital letter. Use the punctuation that matches the intended delivery.'));
+   
    const editor=make('div',{class:'dw-editor','aria-label':'Dialogue punctuation editor'});
    for(const x of t.tokens){if(x.slot===undefined){editor.appendChild(doc.createTextNode(x.text));continue;}const k=x.slot,a=t.slots[k],v=p.answers[k];const b=button(v??(a.kind==='paragraph'?'¶':a.kind==='case'?'Aa':'·'),'dw-gap'+(k===s.cursor?' dw-gap-active':'')+(v!=null?(v===a.expected?' dw-correct':' dw-wrong'):'')+(a.kind==='paragraph'?' dw-break':''),()=>{s.cursor=k;paint();});b.disabled=s.screenPassed;b.setAttribute('aria-label',a.kind+' position '+(k+1)+(v==null?', blank':', '+v));editor.appendChild(b);}
    work.appendChild(editor);
    const a=t.slots[s.cursor]||t.slots[0],palette=make('div',{class:'dw-palette','aria-label':'Available punctuation or layout choices'});
-   for(const v of a.options){const b=button(v,'dw-mark',()=>{setAnswer(s,i,s.cursor,v);paint();});b.disabled=s.screenPassed;b.setAttribute('aria-label',v==='“'?'Opening speech mark':v==='”'?'Closing speech mark':v);palette.appendChild(b);}work.appendChild(palette);
+   for(const v of a.options){const b=button(v,'dw-mark',()=>{setAnswer(s,i,s.cursor,v);paint(true);});b.disabled=s.screenPassed;b.setAttribute('aria-label',v==='“'?'Opening speech mark':v==='”'?'Closing speech mark':v);palette.appendChild(b);}work.appendChild(palette);
+   if(r.results[i].complete&&!p.verified&&!s.screenPassed){const host=make('div',{class:'gt-host'});work.appendChild(host);typingController=global.ForgeTyping.mount(host,{target:punctuationText(s,i),value:p.typed,onInput:value=>{p.typed=value;},onComplete:value=>{typeTurn(s,i,value);paint();}});if(focusTyping)typingController.focus();}
    const wrong=p.answers.some((v,k)=>v!=null&&v!==t.slots[k].expected);
    const hint=turn.hint||turn.choices[p.choice].tip;
    const expected=a.expected;
@@ -89,5 +93,5 @@ function render(root,opts){
  }
  paint();
 }
-global.ForgeDialogue={missions,startSession,render,tokenize,template,choose,setAnswer,evaluate,assembledTurn,reviewText,checkSet,nextSet,finish,calcBudget,PASS,PARAGON};
+global.ForgeDialogue={missions,startSession,render,tokenize,template,choose,setAnswer,evaluate,punctuationText,typeTurn,assembledTurn,reviewText,checkSet,nextSet,finish,calcBudget,PASS,PARAGON};
 })(window);
