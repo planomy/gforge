@@ -148,7 +148,7 @@
     const reward = (global.forgeRewardFor && global.forgeRewardFor(strand()))
       || { name: 'Radio Channel', blurb: 'Dialogue Forge fight reward.' };
     wrap.appendChild(el('p', { class: 'slice-opener' },
-      (isFixit() ? 'Repair six sets of sentences. Paragon means 100 coins. Reward: ' : isSense() ? 'Complete six sensory scenes. Paragon means 100 coins. Reward: ' : isPower() ? 'Upgrade six screens of vocabulary. Paragon means 100 coins. Reward: ' : isHook() ? 'Forge six openings. Paragon (90% or higher on every final opening) means 100 coins. Reward: ' : 'Build six conversations. Punctuate every turn; later missions also reward dialogue craft. Paragon means 100 coins. Reward: ')
+      (isFixit() ? 'Repair six sets of sentences. Paragon means 100 coins. Reward: ' : isSense() ? 'Complete six sensory scenes. Paragon means 100 coins. Reward: ' : isPower() ? 'Refine six paragraphs without changing their meaning. Paragon (90% or higher on every final paragraph) means 100 coins. Reward: ' : isHook() ? 'Forge six openings. Paragon (90% or higher on every final opening) means 100 coins. Reward: ' : 'Build six conversations. Punctuate every turn; later missions also reward dialogue craft. Paragon means 100 coins. Reward: ')
       + reward.name + ' is active in your reward battle. Complete all six for an egg.'));
 
     if(engine() && engine().missions){
