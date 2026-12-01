@@ -30,6 +30,9 @@ function runTests(files){
  eq(A.missions.length,6,'mission count');eq(A.missions.map(m=>m.id).join(','),'hook-crash-test,hook-mission-2,hook-mission-3,hook-mission-4,hook-mission-5,hook-mission-6','mission IDs');
  for(const m of A.missions){eq(m.sets.length,6,'scene count');for(const sc of m.sets){
   eq(sc.rows.length,6,'role count');
+  eq(A.evaluate(sc,[1,1,1,1,1,1],false,Array(6).fill(false)).score,0,'unattempted meter zero');
+  eq(A.evaluate(sc,[1,1,1,1,1,1],true,Array(6).fill(false)).score,0,'unattempted alternate flow zero');
+  for(const q of [0,1,2]){const a=Array(6).fill(q),mask=Array(6).fill(false);let previous=0;for(let j=0;j<6;j++){mask[j]=true;const score=A.evaluate(sc,a,false,mask).score;check(score>previous,'first choices add punch '+sc.title);previous=score;}eq(previous,A.evaluate(sc,a).score,'final score unchanged');}
   let min=100,max=0,passed=0,excellent=0;
   for(let n=0;n<729;n++){const a=Array.from({length:6},(_,i)=>Math.floor(n/3**i)%3),r=A.evaluate(sc,a);check(Number.isInteger(r.score)&&r.score>=0&&r.score<=100&&r.passages.length===6&&r.passages.every(Boolean),'invalid score or passage '+sc.title);min=Math.min(min,r.score);max=Math.max(max,r.score);passed+=r.score>=A.PASS;excellent+=r.score>=A.PARAGON;report.combinations++;
    if(['The town without sound','The locked attic'].includes(sc.title)){const alt=A.evaluate(sc,a,true);check(alt.score>=0&&alt.score<=100&&alt.flowOrder.join()==='0,1,3,2,4,5','invalid flow');report.alternateFlows++;}}
@@ -41,9 +44,9 @@ function runTests(files){
   const initialXp=state.points,initialCoins=state.coins,initialEggs=eggs.length,initialHistory=hist.length;
   const s=open(m);eq(s.missionId,A.missions[m].id,'hub mission');
   for(let k=0;k<6;k++){
-   eq(s.screenIndex,k,'scene navigation');eq(first('hp-finish').disabled,true,'prefill must not complete');eq(byClass('hp-tab').length,6,'six tabs');eq(byClass('hp-grey').length,6,'unattempted dots');eq(byClass('hp-active-text').length,1,'one highlight');
+   eq(s.screenIndex,k,'scene navigation');eq(first('hp-finish').disabled,true,'prefill must not complete');eq(byClass('hp-tab').length,6,'six tabs');eq(byClass('hp-grey').length,6,'unattempted dots');eq(first('hp-meter').getAttribute('aria-valuenow'),'0','scene starts at zero');eq(byClass('hp-picked').length,0,'no preselected choice');eq(byClass('hp-active-text').length,1,'one highlight');
    const sc=A.missions[m].sets[k],bank=s.bank;eq(first('hp-paragraph').textContent,A.reviewText(s),'paragraph initial');
-   for(let j=0;j<6;j++){byClass('hp-tab')[j].click();eq(s.active,j,'tab switch');eq(byClass('hp-active-text')[0].textContent,sc.rows[j].choices[s.answers[j]],'active passage');const before=A.evaluate(sc,s.answers,s.alternateFlow).score;byClass('hp-choice').find(b=>b.textContent===sc.rows[j].choices[0]).click();eq(s.attempted[j],true,'attempt set');eq(s.delta,A.evaluate(sc,s.answers,s.alternateFlow).score-before,'signed delta');eq(s.bank,bank,'revision no bank change');eq(s.wrongChecks,0,'revision wrong checks');eq(first('hp-paragraph').textContent,A.reviewText(s),'live text');}
+   for(let j=0;j<6;j++){byClass('hp-tab')[j].click();eq(s.active,j,'tab switch');eq(byClass('hp-active-text')[0].textContent,sc.rows[j].choices[s.answers[j]],'active passage');const before=A.evaluate(sc,s.answers,s.alternateFlow,s.attempted).score;byClass('hp-choice').find(b=>b.textContent===sc.rows[j].choices[0]).click();eq(s.attempted[j],true,'attempt set');eq(s.delta,A.evaluate(sc,s.answers,s.alternateFlow,s.attempted).score-before,'signed delta');check(s.delta>0,'first choice gains punch');eq(first('hp-meter').getAttribute('aria-valuenow'),String(A.evaluate(sc,s.answers,s.alternateFlow,s.attempted).score),'display tracks earned score');eq(s.bank,bank,'revision no bank change');eq(s.wrongChecks,0,'revision wrong checks');eq(first('hp-paragraph').textContent,A.reviewText(s),'live text');}
    eq(first('hp-finish').disabled,true,'weak cannot forge');
    for(let j=0;j<6;j++){byClass('hp-tab')[j].click();byClass('hp-choice').find(b=>b.textContent===sc.rows[j].choices[quality]).click();}
    eq(s.bank,bank,'no revision coin loss');
