@@ -8,7 +8,7 @@
   const improve=['This sets the scene but delays the interesting event.','This tells us something is strange rather than showing a fresh clue.','This response is fairly general; show what Granny actually does.','This names the mood rather than making us feel it.','This tells us about worry rather than increasing the danger.','This leaves uncertainty but could stop at a sharper moment.'];
   const focus=[[2,1,2,1,1,1],[1,2,1,2,1,1],[1,2,1,1,1,2],[1,1,1,1,2,2],[1,1,2,1,2,1],[1,1,1,1,1,1]];
   const concise={'The icy greenhouse':[0],'The backwards clock':[2],'The mirror message':[2],'The final portal':[1],'The town without sound':[2],'The last cupcake':[0,5],'The broken trophy':[2],'The city of glass':[5]};
-  const moderate={'The unexpected landing':[2],'The garden shed':[0,2],'The impossible footprints':[0],'The final portal':[0],'The last cupcake':[0],'The frightened robot':[0],'The trapped duckling':[0],'The city of glass':[0],'The town without sound':[0]};
+  const moderate={'An unexpected landing':[2],'The garden shed':[0,2],'The impossible footprints':[0],'The final portal':[0],'The last cupcake':[0],'The frightened robot':[0],'The trapped duckling':[0],'The city of glass':[0],'The town without sound':[0]};
   const missions=metadata.map(([title,level,opener],i)=>({id:i===0?'hook-crash-test':'hook-mission-'+(i+1),strand:'hook',strandName:'Hook Forge',title,level,opener,reward:'hook',sets:global.HOOK_WORKSHOP_RAW[i].trim().split(/^# /m).filter(Boolean).map(block=>{
     const [header,...lines]=block.trim().split('\n');
     const [name,brief]=header.split('|');
@@ -18,8 +18,9 @@
   })}));
   missions.forEach(m=>global.SLICE_MISSIONS[m.id]=m);
   const PASS=75,PARAGON=90;
+  const flowScenes=new Set(['The locked attic','The town without sound']);
   const clean=t=>t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,'').replace(/\s+/g,' ').trim();
-  function evaluate(scene,answers){
+  function evaluate(scene,answers,alternateFlow=false){
     const passages=scene.rows.map((r,i)=>r.choices[answers[i]]);
     const weights=focus[scene.missionIndex],values=scene.rows.map((r,i)=>r.scores[answers[i]]);
     const issues=[];
@@ -27,8 +28,8 @@
     const has=(i,re)=>re.test(passages[i]);
     // Score meaning, not length. Penalise only authored cross-passage relationships.
     if(scene.title==='The town without sound'){
-      if(has(0,/no sound/i)&&has(1,/heard nothing|silence/i))penalise([0,1],3,'Two silence clues arrive together; try a different way to reveal the mystery.');
-      if(has(1,/silence|heard nothing/i)&&has(2,/hear|nothing/i))penalise([1,2],3,'Let Granny test the mystery rather than simply repeat the same clue.');
+      if(has(0,/no sound|silently/i)&&has(1,/heard nothing|hear nothing|silence/i))penalise([0,1],3,'Two silence clues arrive together; try a different way to reveal the mystery.');
+      if(has(1,/silence|heard nothing|hear nothing/i)&&has(2,/listen|hear|nothing/i))penalise([1,2],3,'Let Granny test the mystery rather than simply repeat the same clue.');
     }
     if(scene.title==='The message from tomorrow'&&has(0,/own voice/i)&&has(1,/familiar drawl/i))penalise([0,1],5,'The voice is already familiar. Try adding private knowledge instead.');
     if(scene.title==='The garden beneath the stars'&&has(0,/chimney/i)&&has(1,/upstairs windows|rooftop/i))penalise([0,1],3,'Both details establish height; a different clue can develop the image.');
@@ -39,13 +40,15 @@
     if(scene.title==='The final portal'&&has(0,/crack/i)&&has(4,/crack/i))penalise([0,4],2,'Escalate the crack into a more immediate obstacle.');
     if(scene.title==='The last cupcake'&&has(1,/hopeful smile/i)&&has(5,/hopeful face/i))penalise([1,5],2,'The hopeful expression is already established; a new decision can make the ending stronger.');
     for(let i=1;i<6;i++)if(clean(passages[i])===clean(passages[i-1]))penalise([i-1,i],8,'These passages repeat one another.');
+    if(alternateFlow&&scene.title==='The locked attic')penalise([2,3],4,'Fetch the key and climb the stairs before describing the landing and the stairs behind Granny.');
+    const flowOrder=alternateFlow&&flowScenes.has(scene.title)?[0,1,3,2,4,5]:[0,1,2,3,4,5];
     const base=values.reduce((sum,n,i)=>sum+n*weights[i],0)/weights.reduce((a,b)=>a+b,0);
     const score=Math.max(0,Math.min(100,Math.round(base-issues.reduce((n,i)=>n+i.amount,0))));
-    return {score,passages,values,issues};
+    return {score,passages,values,issues,flowOrder};
   }
   function current(s){return global.SLICE_MISSIONS[s.missionId].sets[s.screenIndex];}
   function reset(s){
-    s.answers=Array(6).fill(1);s.attempted=Array(6).fill(false);s.active=0;s.delta=null;s.screenPassed=false;
+    s.answers=Array(6).fill(1);s.attempted=Array(6).fill(false);s.active=0;s.delta=null;s.screenPassed=false;s.alternateFlow=false;
     s.orders=Array.from({length:6},()=>{const a=[0,1,2];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;});
   }
   function startSession(m=missions[0]){
@@ -53,12 +56,12 @@
   }
   function choose(s,i,j){
     if(s.done||s.screenPassed||!Number.isInteger(i)||i<0||i>5||!Number.isInteger(j)||j<0||j>2)return false;
-    const old=evaluate(current(s),s.answers).score;s.answers[i]=j;s.attempted[i]=true;s.active=i;s.delta=evaluate(current(s),s.answers).score-old;return true;
+    const old=evaluate(current(s),s.answers,s.alternateFlow).score;s.answers[i]=j;s.attempted[i]=true;s.active=i;s.delta=evaluate(current(s),s.answers,s.alternateFlow).score-old;return true;
   }
   function checkSet(s){
     if(s.screenPassed||s.done)return 'passed';
     if(!s.attempted.every(Boolean))return 'incomplete';
-    const result=evaluate(current(s),s.answers);
+    const result=evaluate(current(s),s.answers,s.alternateFlow);
     if(result.score<PASS)return 'improve';
     s.screenPassed=true;s.cleared++;s.acceptedScores.push(result.score);
     const excellent=result.score>=PARAGON;s.firstTryFail=s.firstTryFail||!excellent;s.lastGain=excellent?18:14;s.bank+=s.lastGain;
@@ -66,7 +69,8 @@
   }
   function nextSet(s){if(!s.screenPassed||s.done||s.screenIndex>=5)return false;s.screenIndex++;reset(s);return true;}
   function finish(s){if(!s.screenPassed||s.cleared!==6||s.done)return false;s.done=true;return true;}
-  function reviewText(s){return evaluate(current(s),s.answers).passages.join(' ');}
+  function reviewText(s){const r=evaluate(current(s),s.answers,s.alternateFlow);return r.flowOrder.map(i=>r.passages[i]).join(' ');}
+  function toggleFlow(s){if(s.done||s.screenPassed||!flowScenes.has(current(s).title))return false;const before=evaluate(current(s),s.answers,s.alternateFlow).score;s.alternateFlow=!s.alternateFlow;s.delta=evaluate(current(s),s.answers,s.alternateFlow).score-before;return true;}
   function status(score){return score>=90?'Outstanding opening':score>=75?'Strong opening':score>=65?'Building punch':'Needs more punch';}
   function render(root,opts){
     const s=opts.session,doc=root.ownerDocument||global.document;
@@ -92,7 +96,9 @@
     const work=make('div',{class:'hp-work'}),objective=make('h3',{}),question=make('p',{class:'hp-question'}),options=make('div',{class:'hp-options','aria-label':'Choose a passage'});
     const choices=[0,1,2].map((_,slot)=>{const b=button('','hp-choice',()=>{choose(s,s.active,s.orders[s.active][slot]);paint();});options.appendChild(b);return b;});
     const tip=make('div',{class:'hp-tip',role:'status','aria-live':'polite'});
-    work.appendChild(objective);work.appendChild(question);work.appendChild(options);work.appendChild(tip);
+    const flow=button('','hp-flow',()=>{if(toggleFlow(s))paint();});
+    const tipRow=make('div',{class:'hp-tip-row'},tip,flow);
+    work.appendChild(objective);work.appendChild(question);work.appendChild(options);work.appendChild(tipRow);
     const prev=button('← Previous','hp-nav',()=>switchTab(s.active-1));
     const next=button('Next →','hp-nav',()=>switchTab(s.active+1));
     const back=button('← Back','hp-back',opts.onBack);
@@ -104,24 +110,29 @@
     [header,paragraph,strip,work,nav].forEach(n=>wrap.appendChild(n));root.appendChild(wrap);
     function switchTab(i){if(i<0||i>5)return;s.active=i;s.delta=null;paint();}
     function paint(){
-      const result=evaluate(scene,s.answers),i=s.active,attempted=s.attempted.every(Boolean);
+      const result=evaluate(scene,s.answers,s.alternateFlow),i=s.active,attempted=s.attempted.every(Boolean);
       percent.textContent=result.score+'%';meter.setAttribute('aria-valuenow',result.score);meter.setAttribute('aria-valuetext',result.score+' percent, '+status(result.score));
       fill.style.background='conic-gradient(from -90deg, #46a8ff 0deg, #66ebbb '+(result.score*1.8)+'deg, #24364d '+(result.score*1.8)+'deg, #24364d 180deg, transparent 180deg)';
       delta.textContent=s.delta===null?'':(s.delta>=0?'+':'')+s.delta+'%';delta.className='hp-delta '+(s.delta<0?'hp-negative':'');state.textContent=s.screenPassed?'Opening forged!':status(result.score);
       spans.forEach((span,j)=>{span.textContent=result.passages[j];span.className=j===i?'hp-active-text':'';});
+      paragraph.replaceChildren(...result.flowOrder.flatMap((j,k)=>k?[doc.createTextNode(' '),spans[j]]:[spans[j]]));
       tabs.forEach((tab,j)=>{const value=result.values[j],color=!s.attempted[j]?'grey':value>=85?'green':value>=65?'orange':'red';tab.className='hp-tab'+(j===i?' hp-selected':'');tab.setAttribute('aria-pressed',String(j===i));tab.setAttribute('aria-label',labels[j]+', '+({grey:'not attempted',green:'strong',orange:'could be stronger',red:'needs work'})[color]);dots[j].className='hp-dot hp-'+color;});
       objective.textContent=objectives[i];question.textContent=questions[i];
       choices.forEach((b,slot)=>{const j=s.orders[i][slot];b.textContent=scene.rows[i].choices[j];b.className='hp-choice'+(s.answers[i]===j?' hp-picked':'');b.setAttribute('aria-pressed',String(s.answers[i]===j));b.disabled=s.screenPassed;});
       const issue=result.issues.find(x=>x.indices.includes(i)),v=result.values[i];
       tip.textContent=s.screenPassed?'Granny’s tip: Opening forged! +'+s.lastGain+' coins.':"Granny’s tip: "+(!s.attempted[i]?scene.rows[i].tip:issue?issue.tip:v<85?improve[i]+' '+scene.rows[i].tip:good[i]+' '+scene.rows[i].tip);
+      flow.hidden=!flowScenes.has(scene.title)||![2,3].includes(i)||s.screenPassed;flow.textContent=s.alternateFlow?'Try action before atmosphere':'Try atmosphere before action';flow.setAttribute('aria-pressed',String(s.alternateFlow));
+      if(!flow.hidden&&s.alternateFlow&&scene.title==='The town without sound')tip.textContent+=' This order also works: the scene sets up Granny’s test.';
+      if(!s.screenPassed&&attempted&&result.score<PASS)tip.textContent+=' Aim for 75% to forge this opening.';
       prev.disabled=i===0;next.disabled=i===5;
       submit.disabled=!s.screenPassed&&(!attempted||result.score<PASS);
       submit.textContent=s.screenPassed?(s.cleared===6?'Claim reward →':'Next scene →'):'Forge opening';
       submit.title=!attempted?'Try each of the six elements first.':result.score<PASS?'Aim for a Punch Meter score of 75%.':'';
+      submit.setAttribute('aria-label',submit.disabled?submit.title:submit.textContent);
     }
     paint();
   }
-  const api={startSession,render,choose,evaluate,checkSet,nextSet,finish,reviewText,missions,sets:missions[0].sets,labels,objectives,PASS,PARAGON};
+  const api={startSession,render,choose,evaluate,checkSet,nextSet,finish,reviewText,toggleFlow,missions,sets:missions[0].sets,labels,objectives,PASS,PARAGON};
   global.ForgeHook=api;
   return api;
 })(window,[["Alien Invasion",1,"Action openings, precise verbs and clear sequences"],["Strange Encounters",1,"Sensory openings: sound, sight, touch, smell and atmosphere"],["Unexplained Mysteries",2,"Curiosity, clues, unanswered questions and controlled revelation"],["Imminent Danger",2,"Tension, pacing, stakes and restrained atmosphere"],["Against All Odds",3,"Character, emotion, motivation and dialogue-led openings"],["Master Storyteller",3,"Choose and combine hook techniques; viewpoint, voice and cohesion"]]);
