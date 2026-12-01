@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const paths=["js/missions-data.js","js/power-workshop-data.js","js/forge-power.js","js/slice-app.js","index.html","js/power-workshop.css"];
+const paths=["js/forge-typing.js","js/missions-data.js","js/power-workshop-data.js","js/forge-power.js","js/slice-app.js","index.html","js/power-workshop.css"];
 const files=Object.fromEntries(paths.map(p=>[p,fs.readFileSync(path.join(root,p),'utf8')]));
 function runTests(files){
  const report={scenes:0,edits:0,alternatives:0,keepOriginal:0,combinations:0,uiScenes:0,missionRuns:0,replays:0,assertions:0};
@@ -22,11 +22,12 @@ function runTests(files){
  const storage=new Map(),localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},state={name:'Test Cadet',coins:0,points:0,totalXpEarned:0},eggs=[],hist=[],battles=[],shops=[];
  const window={document:doc,SLICE_MISSIONS:{},LoadoutShop:{ITEMS:[{id:'cadet',cost:0}],emptyLoadout:()=>({items:['cadet'],spent:0}),toArcadeFlags:()=>({test:true}),render:(root,opts)=>shops.push(opts)}};
  const args={window,document:doc,location:{search:''},URLSearchParams:class {has(){return false;}get(){return null;}},localStorage,state,el,forgeHomeRow:fn=>el('button',{onclick:fn},'Home'),render:()=>app.replaceChildren(),topbar:()=>el('div',{},'topbar'),saveState:()=>{},queueCritterForTheme:id=>eggs.push(id),syncShipUnlocks:()=>{},bumpDailyStreak:()=>{},checkStreakUnlocks:()=>{},pushHistory:h=>hist.push(h),checkBadges:()=>{},hasStreakUnlock:()=>false,startArcade:opts=>battles.push(opts),toast:()=>{}};
- new Function(...Object.keys(args),['js/missions-data.js','js/power-workshop-data.js','js/forge-power.js','js/slice-app.js'].map(p=>files[p]).join('\n'))(...Object.values(args));
+ new Function(...Object.keys(args),['js/forge-typing.js','js/missions-data.js','js/power-workshop-data.js','js/forge-power.js','js/slice-app.js'].map(p=>files[p]).join('\n'))(...Object.values(args));
  const A=window.ForgePower,R=window.SliceApp;
  const all=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>all(c,p))];
  const byClass=c=>all(app,n=>n.className.split(' ').includes(c));
  const first=c=>{const n=byClass(c)[0];check(n,'missing '+c);return n;};
+ const typeIt=()=>{const ta=byClass('gt-input')[0];if(!ta)return;const ref=first('gt-reference').textContent.replace(/␣/g,' ');const before=ta.value;ta.value=before+'#';ta.listeners.input({inputType:'insertText'});check(first('gt-feedback').textContent.includes('Expected'),'immediate mismatch');ta.value=before;ta.listeners.input({inputType:'deleteContentBackward'});for(const c of ref.slice(before.length)){ta.value+=c;ta.listeners.input({inputType:'insertText'});}eq(byClass('gt-input').length,0,'exact typing commits');};
 
  eq(A.missions.length,6,'six missions');eq(A.missions.map(m=>m.id).join(','),Array.from({length:6},(_,i)=>'power-mission-'+(i+1)).join(','),'mission IDs');
  for(const m of A.missions){eq(m.sets.length,6,'six scenes');const s=A.startSession(m);
@@ -34,25 +35,25 @@ function runTests(files){
    report.scenes++;eq(q.rows.length,6,'six edits');eq(q.parts.length,7,'text segments');eq(A.evaluate(s).score,0,'start score zero');eq(A.checkSet(s),'incomplete','unattempted incomplete');
    const expectedOriginal=q.rows.map((r,i)=>q.parts[i]+r.original).join('')+q.parts[6];eq(A.paragraph(s),expectedOriginal,'original visible');
    for(const [i,r] of q.rows.entries()){report.edits++;eq(new Set(r.options).size,3,'distinct choices');check(r.tip.length>5&&r.original.length>0,'authored hint');if(r.original===r.options[0])report.keepOriginal++;
-    for(let j=0;j<3;j++){s.answers=Array(6).fill(null);A.choose(s,i,j);eq(A.evaluate(s).score,Math.round(r.scores[j]/6),'earned score');eq(A.paragraph(s),q.rows.map((row,k)=>q.parts[k]+(i===k?r.options[j]:row.original)).join('')+q.parts[6],'surgical replacement');report.alternatives++;}
+    for(let j=0;j<3;j++){s.answers=Array(6).fill(null);A.choose(s,i,j,r.options[j]);eq(A.evaluate(s).score,Math.round(r.scores[j]/6),'earned score');eq(A.paragraph(s),q.rows.map((row,k)=>q.parts[k]+(i===k?r.options[j]:row.original)).join('')+q.parts[6],'surgical replacement');report.alternatives++;}
    }
    let passing=0,paragon=0;
    for(let n=0;n<729;n++){s.answers=Array.from({length:6},(_,i)=>Math.floor(n/3**i)%3);const r=A.evaluate(s);eq(r.score,Math.round(q.rows.reduce((sum,row,i)=>sum+row.scores[s.answers[i]],0)/6),'combination score');check(!/\[[^\]]+\]|undefined|\s{2,}/.test(A.paragraph(s)),'assembled text valid');passing+=r.score>=A.PASS&&r.meaningSafe;paragon+=r.score>=A.PARAGON&&r.meaningSafe;report.combinations++;}
    check(passing>1&&paragon>0,'viable scores');
    s.answers=Array(6).fill(0);s.answers[0]=2;eq(A.evaluate(s).score,88,'high score with meaning error');eq(A.checkSet(s),'improve','high score cannot excuse a meaning error');s.answers=Array(6).fill(2);eq(A.checkSet(s),'improve','bad edits do not pass');eq(s.bank,si*18,'no coin penalty');
-   for(let i=0;i<6;i++)A.choose(s,i,0);eq(A.evaluate(s).score,100,'best score');eq(A.checkSet(s),'passed','pass');eq(s.cleared,si+1,'clear once');const bank=s.bank;eq(A.checkSet(s),'passed','repeat check');eq(s.bank,bank,'no duplicate payout');if(si<5)eq(A.nextSet(s),true,'next scene');
+   for(let i=0;i<6;i++)A.choose(s,i,0,q.rows[i].options[0]);eq(A.evaluate(s).score,100,'best score');eq(A.checkSet(s),'passed','pass');eq(s.cleared,si+1,'clear once');const bank=s.bank;eq(A.checkSet(s),'passed','repeat check');eq(s.bank,bank,'no duplicate payout');if(si<5)eq(A.nextSet(s),true,'next scene');
   }eq(A.finish(s),true,'finish');eq(s.budget,100,'Paragon budget');eq(A.finish(s),false,'duplicate finish');
  }
  check(report.keepOriginal>=20,'restraint choices');
- const ix=files['index.html'];check(ix.indexOf('js/power-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-power.js?v=20261201workshop')&&ix.includes('js/power-workshop.css?v=20261201workshop'),'asset order');
+ const ix=files['index.html'];check(ix.indexOf('js/power-workshop-data.js?v=20261201workshop')<ix.indexOf('js/forge-power.js?v=20261201strict')&&ix.includes('js/power-workshop.css?v=20261201workshop'),'asset order');
  function open(m){R.enter('power');const starts=all(app,n=>n.tagName==='button'&&/^(Start mission|Play again) →$/.test(n.textContent));eq(starts.length,6,'hub cards');starts[m].click();return R.getState().session;}
  function runMission(m,replay,expectedXp,expectedCoins){
   const xp=state.points,coins=state.coins,eg=eggs.length,history=hist.length,s=open(m);eq(s.missionId,A.missions[m].id,'router mission');
   for(let k=0;k<6;k++){
    eq(first('pw-meter').getAttribute('aria-valuenow'),'0','zero meter');eq(byClass('pw-grey').length,6,'grey dots');eq(byClass('pw-picked').length,0,'no preselected');eq(first('pw-paragraph').textContent,A.paragraph(s),'original text');eq(first('pw-finish').disabled,true,'initial lock');
    const q=A.getSet(s),bank=s.bank;
-   for(let j=0;j<6;j++){byClass('pw-tab')[j].click();eq(s.active,j,'active tab');const clickChoice=x=>byClass('pw-choice')[s.orders[j].indexOf(x)].click();clickChoice(2);eq(s.answers[j],2,'weak selected');eq(byClass('pw-red').length,1,'red dot');const before=A.evaluate(s).score;clickChoice(replay&&j<3&&q.rows[j].scores[1]>=50?1:0);eq(s.delta,A.evaluate(s).score-before,'delta');check(s.delta>0,'revision improves');eq(first('pw-paragraph').textContent,A.paragraph(s),'live paragraph');eq(s.bank,bank,'revision no cost');eq(s.wrongChecks,0,'no wrong check');}
-   if(replay){for(let j=0;j<6&&A.evaluate(s).score>=90;j++){if(q.rows[j].scores[1]<50)continue;byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(1)].click();}if(A.evaluate(s).score<75){for(let j=0;j<6&&A.evaluate(s).score<75;j++){byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(0)].click();}}}
+   for(let j=0;j<6;j++){byClass('pw-tab')[j].click();eq(s.active,j,'active tab');const clickChoice=x=>{byClass('pw-choice')[s.orders[j].indexOf(x)].click();typeIt();};clickChoice(2);eq(s.answers[j],2,'weak selected');eq(byClass('pw-red').length,1,'red dot');const before=A.evaluate(s).score;clickChoice(replay&&j<3&&q.rows[j].scores[1]>=50?1:0);eq(s.delta,A.evaluate(s).score-before,'delta');check(s.delta>0,'revision improves');eq(first('pw-paragraph').textContent,A.paragraph(s),'live paragraph');eq(s.bank,bank,'revision no cost');eq(s.wrongChecks,0,'no wrong check');}
+   if(replay){for(let j=0;j<6&&A.evaluate(s).score>=90;j++){if(q.rows[j].scores[1]<50)continue;byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(1)].click();typeIt();}if(A.evaluate(s).score<75){for(let j=0;j<6&&A.evaluate(s).score<75;j++){byClass('pw-tab')[j].click();byClass('pw-choice')[s.orders[j].indexOf(0)].click();typeIt();}}}
    eq(first('pw-finish').disabled,false,'can forge');first('pw-finish').click();eq(s.cleared,k+1,'clear');first('pw-finish').click();report.uiScenes++;
   }
   eq(R.getState().screen,'shop','shop');eq(state.points-xp,expectedXp,'XP payout');eq(state.coins-coins,expectedCoins,'coin payout');eq(eggs.length-eg,1,'egg queue');eq(eggs.at(-1),'power','egg strand');eq(hist.length-history,1,'history');
