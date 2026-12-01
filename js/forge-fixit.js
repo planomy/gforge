@@ -86,7 +86,7 @@ function render(root,opts){
   selection.textContent=active===null?'':'Selected: “'+q.errors[active].fault+'”';
   options.replaceChildren();
   if(active!==null&&!s.screenPassed){for(const value of s.orders[active])options.appendChild(button(value===''?'Delete these words':value,'fw-choice',()=>{repair(s,value);paint(true);}));}
-  if(r.complete&&!s.verified&&!s.screenPassed){typingController=global.ForgeTyping.mount(typingHost,{target:paragraph(s),value:s.typed,onInput:value=>{s.typed=value;},onComplete:value=>{typeParagraph(s,value);paint();}});if(focusTyping)typingController.focus();}
+  const isTyping=r.complete&&!s.verified&&!s.screenPassed;reading.hidden=isTyping;status.hidden=isTyping;selection.hidden=isTyping;options.hidden=isTyping;feedback.hidden=isTyping;if(isTyping){typingController=global.ForgeTyping.mount(typingHost,{target:paragraph(s),value:s.typed,onInput:value=>{s.typed=value;},onComplete:value=>{typeParagraph(s,value);paint();}});if(focusTyping)typingController.focus();}
   feedback.textContent=s.screenPassed?'Granny’s tip: All five errors repaired. +'+s.lastGain+' coins.':s.feedback;feedback.className='fw-tip fw-'+s.feedbackType;
   hintButton.disabled=r.complete||s.screenPassed;submit.disabled=!s.screenPassed&&(!r.complete||!s.verified);
   submit.textContent=s.screenPassed?(s.cleared===6?'Claim reward →':'Next paragraph →'):'Forge paragraph';
