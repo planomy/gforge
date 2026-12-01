@@ -699,7 +699,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "\"The northern fence has fallen.\" The cadet looked at the monitor..",
+                "text": "\"The northern fence has fallen.\" The cadet looked at the monitor.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -709,7 +709,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"The northern fence has fallen.\" The cadet jabbed a finger at the flashing fence warning..",
+                "text": "\"The northern fence has fallen.\" The cadet jabbed a finger at the flashing fence warning.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -720,7 +720,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "Granny picked up her helmet.. \"Sound the alarm!\"",
+                "text": "Granny picked up her helmet. \"Sound the alarm!\"",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -730,7 +730,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "Granny jammed her helmet onto her head and reached for the radio.. \"Sound the alarm!\"",
+                "text": "Granny jammed her helmet onto her head and reached for the radio. \"Sound the alarm!\"",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -741,7 +741,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. The speech tag connects to the quotation; the action follows as a separate sentence.",
             "choices": [
               {
-                "text": "\"I can repair the fence,\" the alien promised. He picked up a toolbox..",
+                "text": "\"I can repair the fence,\" the alien promised. He picked up a toolbox.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -751,7 +751,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"I can repair the fence,\" the alien promised. He snapped open his toolbox and pulled out a welding torch..",
+                "text": "\"I can repair the fence,\" the alien promised. He snapped open his toolbox and pulled out a welding torch.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -768,7 +768,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "Granny looked at the gauge.. \"Is the engine overheating?\"",
+                "text": "Granny looked at the gauge. \"Is the engine overheating?\"",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -778,7 +778,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "Granny tapped the gauge as its needle crept into the red.. \"Is the engine overheating?\"",
+                "text": "Granny tapped the gauge as its needle crept into the red. \"Is the engine overheating?\"",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -789,7 +789,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "\"The temperature is rising.\" The cadet looked at his hands..",
+                "text": "\"The temperature is rising.\" The cadet looked at his hands.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -799,7 +799,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"The temperature is rising.\" The cadet wiped sweat from his forehead with a shaking hand..",
+                "text": "\"The temperature is rising.\" The cadet wiped sweat from his forehead with a shaking hand.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -810,7 +810,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. The speech tag connects to the quotation; the action follows as a separate sentence.",
             "choices": [
               {
-                "text": "\"Switch off the power!\" the alien shouted. He moved towards the switch..",
+                "text": "\"Switch off the power!\" the alien shouted. He moved towards the switch.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -820,7 +820,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"Switch off the power!\" the alien shouted. He lunged for the power switch..",
+                "text": "\"Switch off the power!\" the alien shouted. He lunged for the power switch.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -837,7 +837,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "\"Can you reach the emergency lever?\" Granny looked through the window..",
+                "text": "\"Can you reach the emergency lever?\" Granny looked through the window.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -847,7 +847,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"Can you reach the emergency lever?\" Granny pressed both palms against the airlock window..",
+                "text": "\"Can you reach the emergency lever?\" Granny pressed both palms against the airlock window.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -858,7 +858,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "The cadet touched the handle.. \"The door is stuck.\"",
+                "text": "The cadet touched the handle. \"The door is stuck.\"",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -868,7 +868,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "The cadet braced his boots and hauled on the handle.. \"The door is stuck.\"",
+                "text": "The cadet braced his boots and hauled on the handle. \"The door is stuck.\"",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -879,7 +879,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. The speech tag connects to the quotation; the action follows as a separate sentence.",
             "choices": [
               {
-                "text": "\"Stand back!\" the alien called. He held a shield..",
+                "text": "\"Stand back!\" the alien called. He held a shield.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -889,7 +889,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"Stand back!\" the alien called. He raised a shield between the crew and the straining door..",
+                "text": "\"Stand back!\" the alien called. He raised a shield between the crew and the straining door.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -906,7 +906,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "Granny looked around.. \"Where is the missing pilot?\"",
+                "text": "Granny looked around. \"Where is the missing pilot?\"",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -916,7 +916,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "Granny swept the horizon with her binoculars.. \"Where is the missing pilot?\"",
+                "text": "Granny swept the horizon with her binoculars. \"Where is the missing pilot?\"",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -927,7 +927,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "\"I can hear a radio signal.\" The alien touched his headset..",
+                "text": "\"I can hear a radio signal.\" The alien touched his headset.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -937,7 +937,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"I can hear a radio signal.\" The alien tilted his head and pressed the headset tightly against one ear..",
+                "text": "\"I can hear a radio signal.\" The alien tilted his head and pressed the headset tightly against one ear.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -948,7 +948,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. The speech tag connects to the quotation; the action follows as a separate sentence.",
             "choices": [
               {
-                "text": "\"Follow that sound!\" the cadet urged. He went towards the hangar..",
+                "text": "\"Follow that sound!\" the cadet urged. He went towards the hangar.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -958,7 +958,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"Follow that sound!\" the cadet urged. He sprinted towards the hangar, waving the others after him..",
+                "text": "\"Follow that sound!\" the cadet urged. He sprinted towards the hangar, waving the others after him.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -975,7 +975,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "\"Are the windows secure?\" Granny looked outside..",
+                "text": "\"Are the windows secure?\" Granny looked outside.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -985,7 +985,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"Are the windows secure?\" Granny watched a branch lash against the window..",
+                "text": "\"Are the windows secure?\" Granny watched a branch lash against the window.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -996,7 +996,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. The speech tag connects to the quotation; the action follows as a separate sentence.",
             "choices": [
               {
-                "text": "\"The latch is loose,\" the alien explained. He touched the window frame..",
+                "text": "\"The latch is loose,\" the alien explained. He touched the window frame.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -1006,7 +1006,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"The latch is loose,\" the alien explained. He wedged his shoulder against the rattling window frame..",
+                "text": "\"The latch is loose,\" the alien explained. He wedged his shoulder against the rattling window frame.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -1017,7 +1017,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "The cadet held his strap.. \"Hold on tightly!\"",
+                "text": "The cadet held his strap. \"Hold on tightly!\"",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -1027,7 +1027,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "The cadet yanked his safety strap tight as the ship tilted.. \"Hold on tightly!\"",
+                "text": "The cadet yanked his safety strap tight as the ship tilted. \"Hold on tightly!\"",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -1044,7 +1044,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "Granny looked out the windscreen.. \"Can we land on that field?\"",
+                "text": "Granny looked out the windscreen. \"Can we land on that field?\"",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -1054,7 +1054,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "Granny pointed at a clear patch between the trees.. \"Can we land on that field?\"",
+                "text": "Granny pointed at a clear patch between the trees. \"Can we land on that field?\"",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -1065,7 +1065,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. Do not connect the action to speech with a reporting-clause comma.",
             "choices": [
               {
-                "text": "\"The ground looks clear.\" The alien held the scanner..",
+                "text": "\"The ground looks clear.\" The alien held the scanner.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -1075,7 +1075,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"The ground looks clear.\" The alien swept the scanner across the field, then lowered it..",
+                "text": "\"The ground looks clear.\" The alien swept the scanner across the field, then lowered it.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -1086,7 +1086,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
             "hint": "An action beat describes what a character does, not how they speak. Give the action its own complete sentence. The speech tag connects to the quotation; the action follows as a separate sentence.",
             "choices": [
               {
-                "text": "\"Lower the landing gear!\" the cadet ordered. He touched the lever..",
+                "text": "\"Lower the landing gear!\" the cadet ordered. He touched the lever.",
                 "quality": 72,
                 "tip": "This action identifies the speaker, but could reveal more about their reaction or the danger."
               },
@@ -1096,7 +1096,7 @@ window.DIALOGUE_WORKSHOP_DATA=[
                 "tip": "This action makes the exchange clearer and shows what the character is doing."
               },
               {
-                "text": "\"Lower the landing gear!\" the cadet ordered. He pushed the lever until the landing gear clicked into place..",
+                "text": "\"Lower the landing gear!\" the cadet ordered. He pushed the lever until the landing gear clicked into place.",
                 "quality": 98,
                 "tip": "This specific action shows a reaction or response to the immediate problem."
               }
@@ -1379,8 +1379,13 @@ window.DIALOGUE_WORKSHOP_DATA=[
               },
               {
                 "text": "\"If the main screen has failed,\" the cadet suggested, \"try the backup switch.\"",
-                "quality": 90,
-                "tip": "A concise, clear line works well here."
+                "quality": 88,
+                "tip": "A clear, relevant line works here."
+              },
+              {
+                "text": "\"If the screen has failed,\" the cadet suggested, \"try the backup switch before we lose the route.\"",
+                "quality": 98,
+                "tip": "This adds a specific detail or reaction that strengthens the exchange."
               }
             ]
           }
@@ -1661,8 +1666,13 @@ window.DIALOGUE_WORKSHOP_DATA=[
               },
               {
                 "text": "\"If you leave my garden alone,\" Granny proposed, \"you can use the empty paddock.\"",
-                "quality": 90,
-                "tip": "A concise, clear line works well here."
+                "quality": 88,
+                "tip": "A clear, relevant line works here."
+              },
+              {
+                "text": "\"If you leave my garden alone,\" Granny proposed, \"you can use the empty paddock to refuel.\"",
+                "quality": 98,
+                "tip": "This adds a specific detail or reaction that strengthens the exchange."
               }
             ]
           }
@@ -1704,8 +1714,13 @@ window.DIALOGUE_WORKSHOP_DATA=[
               },
               {
                 "text": "\"Three.\" Granny pulled the tray closer. \"Not six.\"",
-                "quality": 90,
-                "tip": "A concise, clear line works well here."
+                "quality": 88,
+                "tip": "A clear, relevant line works here."
+              },
+              {
+                "text": "\"Three.\" Granny slid the tray out of reach. \"Not six.\"",
+                "quality": 98,
+                "tip": "This adds a specific detail or reaction that strengthens the exchange."
               }
             ]
           },
@@ -1720,8 +1735,13 @@ window.DIALOGUE_WORKSHOP_DATA=[
               },
               {
                 "text": "\"Three will do,\" Doompickle conceded.",
-                "quality": 90,
-                "tip": "A concise, clear line works well here."
+                "quality": 88,
+                "tip": "A clear, relevant line works here."
+              },
+              {
+                "text": "Doompickle sighed. \"Three will do,\" he conceded.",
+                "quality": 98,
+                "tip": "This adds a specific detail or reaction that strengthens the exchange."
               }
             ]
           }
