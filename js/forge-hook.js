@@ -106,7 +106,7 @@ function checkSet(s){
     const back=button('← Back','hp-back',opts.onBack);
     const submit=button('Forge opening','hp-finish',()=>{
       if(s.screenPassed){if(nextSet(s)){render(root,opts);return;}if(finish(s))opts.onComplete(s);return;}
-      if(checkSet(s)==='passed')paint();
+      if(checkSet(s)==='passed'){if(opts.onCheckpoint&&s.cleared%2===0){if(s.cleared===6&&!finish(s))return;opts.onCheckpoint(s);return;}paint();}
     });
     const nav=make('footer',{class:'hp-footer'},back,make('div',{class:'hp-nav-pair'},prev,next),submit);
     [header,paragraph,strip,work,nav].forEach(n=>wrap.appendChild(n));root.appendChild(wrap);
