@@ -31,19 +31,21 @@ function evaluate(scene,answers,attempted=answers.map(v=>v!==null)){
  return {score,passages,values,issues};
 }
   function current(s){return global.SLICE_MISSIONS[s.missionId].sets[s.screenIndex];}
-  function reset(s){
+  function reset(s){s.typing=Array(6).fill(null);
     s.answers=Array(6).fill(null);s.attempted=Array(6).fill(false);s.active=0;s.delta=null;s.screenPassed=false;
     s.orders=Array.from({length:6},()=>{const a=[0,1,2];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;});
   }
   function startSession(m=missions[0]){
     const s={missionId:m.id,rewardId:'sense',screenIndex:0,wrongChecks:0,firstTryFail:false,paragon:false,bank:0,cleared:0,budget:0,done:false,acceptedScores:[]};reset(s);return s;
   }
-  function choose(s,i,j){
+  function choose(s,i,j,typed){
     if(s.done||s.screenPassed||!Number.isInteger(i)||i<0||i>5||!Number.isInteger(j)||j<0||j>2)return false;
-    const old=evaluate(current(s),s.answers,s.attempted).score;s.answers[i]=j;s.attempted[i]=true;s.active=i;s.delta=evaluate(current(s),s.answers,s.attempted).score-old;return true;
+    if(!global.ForgeTyping.inspect(typed,current(s).rows[i]?.choices[j]).complete)return false;s.typing[i]=null;const old=evaluate(current(s),s.answers,s.attempted).score;s.answers[i]=j;s.attempted[i]=true;s.active=i;s.delta=evaluate(current(s),s.answers,s.attempted).score-old;return true;
   }
-  function checkSet(s){
-    if(s.screenPassed||s.done)return 'passed';
+  function stageChoice(s,i,j){if(s.done||s.screenPassed||!Number.isInteger(i)||!Number.isInteger(j)||!(current(s).rows[i]?.choices[j]))return false;if(s.answers[i]===j){s.typing[i]=null;return true;}if(s.typing[i]?.choice!==j)s.typing[i]={choice:j,value:''};return true;}
+function typeChoice(s,i,value){const pending=s.typing[i];if(!pending||s.done||s.screenPassed)return false;pending.value=global.ForgeTyping.constrain(pending.value,value,current(s).rows[i]?.choices[pending.choice]);if(global.ForgeTyping.inspect(pending.value,current(s).rows[i]?.choices[pending.choice]).complete)return choose(s,i,pending.choice,pending.value);return false;}
+function checkSet(s){
+    if(s.screenPassed||s.done)return 'passed';if(s.typing.some(Boolean))return 'incomplete';
     if(!s.attempted.every(Boolean))return 'incomplete';
     const result=evaluate(current(s),s.answers,s.attempted);
     if(result.score<PASS)return 'improve';
@@ -77,9 +79,9 @@ function evaluate(scene,answers,attempted=answers.map(v=>v!==null)){
     const strip=make('div',{class:'sw-tabs','aria-label':'Scene elements'});
     const dots=[],tabs=labels.map((label,i)=>{const tab=button(label,'sw-tab',()=>switchTab(i));const dot=make('span',{class:'sw-dot','aria-hidden':'true'});dots.push(dot);tab.appendChild(dot);strip.appendChild(tab);return tab;});
     const work=make('div',{class:'sw-work'}),objective=make('h3',{}),question=make('p',{class:'sw-question'}),options=make('div',{class:'sw-options','aria-label':'Choose a passage'});
-    const choices=[0,1,2].map((_,slot)=>{const b=button('','sw-choice',()=>{choose(s,s.active,s.orders[s.active][slot]);paint();});options.appendChild(b);return b;});
+    const choices=[0,1,2].map((_,slot)=>{const b=button('','sw-choice',()=>{stageChoice(s,s.active,s.orders[s.active][slot]);paint(true);});options.appendChild(b);return b;});
     const tip=make('div',{class:'sw-tip',role:'status','aria-live':'polite'});
-    work.appendChild(objective);work.appendChild(question);work.appendChild(options);work.appendChild(tip);
+    work.appendChild(objective);work.appendChild(question);work.appendChild(options);const typingHost=make('div',{class:'gt-host'});let typingController=null;work.appendChild(typingHost);work.appendChild(tip);
     const prev=button('← Previous','sw-nav',()=>switchTab(s.active-1));
     const next=button('Next →','sw-nav',()=>switchTab(s.active+1));
     const back=button('← Back','sw-back',opts.onBack);
@@ -90,7 +92,7 @@ function evaluate(scene,answers,attempted=answers.map(v=>v!==null)){
     const nav=make('footer',{class:'sw-footer'},back,make('div',{class:'sw-nav-pair'},prev,next),submit);
     [header,paragraph,strip,work,nav].forEach(n=>wrap.appendChild(n));root.appendChild(wrap);
     function switchTab(i){if(i<0||i>5)return;s.active=i;s.delta=null;paint();}
-    function paint(){
+    function paint(focusTyping=false){
       const result=evaluate(scene,s.answers,s.attempted),i=s.active,attempted=s.attempted.every(Boolean);
       const meterStatus=s.screenPassed?'Scene forged!':!s.attempted.some(Boolean)?'Choose your first passage':!attempted?'Building punch':status(result.score);
       percent.textContent=result.score+'%';meter.setAttribute('aria-valuenow',result.score);meter.setAttribute('aria-valuetext',result.score+' percent, '+meterStatus);
@@ -100,12 +102,14 @@ function evaluate(scene,answers,attempted=answers.map(v=>v!==null)){
       paragraph.replaceChildren(...scene.rows.map((_,j)=>j).filter(j=>s.attempted[j]).flatMap((j,k)=>k?[doc.createTextNode(' '),spans[j]]:[spans[j]]));
       tabs.forEach((tab,j)=>{const value=result.values[j],color=!s.attempted[j]?'grey':value>=85?'green':value>=65?'orange':'red';tab.className='sw-tab'+(j===i?' sw-selected':'');tab.setAttribute('aria-pressed',String(j===i));tab.setAttribute('aria-label',labels[j]+', '+({grey:'not attempted',green:'strong',orange:'could be stronger',red:'needs work'})[color]);dots[j].className='sw-dot sw-'+color;});
       objective.textContent=scene.rows[i].objective;question.textContent='Choose the detail that best serves this scene.';
-      choices.forEach((b,slot)=>{const j=s.orders[i][slot];b.textContent=scene.rows[i].choices[j];const picked=s.attempted[i]&&s.answers[i]===j;b.className='sw-choice'+(picked?' sw-picked':'');b.setAttribute('aria-pressed',String(picked));b.disabled=s.screenPassed;});
+      choices.forEach((b,slot)=>{const j=s.orders[i][slot];b.textContent=scene.rows[i].choices[j];const picked=(s.typing[i]?.choice??s.answers[i])===j;b.className='sw-choice'+(picked?' sw-picked':'');b.setAttribute('aria-pressed',String(picked));b.disabled=s.screenPassed;});
+  const pending=s.typing[i];typingController?.dispose();typingController=null;typingHost.replaceChildren();
+  if(pending&&!s.screenPassed){typingController=global.ForgeTyping.mount(typingHost,{target:scene.rows[i].choices[pending.choice],value:pending.value,onInput:value=>{pending.value=value;},onComplete:value=>{typeChoice(s,i,value);paint();}});if(focusTyping)typingController.focus();}
       const issue=result.issues.find(x=>x.indices.includes(i)),v=result.values[i];
       tip.textContent=s.screenPassed?'Granny’s tip: Scene forged! +'+s.lastGain+' coins.':"Granny’s tip: "+(!s.attempted[i]?scene.rows[i].tip:issue?issue.tip:v<85?'This could be more purposeful. '+scene.rows[i].tip:v<95?'This works. '+scene.rows[i].tip:'Strong detail. '+scene.rows[i].tip);
       if(!s.screenPassed&&attempted&&result.score<PASS)tip.textContent+=' Aim for 75% to forge this opening.';
       prev.disabled=i===0;next.disabled=i===5;
-      submit.disabled=!s.screenPassed&&(!attempted||result.score<PASS);
+      submit.disabled=!s.screenPassed&&(s.typing.some(Boolean)||!attempted||result.score<PASS);
       submit.textContent=s.screenPassed?(s.cleared===6?'Claim reward →':'Next scene →'):'Forge scene';
       submit.title=!attempted?'Try each of the six details first.':result.score<PASS?'Aim for a Immersion Meter score of 75%.':'';
       submit.setAttribute('aria-label',submit.disabled?submit.title:submit.textContent);
@@ -113,5 +117,5 @@ function evaluate(scene,answers,attempted=answers.map(v=>v!==null)){
     paint();
   }
 
- global.ForgeSense={missions,startSession,render,choose,evaluate,checkSet,nextSet,finish,reviewText,PASS,PARAGON};
+ global.ForgeSense={missions,startSession,render,choose,stageChoice,typeChoice,evaluate,checkSet,nextSet,finish,reviewText,PASS,PARAGON};
 })(window);
