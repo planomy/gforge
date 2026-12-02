@@ -4211,7 +4211,7 @@
 .forge-reward-option:nth-child(2){border-color:#d5a344;background:radial-gradient(ellipse at 50% 20%,#67402e,#211731 72%)}
 .forge-reward-option:hover,.forge-reward-option:focus-visible{outline:2px solid #ffd17b;box-shadow:0 0 20px #b76aff77}
 .forge-reward-icon{font-size:clamp(30px,5vw,65px)}.forge-reward-option strong{font-size:clamp(16px,2.8vw,26px);color:#ffe09b}.forge-reward-option span:last-child{font-size:13px}
-.pixel-reward-shell{display:flex;flex-direction:column;width:100%;height:calc(100dvh - 100px);min-height:380px;gap:4px}
+.slice-root.pixel-active{max-width:none;margin:4px auto 0;padding:0 8px}.pixel-reward-shell{display:flex;flex-direction:column;width:100%;height:calc(100dvh - 100px);min-height:380px;gap:4px}
 .pixel-reward-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 12px;color:#ffd17b}
 .pixel-reward-frame{width:100%;flex:1;min-height:0;border:0;border-radius:8px;background:#101224}
 @media(max-width:480px){.forge-reward-options{gap:8px}.pixel-reward-shell{height:calc(100dvh - 140px)}}
@@ -4666,7 +4666,7 @@ const HOW_TO_PLAY_SLIDES = [
     id: 'egg-baby',
     title: 'Hatch your squad',
     img: 'assets/promo/egg-baby.png',
-    copy: 'Complete a whole forge to earn one <strong>egg</strong>. Sentence Forge requires all 36 stories; each other forge requires six missions. Your next reward battle delivers the egg, which hatches in 2–5 days. Collect all six sidekicks and care for them in the <strong>Pet Pantry</strong>.'
+    copy: 'Complete a whole forge to earn one <strong>egg</strong>. Sentence Forge requires all 36 stories; each other forge requires six missions. Your next reward delivers the egg, which hatches in 2–5 days. Collect all six sidekicks and care for them in the <strong>Pet Pantry</strong>.'
   },
   {
     id: 'firepower',
@@ -8250,7 +8250,7 @@ function pixelRewardAmounts(level,stage){
   return {battleCoins:Math.floor(share(coinCap)/2),xpEarned:Math.floor(share(xpCap)/2)};
 }
 function startPixelReward(root,{stage,duration,level,valid,onComplete,onCancel}){
-  root.innerHTML='';
+  root.classList.add('pixel-active');root.innerHTML='';
   const wrap=el('div',{class:'pixel-reward-shell'});
   const timer=el('strong',{role:'timer','aria-label':'Reward time remaining'},Math.ceil(duration/1000)+'s');
   const status=el('span',{role:'status'},'Loading Pixel Forge…');
@@ -8276,21 +8276,24 @@ function startPixelReward(root,{stage,duration,level,valid,onComplete,onCancel})
       if(remaining>0)return;
       const saved=flush();stop();
       if(!saved)toast('Device storage unavailable. Pixel artwork could not be saved.','⚠️');
-      onComplete();
+      onComplete(saved);
     },200);
   });
   loadTimeout=setTimeout(()=>{if(!ready&&!stopped)status.textContent='Editor could not load. Exit to choose again.';},15000);
-  frame.src='pixel-forge.html?v=20261202reward&reward=1&profile='+encodeURIComponent((DEV_MODE?'dev:':'')+String(state.name||'student').trim().toLowerCase());
+  frame.src='pixel-forge.html?v=20261202reward2&reward=1#profile='+encodeURIComponent((DEV_MODE?'dev:':'')+String(state.name||'student').trim().toLowerCase());
 }
 function awardPixelReward(level,stage){
   const amounts=pixelRewardAmounts(level,stage);
   state.coins+=amounts.battleCoins;
   state.totalXpEarned=Math.max(state.totalXpEarned||0,state.points||0)+amounts.xpEarned;
   state.points+=amounts.xpEarned;
+  return {creative:true,score:0,xpEarned:amounts.xpEarned,battleCoins:amounts.battleCoins,magnetBonus:0,survived:true};
+}
+// Called only after the mission checkpoint and reward amounts are saved together.
+function finishPixelProgression(){
   syncShipUnlocks(false);
   const egg=state.pendingCritterDeliveries?.[0]?.topic;
   if(egg&&CRITTER_TOPICS.includes(egg)){receiveCritterEgg(egg);toast('A new egg has arrived in your nest!','🥚');}
-  return {creative:true,score:0,xpEarned:amounts.xpEarned,battleCoins:amounts.battleCoins,magnetBonus:0,survived:true};
 }
 
 function sentenceShop(battleChosen=false){
@@ -8327,6 +8330,7 @@ function sentenceBattleFinished(a,meta){
   const stage=a.battleStage;f.battlesCompleted=stage;
   if(stage===3){delete sentenceCheckpoints()[f.story.id];saveState();}
   else saveSentenceCheckpoint(f,'next');
+  if(meta.creative)finishPixelProgression();
   const app=$('#app');app.innerHTML='';app.appendChild(topbar());
   const wrap=el('div',{class:'slice-screen slice-results'});
   wrap.appendChild(forgeHomeRow(()=>{forge=null;render();}));
@@ -8336,6 +8340,7 @@ function sentenceBattleFinished(a,meta){
   if(stage===3)wrap.appendChild(el('div',{class:'paragraph-reveal'},f.typed.join(' ')));
   wrap.appendChild(el('button',{class:'btn primary lg',onclick:()=>{if(stage===3){forge=null;render();}else renderForge();}},stage===3?'Home →':stage===2?'Final sentence →':'Next two sentences →'));
   app.appendChild(wrap);
+  if(meta.creative){const unlocked=drainPendingShipUnlock();if(unlocked)celebrateShipUnlock(unlocked);}
 }
 
 // DEV: stub out the typing flow by pretending every sentence was solved
