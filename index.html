@@ -4207,10 +4207,10 @@
 @media(max-width:800px){.boom-guide-grid{grid-template-columns:1fr}.boom-guide-step img{width:84px;height:72px}}
 
 .forge-reward-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:700px;margin:20px auto}
-.forge-reward-option{cursor:pointer;border:1px solid #9b6fdd;border-radius:16px;padding:clamp(14px,3vw,28px);background:radial-gradient(ellipse at 50% 20%,#59318d,#1b1533 72%);color:#f4edff;display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit}
+.forge-reward-option{cursor:pointer;border:1px solid #9b6fdd;border-radius:16px;padding:clamp(8px,1.1vw,14px);background:radial-gradient(ellipse at 50% 20%,#59318d,#1b1533 72%);color:#f4edff;display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit}
 .forge-reward-option:nth-child(2){border-color:#d5a344;background:radial-gradient(ellipse at 50% 20%,#67402e,#211731 72%)}
 .forge-reward-option:hover,.forge-reward-option:focus-visible{outline:2px solid #ffd17b;box-shadow:0 0 20px #b76aff77}
-.forge-reward-icon{font-size:clamp(30px,5vw,65px)}.forge-reward-option strong{font-size:clamp(16px,2.8vw,26px);color:#ffe09b}.forge-reward-option span:last-child{font-size:13px}
+.forge-reward-art{display:block;width:100%;height:clamp(80px,12vw,150px);object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 10px #120c2d80);transition:transform .18s ease}.forge-reward-option:hover .forge-reward-art{transform:scale(1.045)}@media(prefers-reduced-motion:reduce){.forge-reward-art{transition:none}.forge-reward-option:hover .forge-reward-art{transform:none}}.forge-reward-option strong{font-size:clamp(16px,2.8vw,26px);color:#ffe09b}.forge-reward-option span:last-child{font-size:13px}
 .slice-root.pixel-active{max-width:none;margin:4px auto 0;padding:0 8px}.pixel-reward-shell{display:flex;flex-direction:column;width:100%;height:calc(100dvh - 100px);min-height:380px;gap:4px}
 .pixel-reward-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 12px;color:#ffd17b}
 .pixel-reward-frame{width:100%;flex:1;min-height:0;border:0;border-radius:8px;background:#101224}
@@ -8236,11 +8236,11 @@ function renderForgeRewardChoice(root,{stage,duration,onBattle,onPixel,onHome}){
   const cards=el('div',{class:'forge-reward-options'});
   let selected=false;
   const select=fn=>()=>{if(selected)return;selected=true;fn();};
-  const card=(title,subtitle,icon,fn)=>el('button',{type:'button',class:'forge-reward-option',onclick:select(fn)},
-    el('span',{class:'forge-reward-icon','aria-hidden':'true'},icon),
+  const card=(title,subtitle,art,fn)=>el('button',{type:'button',class:'forge-reward-option',onclick:select(fn)},
+    el('img',{class:'forge-reward-art',src:art,alt:'',draggable:'false'}),
     el('strong',{},title),el('span',{},subtitle));
-  cards.appendChild(card('Space Battle','Fly · Blast · Upgrade','🚀',onBattle));
-  cards.appendChild(card('Pixel Forge','Imagine · Create · Collect','🎨',onPixel));
+  cards.appendChild(card('Space Battle','Fly · Blast · Upgrade','assets/space-battle-reward.png',onBattle));
+  cards.appendChild(card('Pixel Forge','Imagine · Create · Collect','assets/pixel-forge-reward.png',onPixel));
   wrap.appendChild(cards);root.appendChild(wrap);
 }
 function pixelRewardAmounts(level,stage){
