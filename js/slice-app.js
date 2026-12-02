@@ -160,7 +160,7 @@
         el('span',{class:'mission-progress-dots','aria-hidden':'true'},
           ...Array.from({length:count},(_,i)=>el('span',{class:'mission-progress-dot'+(i<n?' done':'')}))));
     };
-    return el('div',{class:'mission-progress'},row(label,total,scenes),row('Battles',3,battles));
+    return el('div',{class:'mission-progress'},row(label,total,scenes),row('Rewards',3,battles));
   }
 
   function goHub() {
@@ -274,7 +274,7 @@
     });
   }
 
-  function goShop() {
+  function goShop(battleChosen=false) {
     slice.screen = 'shop';
     if (!slice.session) {
       const m = mission();
@@ -305,6 +305,18 @@
       return;
     }
     const activeSession=slice.session;
+    const stage=stageOf(activeSession), duration=stage===3?90000:60000, missionId=MISSION_ID;
+    const valid=()=>slice.session===activeSession&&MISSION_ID===missionId&&slice.screen==='shop'&&stageOf(activeSession)===stage&&activeSession.battlesCompleted+1===stage;
+    if(!battleChosen&&!activeSession.devSkipped){
+      renderForgeRewardChoice(root,{stage,duration,onHome:()=>render(),onBattle:()=>goShop(true),onPixel:()=>{
+        if(!valid())return;
+        startPixelReward(root,{stage,duration,level:mission().level,valid,onCancel:()=>goShop(),onComplete:()=>{
+          if(!valid())return;
+          showResults(awardPixelReward(mission().level,stage));
+        }});
+      }});
+      return;
+    }
     global.LoadoutShop.render(root, {
       budget,
       stage: slice.session.devSkipped?null:stageOf(slice.session),duration:stageOf(slice.session)===3?90000:60000,
@@ -351,7 +363,7 @@
     slice.lastResult = payload;
     const score = payload.score | 0;
     const xp = payload.xpEarned | 0;
-    const survived = !!payload.survived;
+    const survived = !!payload.survived, creative=!!payload.creative;
     const session=slice.session,stage=session?.devSkipped?3:stageOf(session);
     const final=stage===3;
     let rec=missionRecord();
@@ -364,28 +376,28 @@
     if (!root) return;
     const wrap = el('div', { class: 'slice-screen slice-results' });
     wrap.appendChild(forgeHomeRow(()=>render()));
-    wrap.appendChild(el('div', { class: 'slice-kicker' }, final?'Mission results':'Battle '+stage+' / 3'));
+    wrap.appendChild(el('div', { class: 'slice-kicker' }, final?'Mission results':(creative?'Reward ':'Battle ')+stage+' / 3'));
     wrap.appendChild(el('h2', { class: 'slice-title' },
-      survived ? 'Sky held!' : 'Glass cracked'));
+      creative?(final?'Mission complete!':'Pixel Forge complete!'):survived ? 'Sky held!' : 'Glass cracked'));
     const m = mission();
     const missionTitle = (m && m.title) || 'Dialogue Forge';
     wrap.appendChild(el('p', { class: 'slice-opener' },
-      final?(survived?`You finished ${missionTitle} with lives left. Score ${score}.`:`Tough fight. Mission forged. Score ${score}.`):`Battle ${stage} complete. ${stage*2} / 6 scenes forged.`));
+      creative?(final?`You finished ${missionTitle}. Your artwork is saved on this device.`:`Reward ${stage} complete. ${stage*2} / 6 scenes forged.`):final?(survived?`You finished ${missionTitle} with lives left. Score ${score}.`:`Tough fight. Mission forged. Score ${score}.`):`Battle ${stage} complete. ${stage*2} / 6 scenes forged.`));
     const row = el('div', { class: 'stat-row' });
-    row.appendChild(el('div', { class: 'stat' },
+    if(!creative)row.appendChild(el('div', { class: 'stat' },
       el('div', { class: 'k' }, 'Score'),
       el('div', { class: 'v' }, String(score))));
     row.appendChild(el('div', { class: 'stat' },
       el('div', { class: 'k' }, 'Literacy XP'),
       el('div', { class: 'v' }, '+'+((slice.session && slice.session.literacyXpAwarded)||0))));
     row.appendChild(el('div', { class: 'stat' },
-      el('div', { class: 'k' }, 'Battle XP'),
+      el('div', { class: 'k' }, creative?'Creative XP':'Battle XP'),
       el('div', { class: 'v' }, `+${xp}`)));
-    row.appendChild(el('div', { class: 'stat' },
+    if(!creative)row.appendChild(el('div', { class: 'stat' },
       el('div', { class: 'k' }, 'Best'),
       el('div', { class: 'v' }, String(rec.bestScore | 0))));
     row.appendChild(el('div',{class:'stat'},el('div',{class:'k'},'Forge coins'),el('div',{class:'v'},'+'+((slice.session&&slice.session.coinsAwarded)||0))));
-    row.appendChild(el('div',{class:'stat'},el('div',{class:'k'},'Battle coins'),el('div',{class:'v'},'+'+((payload.battleCoins|0)+(payload.magnetBonus|0)))));
+    row.appendChild(el('div',{class:'stat'},el('div',{class:'k'},creative?'Creative coins':'Battle coins'),el('div',{class:'v'},'+'+((payload.battleCoins|0)+(payload.magnetBonus|0)))));
     wrap.appendChild(row);
     if(payload.magnetBonus)wrap.appendChild(el('p',{style:{color:'#ffd27a',fontWeight:'700'}},'Coin Magnet bonus +'+payload.magnetBonus+' coins'));
     const btns = el('div', { class: 'row-wrap', style: { justifyContent: 'center', marginTop: '18px' } });
