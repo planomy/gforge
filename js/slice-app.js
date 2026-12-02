@@ -371,6 +371,7 @@
       session.battlesCompleted=stage;
       if(final){delete checkpoints()[MISSION_ID];saveState();rec=markMissionComplete(score,xp);}
       else persistCheckpoint(session,'next');
+      if(creative)finishPixelProgression();
     }
     const root = mountRoot();
     if (!root) return;
@@ -382,7 +383,7 @@
     const m = mission();
     const missionTitle = (m && m.title) || 'Dialogue Forge';
     wrap.appendChild(el('p', { class: 'slice-opener' },
-      creative?(final?`You finished ${missionTitle}. Your artwork is saved on this device.`:`Reward ${stage} complete. ${stage*2} / 6 scenes forged.`):final?(survived?`You finished ${missionTitle} with lives left. Score ${score}.`:`Tough fight. Mission forged. Score ${score}.`):`Battle ${stage} complete. ${stage*2} / 6 scenes forged.`));
+      creative?(final?`You finished ${missionTitle}. Return to Pixel Forge during your next reward.`:`Reward ${stage} complete. ${stage*2} / 6 scenes forged.`):final?(survived?`You finished ${missionTitle} with lives left. Score ${score}.`:`Tough fight. Mission forged. Score ${score}.`):`Battle ${stage} complete. ${stage*2} / 6 scenes forged.`));
     const row = el('div', { class: 'stat-row' });
     if(!creative)row.appendChild(el('div', { class: 'stat' },
       el('div', { class: 'k' }, 'Score'),
