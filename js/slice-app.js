@@ -310,7 +310,7 @@
     if(!battleChosen&&!activeSession.devSkipped){
       renderForgeRewardChoice(root,{stage,duration,onHome:()=>render(),onBattle:()=>goShop(true),onPixel:()=>{
         if(!valid())return;
-        startPixelReward(root,{stage,duration,level:mission().level,valid,onCancel:()=>goShop(),onComplete:()=>{
+        startPixelReward(root,{stage,level:mission().level,valid,onCancel:()=>goShop(),onComplete:()=>{
           if(!valid())return;
           showResults(awardPixelReward(mission().level,stage));
         }});
